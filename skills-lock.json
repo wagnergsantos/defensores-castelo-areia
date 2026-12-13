@@ -1,0 +1,82 @@
+{
+  "skills": {
+    "audio-and-sound": {
+      "computedHash": "d26ea31c6fcbebc260d2413bfbab3cb2c5e31ecc55cd4f097bdf0c652ec052fd",
+      "source": "phaser.io",
+      "sourceType": "well-known",
+      "sourceUrl": "https://phaser.io",
+      "wellKnownDigest": "sha256:4f07698b400e35747d2e4c61bf87814fe1faffc074eaefd0d38dab4de92bc605"
+    },
+    "game-setup-and-config": {
+      "computedHash": "a45c76586828fa71920657272ec9cf5b7fdbbb626ddc6976d7050e0b26ce2634",
+      "source": "phaser.io",
+      "sourceType": "well-known",
+      "sourceUrl": "https://phaser.io",
+      "wellKnownDigest": "sha256:d2034cb9e67ac74a025f7f584bf90b4276184af5b58edc6e88add52fae849166"
+    },
+    "graphics-and-shapes": {
+      "computedHash": "61baf4c1d11d4547eb98898573e0908f9c0d45ca8e4d81383911db42989531b7",
+      "source": "phaser.io",
+      "sourceType": "well-known",
+      "sourceUrl": "https://phaser.io",
+      "wellKnownDigest": "sha256:90a0fba86e28170eebfeacc87c95a6418d0b551ab8c151b1f187aa6626b8db8b"
+    },
+    "groups-and-containers": {
+      "computedHash": "9bfde66d2b53dd9289b843374f18401ecf00d9ba40a744eaa859af59104f9c88",
+      "source": "phaser.io",
+      "sourceType": "well-known",
+      "sourceUrl": "https://phaser.io",
+      "wellKnownDigest": "sha256:eb0dff41d292fe579e276acea412113506ea56caa2864859d2e56389b3970258"
+    },
+    "input-keyboard-mouse-touch": {
+      "computedHash": "91a963812304420dfea40b258de7d7ef97226f4af03967215393b3fd2ecdcbe4",
+      "source": "phaser.io",
+      "sourceType": "well-known",
+      "sourceUrl": "https://phaser.io",
+      "wellKnownDigest": "sha256:3d185c603815d92423afadba0746dd1c21974d5bbfedad525d8905e29895e0f7"
+    },
+    "loading-assets": {
+      "computedHash": "8445ae8b93116e92c7ea981cb336b3a1fa232fdb96ddcc1fd06d6dd3c713c258",
+      "source": "phaser.io",
+      "sourceType": "well-known",
+      "sourceUrl": "https://phaser.io",
+      "wellKnownDigest": "sha256:3dc106689b58d34cfa565c97e115c628edfd225062bad69f84da8ef4de11d6e2"
+    },
+    "phaser4-core": {
+      "computedHash": "50e6a37d5bade8c4136b3a7057344b2ec05ee4857cd9ea9629087ec0d2f55217",
+      "source": "phaser.io",
+      "sourceType": "well-known",
+      "sourceUrl": "https://phaser.io",
+      "wellKnownDigest": "sha256:2738597ffe52aafa89c4a6beab05cce33e95cea135b31c639519ba0fc9c73584"
+    },
+    "scale-and-responsive": {
+      "computedHash": "ea8648c699e26c90fef8272ada6c56b486e7c5f33d8222eda3f2f14e0f328fb3",
+      "source": "phaser.io",
+      "sourceType": "well-known",
+      "sourceUrl": "https://phaser.io",
+      "wellKnownDigest": "sha256:03222c0d39b165e4c67e7978fee883fafc73faeea9d5fd1620f87752c546a11c"
+    },
+    "scenes": {
+      "computedHash": "c35dd9b81bedf84ea545cb095951d6f402e07b5baa58e36a90e936a52e156d54",
+      "source": "phaser.io",
+      "sourceType": "well-known",
+      "sourceUrl": "https://phaser.io",
+      "wellKnownDigest": "sha256:1dff9bf2da7f9e41007ae1bfdc36612ddc3c9a5d36ab09e99f2db01525afd36e"
+    },
+    "sprites-and-images": {
+      "computedHash": "fbe907d4153119943c27b3a8510117dd2ed5585e1bdc2b47477023105fb8f897",
+      "source": "phaser.io",
+      "sourceType": "well-known",
+      "sourceUrl": "https://phaser.io",
+      "wellKnownDigest": "sha256:ff2f5aa022349b172421d4202d865a7190fd3f845abb3f5585b827fd9cd50b9d"
+    },
+    "tweens": {
+      "computedHash": "7a6bb507131c9db9c6ac6e6f22a5fdbcfbefe0b3ebff081049226c6972533ba6",
+      "source": "phaser.io",
+      "sourceType": "well-known",
+      "sourceUrl": "https://phaser.io",
+      "wellKnownDigest": "sha256:8130381a9d8a2e31720fd3b7a79b5f8954445922d92df9851e3d4e8a5ecb7a5f"
+    }
+  },
+  "version": 2
+}
