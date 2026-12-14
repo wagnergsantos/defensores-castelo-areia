@@ -60,13 +60,19 @@ export const DEFENDER_BADGES = {
   polvo_3: { code: 'K3', label: 'Kraken', fill: '#6b21a8' },
 };
 
-// Sprites finais já validados (piloto da família siri). Chave de textura ->
+// Sprites finais já validados (famílias siri, gaivota e polvo). Chave de textura ->
 // caminho em public/. Criaturas fora deste mapa usam o badge programático
 // do BootScene como fallback.
 export const DEFENDER_SPRITES = {
   siri_1: 'assets/sprites/siri-1.webp',
   siri_2: 'assets/sprites/siri-2.webp',
   siri_3: 'assets/sprites/siri-3.webp',
+  gaivota_1: 'assets/sprites/gaivota-1.webp',
+  gaivota_2: 'assets/sprites/gaivota-2.webp',
+  gaivota_3: 'assets/sprites/gaivota-3.webp',
+  polvo_1: 'assets/sprites/polvo-1.webp',
+  polvo_2: 'assets/sprites/polvo-2.webp',
+  polvo_3: 'assets/sprites/polvo-3.webp',
 };
 
 // Chaves de textura: uma por evolução (9 defensores)
