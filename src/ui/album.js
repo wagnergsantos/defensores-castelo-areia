@@ -8,6 +8,7 @@ import {
   DEFENDER_NAMES,
   DEFENDER_QUOTES,
   defenderTextureKey,
+  DEFENDER_SPRITES,
   FAMILY_COLORS,
   ENEMY_TEXTURE_KEYS,
   CASTLE_TEXTURE_KEYS,
@@ -95,6 +96,7 @@ export function mountAlbum(store, onClose) {
           name: DEFENDER_NAMES[family][level] || family,
           quote: DEFENDER_QUOTES[family][level] || '',
           texture: defenderTextureKey(family, level),
+          sprite: DEFENDER_SPRITES[defenderTextureKey(family, level)] || null,
           color: FAMILY_COLORS[family] || '',
           unlocked,
           stars: level,
@@ -139,6 +141,7 @@ export function mountAlbum(store, onClose) {
       card.className = `album-item${entry.unlocked ? '' : ' album-item-locked'}`
       card.innerHTML = `
         <div class="album-thumb" style="background:${entry.color ? colorToCss(entry.color) : '#e3d4c0'}" title="${entry.name}">
+          ${entry.sprite && entry.unlocked ? `<img class="album-sprite" src="${import.meta.env.BASE_URL}${entry.sprite}" alt="${escapeHtml(entry.name)}" loading="lazy" onerror="this.remove()" />` : ''}
           ${entry.stars > 0 ? `<div class="album-stars">★${'★'.repeat(entry.stars - 1)}</div>` : ''}
         </div>
         <div class="album-info">

@@ -4,7 +4,7 @@
 const LEGEND_ALLIES = [
   { code: 'S1', name: 'Siri', fill: '#e85d5d' },
   { code: 'S2', name: 'Caranguejo-Aranha', fill: '#d94848' },
-  { code: 'S3', name: 'Caranguejo Colossal', fill: '#b83232' },
+  { code: 'S3', name: 'Caranguejo Abissal', fill: '#b83232' },
   { code: 'G1', name: 'Gaivota', fill: '#7ab3ff' },
   { code: 'G2', name: 'Albatroz', fill: '#4d94ff' },
   { code: 'G3', name: 'Pássaro da Tempestade', fill: '#2563eb' },
