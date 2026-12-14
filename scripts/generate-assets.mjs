@@ -211,13 +211,7 @@ function main() {
   // Fundo da praia — 256×256
   writeWebP('praia-bg', 256, 256, 'beach_bg')
 
-  // Open Graph cover — 1200×630 (raiz public/)
-  mkdirSync('public', { recursive: true })
-  const rgba = toRgba(COLORS.beach_bg)
-  const vp8l = vp8lSolid(1200, 630, rgba)
-  const container = webpContainer(vp8l)
-  writeFileSync('public/og-cover.webp', Buffer.from(container))
-  console.log(`  public/og-cover.webp (1200x630) ${container.length} bytes`)
+  // Open Graph cover: arte final em public/og-cover.jpg (1200×630) — não gerar placeholder.
 
   console.log('\nAssets WebP gerados. São placeholders de cor sólida; substituir pelos sprites finais.')
 }
