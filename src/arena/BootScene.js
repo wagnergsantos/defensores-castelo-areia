@@ -29,7 +29,7 @@ const CREATURE_BADGES = {
   coruja: { code: 'CR', label: 'Coruja', fill: '#2b2f36', isEnemy: true },
   tatu: { code: 'TA', label: 'Tatu', fill: '#92400e', isEnemy: true },
   javali: { code: 'JA', label: 'Javali', fill: '#be185d', isEnemy: true },
-  javali_rei: { code: 'JR', label: 'Javali Rei', fill: '#881337', isEnemy: true, bossRing: true },
+  javali_rei: { code: 'JR', label: 'Javali Rei', fill: '#1f2937', isEnemy: true, bossRing: true },
 }
 
 export class BootScene extends Phaser.Scene {

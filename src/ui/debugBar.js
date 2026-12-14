@@ -19,7 +19,7 @@ const LEGEND_ENEMIES = [
   { code: 'CR', name: 'Coruja Sombria', fill: '#2b2f36' },
   { code: 'TA', name: 'Tatu-bola', fill: '#92400e' },
   { code: 'JA', name: 'Javali Colossal', fill: '#be185d' },
-  { code: 'JR', name: 'Javali Rei', fill: '#881337' },
+  { code: 'JR', name: 'Javali Rei', fill: '#1f2937' },
 ]
 
 function renderChips(items) {
