@@ -7,7 +7,7 @@ import { BootScene } from './BootScene.js'
 import { ArenaScene } from './ArenaScene.js'
 
 const LOGICAL_WIDTH = 720
-const LOGICAL_HEIGHT = 840
+const LOGICAL_HEIGHT = 960
 
 export function createArena(store) {
   const game = new Phaser.Game({
@@ -20,7 +20,7 @@ export function createArena(store) {
       autoCenter: Phaser.Scale.CENTER_BOTH,
       expandParent: false,
     },
-    backgroundColor: '#e8d3b0',
+    backgroundColor: '#f3dfb9',
     physics: undefined, // sem motor de física
     input: {
       activePointers: 1,
@@ -36,9 +36,28 @@ export function createArena(store) {
     },
   })
 
+  const arenaHost = document.getElementById('arena-host')
+  let resizeObserver = null
+  if (arenaHost && typeof ResizeObserver !== 'undefined') {
+    resizeObserver = new ResizeObserver(() => {
+      if (game.scale) game.scale.refresh()
+    })
+    resizeObserver.observe(arenaHost)
+  }
+
+  const cleanupObserver = () => {
+    if (resizeObserver) {
+      resizeObserver.disconnect()
+      resizeObserver = null
+    }
+  }
+
+  game.events.once(Phaser.Core.Events.DESTROY, cleanupObserver)
+
   // Limpeza limpa em HMR do Vite
   if (import.meta.hot) {
     import.meta.hot.dispose(() => {
+      cleanupObserver()
       game.destroy(true)
     })
   }

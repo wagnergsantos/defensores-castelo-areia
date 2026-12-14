@@ -26,6 +26,7 @@ export const EVENT_PREP = 'PREP';
 export const EVENT_ALBUM = 'ALBUM';
 export const EVENT_SHARED_VIEW = 'SHARED_VIEW';
 export const EVENT_MUTE = 'MUTE';
+export const EVENT_PAUSE = 'PAUSE';
 export const EVENT_RESET = 'RESET';
 export const EVENT_DEBUG = 'DEBUG';
 
@@ -51,6 +52,7 @@ export function createGameStore({ storage, initialMode = MODE_PREP, sharedBoard 
     campaignSeed: saved.campaignSeed,
     discoveredUnits: saved.discoveredUnits ? [...saved.discoveredUnits] : [],
     muted: saved.muted === true,
+    paused: false,
     selectedCell: null,
     albumOpen: false,
     sharedBoard: sharedBoard || null,
@@ -90,6 +92,7 @@ export function createGameStore({ storage, initialMode = MODE_PREP, sharedBoard 
       campaignSeed: state.campaignSeed,
       discoveredUnits: [...state.discoveredUnits],
       muted: state.muted,
+      paused: state.paused,
       selectedCell: state.selectedCell,
       albumOpen: state.albumOpen,
       sharedBoard: state.sharedBoard ? [...state.sharedBoard] : null,
@@ -110,6 +113,7 @@ export function createGameStore({ storage, initialMode = MODE_PREP, sharedBoard 
   // ---- Ações de preparo (exclusivamente em PREP) ----
 
   function buyUnit(familyId) {
+    if (state.paused) return { ok: false, reason: 'paused' };
     if (state.mode !== MODE_PREP) return { ok: false, reason: 'not_prep' };
     const check = canBuyUnit(getState());
     if (!check.ok) return { ok: false, reason: check.reason };
@@ -130,6 +134,7 @@ export function createGameStore({ storage, initialMode = MODE_PREP, sharedBoard 
   }
 
   function moveOrMergeOrSwap(fromCell, toCell) {
+    if (state.paused) return { ok: false, reason: 'paused' };
     if (state.mode !== MODE_PREP) return { ok: false, reason: 'not_prep' };
     const result = boardMoveOrMergeOrSwap(state.board, fromCell, toCell);
     if (result.action === 'NOOP') return { ok: false, reason: 'noop' };
@@ -160,6 +165,7 @@ export function createGameStore({ storage, initialMode = MODE_PREP, sharedBoard 
   }
 
   function selectCell(cell) {
+    if (state.paused) return { ok: false, reason: 'paused' };
     if (state.mode !== MODE_PREP) return { ok: false, reason: 'not_prep' };
     const unit = getUnitAt(state.board, cell);
     state = { ...state, selectedCell: unit ? cell : null };
@@ -168,6 +174,7 @@ export function createGameStore({ storage, initialMode = MODE_PREP, sharedBoard 
   }
 
   function sellUnit(cell) {
+    if (state.paused) return { ok: false, reason: 'paused' };
     if (state.mode !== MODE_PREP) return { ok: false, reason: 'not_prep' };
     const result = applySell(state, cell);
     if (!result.ok) return { ok: false, reason: result.reason };
@@ -179,6 +186,7 @@ export function createGameStore({ storage, initialMode = MODE_PREP, sharedBoard 
   // ---- Batalha ----
 
   function startBattle() {
+    if (state.paused) return { ok: false, reason: 'paused' };
     if (state.mode !== MODE_PREP) return { ok: false, reason: 'not_prep' };
     if (state.board.length === 0) return { ok: false, reason: 'empty_board' };
 
@@ -203,7 +211,7 @@ export function createGameStore({ storage, initialMode = MODE_PREP, sharedBoard 
   function finishBattle({ outcome, killedSlotIds, elapsedMs = null, alliesAlive = null, enemiesAlive = null }) {
     if (state.mode !== MODE_BATTLE) return { ok: false, reason: 'not_battle' };
 
-    let next = { ...state, mode: MODE_RESULT, bossHp: null };
+    let next = { ...state, mode: MODE_RESULT, bossHp: null, paused: false };
 
     // Creditar abates inéditos de killedSlotIds (vitória ou derrota), antes de aplicar outcome
     if (killedSlotIds && killedSlotIds.length > 0) {
@@ -257,6 +265,14 @@ export function createGameStore({ storage, initialMode = MODE_PREP, sharedBoard 
     return { ok: true, muted: state.muted };
   }
 
+  function setPaused(paused) {
+    const next = Boolean(paused);
+    if (state.paused === next) return { ok: true, paused: state.paused };
+    state = { ...state, paused: next };
+    emit(EVENT_PAUSE, state);
+    return { ok: true, paused: state.paused };
+  }
+
   // Recomeçar: bloqueado durante BATTLE. Gera nova campaignSeed, novas stageCompositions, zera paidKills.
   // Quando useStageGen está ativo (Etapa 2), sorteia composições por nível de poder a partir da nova semente.
   function resetProgress() {
@@ -275,6 +291,7 @@ export function createGameStore({ storage, initialMode = MODE_PREP, sharedBoard 
       campaignSeed,
       discoveredUnits: [],
       muted: state.muted,
+      paused: false,
       selectedCell: null,
       albumOpen: false,
       sharedBoard: null,
@@ -340,6 +357,7 @@ export function createGameStore({ storage, initialMode = MODE_PREP, sharedBoard 
     finishBattle,
     retryOrContinue,
     toggleMute,
+    setPaused,
     resetProgress,
     openAlbum,
     closeAlbum,

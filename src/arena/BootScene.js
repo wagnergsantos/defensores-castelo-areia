@@ -125,7 +125,7 @@ export class BootScene extends Phaser.Scene {
 
   generateBeachBgTexture(key) {
     const w = 720
-    const h = 840
+    const h = 960
     const graphics = this.add.graphics()
 
     // Areia da praia como base
@@ -134,29 +134,29 @@ export class BootScene extends Phaser.Scene {
 
     // Floresta no topo (de onde vêm os invasores)
     graphics.fillStyle(0xc9d9a4, 1)
-    graphics.fillRect(0, 112, w, 14)
+    graphics.fillRect(0, 126, w, 16)
     graphics.fillStyle(0x8ab16b, 1)
-    graphics.fillRect(0, 0, w, 112)
+    graphics.fillRect(0, 0, w, 126)
     graphics.fillStyle(0x4e7c44, 1)
-    graphics.fillRect(0, 0, w, 64)
+    graphics.fillRect(0, 0, w, 72)
 
     // Silhueta de copas e arbustos ao longo da borda da mata
     for (let x = 20; x <= w; x += 68) {
       graphics.fillStyle(0x3f6e3a, 1)
-      graphics.fillCircle(x, 34, 34)
+      graphics.fillCircle(x, 38, 36)
       graphics.fillStyle(0x5b8c51, 1)
-      graphics.fillCircle(x + 32, 46, 26)
+      graphics.fillCircle(x + 32, 52, 28)
     }
 
     // Mar abaixo do castelo (areia molhada + espuma + água rasa e funda)
     graphics.fillStyle(0xe2c799, 1)
-    graphics.fillRect(0, 776, w, 18)
+    graphics.fillRect(0, 892, w, 20)
     graphics.fillStyle(0xeef8fc, 1)
-    graphics.fillRect(0, 794, w, 10)
+    graphics.fillRect(0, 912, w, 10)
     graphics.fillStyle(0x7ec8e3, 1)
-    graphics.fillRect(0, 804, w, 20)
+    graphics.fillRect(0, 922, w, 22)
     graphics.fillStyle(0x5ab2d6, 1)
-    graphics.fillRect(0, 824, w, 16)
+    graphics.fillRect(0, 944, w, 16)
 
     graphics.generateTexture(key, w, h)
     graphics.destroy()

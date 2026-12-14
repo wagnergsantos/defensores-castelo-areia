@@ -44,11 +44,14 @@ export function mountAlbum(store, onClose) {
   modal.id = 'album-modal'
   modal.setAttribute('aria-label', 'Álbum da Praia')
   modal.innerHTML = `
-    <button id="album-close" class="btn btn-ghost" style="position:absolute;top:12px;right:16px;z-index:60">✕</button>
     <div class="album-card" id="album-card">
-      <h2 id="album-title" class="modal-title">Álbum da Praia</h2>
+      <div class="album-header">
+        <h2 id="album-title" class="modal-title">Álbum da Praia</h2>
+        <button id="album-close" class="btn btn-icon album-close-btn" type="button" aria-label="Fechar álbum">✕</button>
+      </div>
       <p id="album-sub" class="modal-sub" style="margin-bottom:16px">Conheça as criaturas da areia.</p>
       <div id="album-grid" class="album-grid"></div>
+      <p class="credits album-credits">Criado por pai e filhos • Créditos: IsaqueTan</p>
     </div>
   `
   document.body.appendChild(modal)
@@ -56,9 +59,19 @@ export function mountAlbum(store, onClose) {
   const elClose = document.getElementById('album-close')
   const elGrid = document.getElementById('album-grid')
 
-  elClose.addEventListener('click', () => {
+  const closeAlbumModal = () => {
     modal.classList.remove('visible')
     if (onClose) onClose()
+  }
+
+  elClose.addEventListener('click', closeAlbumModal)
+  modal.addEventListener('click', (e) => {
+    if (e.target === modal) closeAlbumModal()
+  })
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && modal.classList.contains('visible')) {
+      closeAlbumModal()
+    }
   })
 
   function render() {

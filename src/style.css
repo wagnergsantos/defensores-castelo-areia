@@ -2,16 +2,19 @@
 
 :root {
   --bg: #f7e7d2;
-  --panel: #ffffff;
+  --panel: #fdf6ea;
+  --surface: #fffdf8;
   --text: #4a3a2e;
   --text-h: #2d221a;
-  --accent: #e8833a;
-  --accent-hover: #d96b22;
+  --accent: #d96b1f;
+  --accent-hover: #c25b14;
   --gold: #f4c542;
-  --green: #6abf69;
-  --red: #d9534f;
-  --border: #e3c9a8;
-  --shadow: rgba(0, 0, 0, 0.12) 0 8px 24px -4px;
+  --green: #4fa84e;
+  --green-hover: #429341;
+  --red: #d14541;
+  --red-hover: #b83834;
+  --border: #dfbf95;
+  --shadow: rgba(45, 34, 26, 0.14) 0 8px 24px -4px;
   --font: system-ui, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
 
   font: 16px/1.5 var(--font);
@@ -54,7 +57,7 @@ body {
   flex-direction: column;
   width: 100%;
   height: 100%;
-  max-width: 450px;
+  max-width: 100%;
   position: relative;
   background: var(--panel);
   overflow: hidden;
@@ -66,18 +69,15 @@ body {
   min-height: 0;
   width: 100%;
   position: relative;
-  background: #e8d3b0;
+  background: #f3dfb9;
   display: block;
   overflow: hidden;
 }
 
-/* HUD topo */
+/* HUD topo (1 linha: fase, conchas, engrenagem) */
 #hud-top {
   flex-shrink: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  padding: 12px 16px 4px;
+  padding: 8px 12px;
   background: var(--panel);
   border-bottom: 2px solid var(--border);
 }
@@ -86,24 +86,51 @@ body {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  gap: 10px;
-  flex-wrap: wrap;
+  gap: 8px;
+  flex-wrap: nowrap;
+}
+
+.hud-right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
 }
 
 .stage-badge {
-  font-weight: 700;
-  font-size: 18px;
+  font-weight: 800;
+  font-size: 17px;
   color: var(--text-h);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
 }
 
 .shells {
-  font-weight: 700;
-  font-size: 18px;
+  font-weight: 800;
+  font-size: 16px;
   color: var(--accent);
-  background: #fff7e3;
-  padding: 4px 10px;
-  border-radius: 20px;
-  border: 1px solid var(--border);
+  background: var(--surface);
+  padding: 5px 11px;
+  border-radius: 999px;
+  border: 1.5px solid var(--border);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+  box-shadow: inset 0 -1px 0 rgba(180, 134, 78, 0.2);
+}
+
+.btn-icon {
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--surface);
+  color: var(--text-h);
+  border: 1.5px solid var(--border);
+  border-radius: 12px;
+  font-size: 20px;
+  line-height: 1;
+  box-shadow: 0 2px 6px rgba(74, 58, 46, 0.1), inset 0 -2px 0 rgba(180, 134, 78, 0.22);
 }
 
 .boss-hp-wrap {
@@ -146,12 +173,6 @@ body {
   transition: width 0.2s ease;
 }
 
-.secondary-actions {
-  display: flex;
-  gap: 8px;
-  margin-top: 6px;
-  flex-wrap: wrap;
-}
 .btn {
   font: inherit;
   font-weight: 700;
@@ -159,15 +180,17 @@ body {
   border: none;
   border-radius: 10px;
   padding: 8px 14px;
-  transition: transform 0.05s, opacity 0.2s;
+  transition: transform 0.05s, opacity 0.2s, background-color 0.15s, border-color 0.15s;
   touch-action: manipulation;
 }
-.btn:active { transform: scale(0.96); }
-.btn:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+.btn:active, .shop-btn:active { transform: scale(0.97); }
+.btn:disabled, .shop-btn:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+.btn:focus-visible, .shop-btn:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}
 .btn-primary { background: var(--accent); color: #fff; }
-.btn-primary:not(:disabled):hover { background: var(--accent-hover); }
-.btn-ghost { background: var(--panel); color: var(--text-h); border: 1px solid var(--border); }
-.btn-ghost:not(:disabled):hover { background: #f2e8d8; }
+.btn-ghost { background: var(--surface); color: var(--text-h); border: 1.5px solid var(--border); }
 .btn-danger { background: var(--red); color: #fff; }
 .btn-sm { padding: 6px 12px; font-size: 14px; }
 
@@ -178,65 +201,93 @@ body {
   flex-shrink: 0;
   display: flex;
   flex-direction: column;
-  gap: 10px;
-  padding: 8px 16px 16px;
+  gap: 8px;
+  padding: 8px 12px 10px;
   background: var(--panel);
   border-top: 2px solid var(--border);
 }
 
 .shop-row {
-  display: flex;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 8px;
-  justify-content: center;
-  flex-wrap: wrap;
 }
 .shop-btn {
-  flex: 1;
-  min-width: 90px;
-  background: #fff;
+  font: inherit;
+  min-height: 50px;
+  background: var(--surface);
   color: var(--text-h);
   border: 2px solid var(--border);
   border-radius: 12px;
-  padding: 10px 8px;
+  padding: 6px 4px;
   font-weight: 700;
   font-size: 14px;
-}
-.shop-btn:not(:disabled):hover { background: #f7efe4; border-color: var(--accent); }
-.shop-btn:disabled { opacity: 0.55; cursor: not-allowed; }
-.shop-cost { font-size: 12px; opacity: 0.8; display: block; margin-top: 2px; }
-
-.fight-row {
+  cursor: pointer;
+  touch-action: manipulation;
   display: flex;
+  flex-direction: column;
+  align-items: center;
   justify-content: center;
-  gap: 10px;
+  gap: 2px;
+  box-shadow: 0 2px 6px rgba(74, 58, 46, 0.1), inset 0 -2px 0 rgba(180, 134, 78, 0.24);
+  transition: transform 0.05s, opacity 0.2s, background-color 0.15s, border-color 0.15s;
+}
+.shop-name {
+  white-space: nowrap;
+  line-height: 1.15;
+}
+.shop-cost {
+  font-size: 12px;
+  font-weight: 700;
+  color: #a85212;
+  display: block;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
+
+.action-row {
+  display: grid;
+  grid-template-columns: 1.25fr 1fr;
+  gap: 8px;
+  height: 46px;
+  align-items: stretch;
 }
 .btn-fight {
+  grid-column: 1;
+  width: 100%;
+  height: 100%;
   background: var(--green);
   color: #fff;
-  min-width: 140px;
-  padding: 12px 16px;
+  padding: 0 16px;
   font-size: 16px;
+  border-radius: 12px;
+  box-shadow: 0 2px 8px rgba(45, 92, 44, 0.22), inset 0 -2px 0 rgba(0, 0, 0, 0.16);
 }
-.btn-fight:not(:disabled):hover { background: #5aa859; }
 .btn-fight:disabled { opacity: 0.55; }
 
-/* Botão contextual Vender (+X) — altura fixa reservada para não redimensionar a arena */
-.sell-wrap {
-  display: flex;
-  justify-content: center;
-  margin-top: 6px;
-  height: 40px;
-  visibility: hidden;
-}
-.sell-wrap.visible { visibility: visible; }
 .btn-sell {
+  grid-column: 2;
+  width: 100%;
+  height: 100%;
   background: var(--red);
   color: #fff;
-  min-width: 150px;
-  padding: 8px 14px;
+  padding: 0 12px;
+  font-size: 14px;
   font-weight: 700;
+  border-radius: 12px;
+  white-space: nowrap;
+  box-shadow: 0 2px 8px rgba(130, 32, 28, 0.22), inset 0 -2px 0 rgba(0, 0, 0, 0.16);
 }
-.btn-sell:not(:disabled):hover { background: #c4433f; }
+.btn-sell[hidden] { display: none; }
+
+@media (hover: hover) {
+  .btn-primary:not(:disabled):hover { background: var(--accent-hover); }
+  .btn-ghost:not(:disabled):hover,
+  .btn-icon:not(:disabled):hover { background: #f2e4ce; }
+  .shop-btn:not(:disabled):hover { background: #fff5e3; border-color: var(--accent); }
+  .btn-fight:not(:disabled):hover { background: var(--green-hover); }
+  .btn-sell:not(:disabled):hover { background: var(--red-hover); }
+}
 
 /* Modal de resultado / Tela de Campeão */
 .modal {
@@ -269,12 +320,115 @@ body {
 .champion { border-color: var(--gold); background: #fffdf3; }
 .champion .modal-title { color: #8a5a00; }
 
-/* Créditos rodapé */
+/* Menu de pausa (engrenagem) */
+.menu-modal { z-index: 55; }
+.menu-card {
+  max-width: 340px;
+  padding: 20px 18px;
+  text-align: left;
+  background: var(--panel);
+}
+.menu-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+.menu-title {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 800;
+  color: var(--text-h);
+}
+.menu-paused-badge {
+  font-size: 12px;
+  font-weight: 700;
+  color: #8a5210;
+  background: #fff3d6;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  padding: 3px 10px;
+  white-space: nowrap;
+}
+.menu-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.menu-item {
+  width: 100%;
+  min-height: 46px;
+  padding: 10px 14px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  text-align: left;
+  background: var(--surface);
+  color: var(--text-h);
+  border: 1.5px solid var(--border);
+  border-radius: 12px;
+  font-size: 15px;
+  font-weight: 700;
+}
+.menu-item-icon {
+  width: 22px;
+  text-align: center;
+  flex-shrink: 0;
+  font-size: 17px;
+}
+.menu-item-body {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+.menu-item-primary {
+  background: var(--green);
+  color: #fff;
+  border-color: var(--green-hover);
+}
+.menu-divider {
+  width: 100%;
+  border: 0;
+  border-top: 1.5px solid var(--border);
+  margin: 4px 0;
+}
+.menu-item-danger {
+  color: #9e2926;
+  border-color: #ebc2bc;
+  background: #fff8f7;
+}
+.menu-item-danger.armed {
+  background: var(--red);
+  color: #fff;
+  border-color: var(--red-hover);
+}
+.menu-hint {
+  font-size: 12px;
+  font-weight: 600;
+  opacity: 0.85;
+}
+.menu-item-danger.armed .menu-hint {
+  opacity: 0.95;
+}
+@media (hover: hover) {
+  .menu-item:not(:disabled):hover { background: #f2e4ce; }
+  .menu-item-primary:not(:disabled):hover { background: var(--green-hover); }
+  .menu-item-danger:not(:disabled):hover { background: #fdecea; }
+  .menu-item-danger.armed:not(:disabled):hover { background: var(--red-hover); }
+}
+
+/* Créditos (rodapé do Álbum) */
 .credits {
   font-size: 12px;
-  color: #8a735e;
+  color: #7a6450;
   text-align: center;
-  margin-top: 8px;
+  margin: 0;
+}
+.album-credits {
+  margin-top: 16px;
+  padding-top: 12px;
+  border-top: 1px solid var(--border);
 }
 
 /* Onboarding: mãozinha (Etapa 2) */
@@ -406,7 +560,7 @@ body {
 .album-modal .album-card {
   background: var(--panel);
   border-radius: 20px;
-  padding: 24px 18px;
+  padding: 20px 18px;
   border: 3px solid var(--border);
   box-shadow: var(--shadow);
   width: 100%;
@@ -416,6 +570,21 @@ body {
   -webkit-overflow-scrolling: touch;
   touch-action: pan-y;
   text-align: center;
+}
+.album-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 4px;
+}
+.album-header .modal-title {
+  margin: 0;
+  text-align: left;
+}
+.album-close-btn {
+  flex-shrink: 0;
+  font-size: 18px;
 }
 .album-grid {
   display: grid;
@@ -511,7 +680,7 @@ body {
   padding: 10px 16px;
   border-radius: 10px;
   font-size: 14px;
-  z-index: 60;
+  z-index: 70;
   transition: transform 0.25s;
   pointer-events: none;
 }

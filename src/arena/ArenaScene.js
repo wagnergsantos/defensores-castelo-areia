@@ -13,10 +13,10 @@ import {
   getEnemyStats,
 } from '../data/units.js'
 
-const GRID_X = 48
-const GRID_Y = 16
-const CELL_W = 156
-const CELL_H = 110
+const GRID_X = 20
+const GRID_Y = 24
+const CELL_W = 170
+const CELL_H = 128
 const DRAG_OFFSET_Y = -0.4 * CELL_H // compensação vertical no touch
 const DRAG_THRESHOLD = 28 // px lógicos
 
@@ -46,6 +46,7 @@ export class ArenaScene extends Phaser.Scene {
 
     this.storeUnsub = null
     this.sfxEnabled = true
+    this.isPaused = false
   }
 
   create() {
@@ -67,11 +68,12 @@ export class ArenaScene extends Phaser.Scene {
     this.drawGrid()
 
     // Castelo de areia (estado intacto por padrão) entre o fim do grid e a linha do mar
-    this.castleSprite = this.add.image(this.scale.width / 2, 736, CASTLE_TEXTURE_KEYS.intact)
-    this.castleSprite.setDisplaySize(172, 110)
+    this.castleSprite = this.add.image(this.scale.width / 2, 852, CASTLE_TEXTURE_KEYS.intact)
+    this.castleSprite.setDisplaySize(184, 116)
     this.castleSprite.setDepth(3)
 
     this.sound.setMute(this.store.getState().muted)
+    this.syncPauseState(this.store.getState().paused)
 
     // Threshold de drag para separar toque curto de arraste
     this.input.dragDistanceThreshold = DRAG_THRESHOLD
@@ -187,7 +189,7 @@ export class ArenaScene extends Phaser.Scene {
   addDefenderSprite(unit, x, y) {
     const key = defenderTextureKey(unit.familyId, unit.level)
     const scale = [0.85, 1.0, 1.25][unit.level - 1] || 1.0
-    const displaySize = 92 * scale
+    const displaySize = 100 * scale
 
     const sprite = this.add.image(x, y, key)
     sprite.setDisplaySize(displaySize, displaySize)
@@ -202,8 +204,8 @@ export class ArenaScene extends Phaser.Scene {
     hpFill.setDepth(11)
 
     // Estrelas (nível)
-    const stars = this.add.text(x, y + displaySize / 2 + 6, '★'.repeat(unit.level), {
-      fontSize: '12px',
+    const stars = this.add.text(x, y + displaySize / 2 + 8, '★'.repeat(unit.level), {
+      fontSize: '14px',
       color: '#f4c542',
       stroke: '#000000',
       strokeThickness: 2,
@@ -221,7 +223,7 @@ export class ArenaScene extends Phaser.Scene {
 
   addEnemySprite(slot, x, y) {
     const key = ENEMY_TEXTURE_KEYS[slot.enemyId]
-    const displaySize = slot.enemyId === 'javali' ? 184 : 80
+    const displaySize = slot.enemyId === 'javali' ? 196 : 90
     const sprite = this.add.image(x, y, key)
     sprite.setDisplaySize(displaySize, displaySize)
     sprite.setDepth(10)
@@ -250,7 +252,7 @@ export class ArenaScene extends Phaser.Scene {
     }
     if (entry.stars && entry.stars.active) {
       entry.stars.x = x
-      entry.stars.y = y + entry.displaySize / 2 + 6
+      entry.stars.y = y + entry.displaySize / 2 + 8
     }
   }
 
@@ -270,12 +272,12 @@ export class ArenaScene extends Phaser.Scene {
     sprite.setInteractive({ cursor: 'pointer', draggable: true })
 
     sprite.on(Phaser.Input.Events.GAMEOBJECT_POINTER_DOWN, () => {
-      if (this.store.getState().mode !== 'PREP') return
+      if (this.isPaused || this.store.getState().mode !== 'PREP') return
       this.didDrag = false
     })
 
     sprite.on(Phaser.Input.Events.GAMEOBJECT_DRAG_START, () => {
-      if (this.store.getState().mode !== 'PREP') return
+      if (this.isPaused || this.store.getState().mode !== 'PREP') return
       this.isDragging = true
       this.didDrag = true
       this.dragSourceId = cell
@@ -283,7 +285,7 @@ export class ArenaScene extends Phaser.Scene {
     })
 
     sprite.on(Phaser.Input.Events.GAMEOBJECT_DRAG, (pointer, dragX, dragY) => {
-      if (!this.isDragging || this.dragSourceId !== cell) return
+      if (this.isPaused || !this.isDragging || this.dragSourceId !== cell) return
       // Offset vertical para toque (dedo não cobre o sprite)
       const targetY = pointer.wasTouch ? dragY + DRAG_OFFSET_Y : dragY
       const nx = Phaser.Math.Clamp(dragX, GRID_X, GRID_X + 4 * CELL_W - 1)
@@ -311,7 +313,7 @@ export class ArenaScene extends Phaser.Scene {
 
     // Tap curto (em pointerup para não conflitar com início de drag)
     sprite.on(Phaser.Input.Events.GAMEOBJECT_POINTER_UP, () => {
-      if (this.store.getState().mode !== 'PREP') return
+      if (this.isPaused || this.store.getState().mode !== 'PREP') return
       if (this.didDrag) {
         this.didDrag = false
         return
@@ -323,6 +325,7 @@ export class ArenaScene extends Phaser.Scene {
   // Clique em célula vazia do grid aliado: move a unidade selecionada ou limpa seleção
   setupGridInput() {
     this.input.on(Phaser.Input.Events.POINTER_UP, (pointer, currentlyOver) => {
+      if (this.isPaused) return
       if (this.isDragging || this.didDrag) {
         this.didDrag = false
         return
@@ -388,7 +391,7 @@ export class ArenaScene extends Phaser.Scene {
     const srcGrid = this.cellToGridFromCell(selected)
     if (srcGrid) {
       const srcPos = this.cellToPos(srcGrid.col, srcGrid.row)
-      this.selectionRing = this.add.circle(srcPos.x, srcPos.y, 44, 0xffffff, 0)
+      this.selectionRing = this.add.circle(srcPos.x, srcPos.y, 50, 0xffffff, 0)
       this.selectionRing.setStrokeStyle(3, 0xffffff, 0.85)
       this.selectionRing.setDepth(5)
     }
@@ -407,7 +410,7 @@ export class ArenaScene extends Phaser.Scene {
       const grid = this.cellToGridFromCell(cell)
       if (!grid) continue
       const pos = this.cellToPos(grid.col, grid.row)
-      const circle = this.add.circle(pos.x, pos.y, 26, 0xf4c542, 0)
+      const circle = this.add.circle(pos.x, pos.y, 32, 0xf4c542, 0)
       circle.setStrokeStyle(4, 0xf4c542, 1)
       circle.setDepth(5)
       this.mergeRings.set(cell, circle)
@@ -447,6 +450,17 @@ export class ArenaScene extends Phaser.Scene {
 
   // ---- Eventos da store ----
 
+  syncPauseState(paused) {
+    const next = Boolean(paused)
+    if (this.isPaused === next) return
+    this.isPaused = next
+    if (next) {
+      this.tweens.pauseAll()
+    } else {
+      this.tweens.resumeAll()
+    }
+  }
+
   onStoreEvent(state, event) {
     switch (event) {
       case 'BUY':
@@ -458,6 +472,7 @@ export class ArenaScene extends Phaser.Scene {
         this.playSfx(event === 'MERGE' ? 'sfx_merge' : 'sfx_buy')
         break
       case 'BATTLE_START':
+        this.syncPauseState(state.paused)
         this.startBattleVisual()
         break
       case 'BATTLE_END':
@@ -472,7 +487,11 @@ export class ArenaScene extends Phaser.Scene {
       case 'MUTE':
         this.sound.setMute(state.muted)
         break
+      case 'PAUSE':
+        this.syncPauseState(state.paused)
+        break
       case 'RESET':
+        this.syncPauseState(false)
         this.accumulator = 0
         this.simState = null
         this.renderBoard(state)
@@ -519,14 +538,14 @@ export class ArenaScene extends Phaser.Scene {
     if (e.team === 'ally') {
       key = defenderTextureKey(e.familyId, e.level)
       const scale = [0.85, 1.0, 1.25][e.level - 1] || 1.0
-      displaySize = 92 * scale
+      displaySize = 100 * scale
       hpColor = 0x6abf69
       starsText = '★'.repeat(e.level)
     } else {
       key = ENEMY_TEXTURE_KEYS[e.enemyId]
       const stats = getEnemyStats(e.enemyId)
-      displaySize = e.enemyId === 'javali' ? 80 * (stats?.scale || 2.0) : 80
-      if (e.enemyId === 'javali') displaySize = 184
+      displaySize = e.enemyId === 'javali' ? 90 * (stats?.scale || 2.0) : 90
+      if (e.enemyId === 'javali') displaySize = 196
       hpColor = 0xd9534f
     }
 
@@ -543,8 +562,8 @@ export class ArenaScene extends Phaser.Scene {
 
     let stars = null
     if (starsText) {
-      stars = this.add.text(pos.x, pos.y + displaySize / 2 + 6, starsText, {
-        fontSize: '12px',
+      stars = this.add.text(pos.x, pos.y + displaySize / 2 + 8, starsText, {
+        fontSize: '14px',
         color: '#f4c542',
         stroke: '#000000',
         strokeThickness: 2,
@@ -631,9 +650,9 @@ export class ArenaScene extends Phaser.Scene {
   }
 
   update(time, delta) {
-    if (!this.simState) return
+    if (this.isPaused || !this.simState) return
 
-    this.accumulator += delta
+    this.accumulator += Math.min(delta, 250)
     const stepMs = TICK_MS / this.speedMultiplier
 
     while (this.accumulator >= stepMs && this.simState && !this.simState.outcome) {
@@ -667,7 +686,7 @@ export class ArenaScene extends Phaser.Scene {
       }
       if (entry.stars && entry.stars.active) {
         entry.stars.x = px
-        entry.stars.y = py + entry.displaySize / 2 + 6
+        entry.stars.y = py + entry.displaySize / 2 + 8
       }
     }
 

@@ -310,4 +310,55 @@ describe('GameStore', () => {
       assert.ok(isValidStageComposition(stageId, state.stageCompositions[String(stageId)]))
     }
   })
+
+  it('setPaused alterna estado sem persistir e emite PAUSE sem duplicata', () => {
+    let saveCalls = 0
+    const storage = {
+      load: () => createDefaultSave(),
+      save: () => {
+        saveCalls += 1
+      },
+      clear: () => {},
+    }
+    const store = createGameStore({ storage })
+    const events = []
+    store.subscribe((_state, event) => events.push(event))
+
+    assert.strictEqual(store.getState().paused, false)
+    const r1 = store.setPaused(true)
+    assert.strictEqual(r1.ok, true)
+    assert.strictEqual(r1.paused, true)
+    assert.strictEqual(store.getState().paused, true)
+    assert.strictEqual(events.filter((e) => e === 'PAUSE').length, 1)
+
+    // Chamada repetida não deve emitir evento duplicado
+    store.setPaused(true)
+    assert.strictEqual(events.filter((e) => e === 'PAUSE').length, 1)
+
+    const r2 = store.setPaused(false)
+    assert.strictEqual(r2.paused, false)
+    assert.strictEqual(events.filter((e) => e === 'PAUSE').length, 2)
+    assert.strictEqual(saveCalls, 0)
+  })
+
+  it('bloqueia ações de PREP e startBattle enquanto paused === true, mas permite toggleMute', () => {
+    const storage = makeStorage()
+    const store = createGameStore({ storage })
+    store.buyUnit('siri') // cell 0
+    store.buyUnit('siri') // cell 1
+    store.setPaused(true)
+
+    assert.deepStrictEqual(store.buyUnit('gaivota'), { ok: false, reason: 'paused' })
+    assert.deepStrictEqual(store.moveOrMergeOrSwap(0, 1), { ok: false, reason: 'paused' })
+    assert.deepStrictEqual(store.selectCell(0), { ok: false, reason: 'paused' })
+    assert.deepStrictEqual(store.sellUnit(0), { ok: false, reason: 'paused' })
+    assert.deepStrictEqual(store.startBattle(), { ok: false, reason: 'paused' })
+
+    const muteRes = store.toggleMute()
+    assert.strictEqual(muteRes.ok, true)
+    assert.strictEqual(muteRes.muted, true)
+
+    store.resetProgress()
+    assert.strictEqual(store.getState().paused, false)
+  })
 })

@@ -14,15 +14,17 @@ let onOpenAlbum
 let onCloseAlbum
 
 let elStage, elShells, elBossLabel, elBossBar, elBossWrap, elBossNum
-let elBtnFight, elBtnReset, elResetModal, elBtnResetConfirm, elBtnResetCancel
+let elBtnFight, elBtnMenu, elMenuModal, elBtnMenuContinue
+let elBtnReset, elResetLabel, elResetHint
 let elShopSiri, elShopGaivota, elShopPolvo
-let elSellWrap, elBtnSell, elSellValue
+let elBtnSell, elSellValue
 let elModal, elModalTitle, elModalSub, elModalActions
-let elCredits
-let elBtnAlbum, elBtnShare, elBtnMute
+let elBtnAlbum, elBtnShare, elBtnMute, elMuteIcon, elMuteLabel
 let elOnboardingEl
 
 let lastRenderedResultRef = null
+let resetArmed = false
+let resetArmTimer = null
 
 export function mountHUD(gameStore, { onOpenAlbum: oa, onCloseAlbum: oca } = {}) {
   store = gameStore
@@ -44,17 +46,14 @@ function buildDOM() {
   const hudTop = document.getElementById('hud-top')
   const hudBottom = document.getElementById('hud-bottom')
 
-  // HUD topo
+  // HUD topo (1 linha: fase, conchas e engrenagem)
   hudTop.innerHTML = `
     <div class="hud-row">
       <div class="stage-badge" id="stage-badge">Fase <span id="stage-num">1</span>/5</div>
-      <div class="shells" id="shells">🐚 <span id="shells-num">40</span></div>
-    </div>
-    <div class="secondary-actions" id="secondary-actions">
-      <button id="btn-reset" class="btn btn-ghost btn-sm">Recomeçar</button>
-      <button id="btn-album" class="btn btn-ghost btn-sm" title="Álbum da Praia">📖 Álbum</button>
-      <button id="btn-share" class="btn btn-ghost btn-sm" title="Compartilhar exército">🔗 Compartilhar</button>
-      <button id="btn-mute" class="btn btn-ghost btn-sm" title="Mudo / Som">🔊 Som</button>
+      <div class="hud-right">
+        <div class="shells" id="shells">🐚 <span id="shells-num">40</span></div>
+        <button id="btn-menu" class="btn btn-icon" type="button" aria-label="Abrir menu" aria-haspopup="dialog" aria-controls="menu-modal" title="Menu">⚙️</button>
+      </div>
     </div>
   `
 
@@ -78,42 +77,71 @@ function buildDOM() {
   elBossLabel = document.getElementById('boss-label')
   elBossBar = document.getElementById('boss-fill')
   elBossNum = document.getElementById('boss-num')
-  elBtnReset = document.getElementById('btn-reset')
-  elBtnAlbum = document.getElementById('btn-album')
-  elBtnShare = document.getElementById('btn-share')
-  elBtnMute = document.getElementById('btn-mute')
+  elBtnMenu = document.getElementById('btn-menu')
 
-  // Modal de confirmação de Recomeçar (2 toques sobre a tela de jogo)
-  const resetModal = document.createElement('div')
-  resetModal.className = 'modal'
-  resetModal.id = 'reset-modal'
-  resetModal.innerHTML = `
-    <div class="modal-card">
-      <h2 class="modal-title">Recomeçar partida?</h2>
-      <p class="modal-sub">Você volta para a Fase 1 com 40 conchas e novas fases sorteadas.</p>
-      <div class="modal-actions">
-        <button id="btn-reset-confirm" class="btn btn-danger">Confirmar Recomeçar</button>
-        <button id="btn-reset-cancel" class="btn btn-ghost">Cancelar</button>
+  // Menu de pausa (engrenagem)
+  const menuModal = document.createElement('div')
+  menuModal.className = 'modal menu-modal'
+  menuModal.id = 'menu-modal'
+  menuModal.setAttribute('role', 'dialog')
+  menuModal.setAttribute('aria-modal', 'true')
+  menuModal.setAttribute('aria-labelledby', 'menu-title')
+  menuModal.innerHTML = `
+    <div class="modal-card menu-card">
+      <div class="menu-header">
+        <h2 id="menu-title" class="menu-title">Menu</h2>
+        <span class="menu-paused-badge">Jogo pausado</span>
+      </div>
+      <div class="menu-list">
+        <button id="btn-menu-continue" class="btn menu-item menu-item-primary" type="button">
+          <span class="menu-item-icon" aria-hidden="true">▶</span>
+          <span class="menu-item-text">Continuar</span>
+        </button>
+        <button id="btn-album" class="btn menu-item" type="button">
+          <span class="menu-item-icon" aria-hidden="true">📖</span>
+          <span class="menu-item-text">Álbum</span>
+        </button>
+        <button id="btn-share" class="btn menu-item" type="button">
+          <span class="menu-item-icon" aria-hidden="true">🔗</span>
+          <span class="menu-item-text">Compartilhar</span>
+        </button>
+        <button id="btn-mute" class="btn menu-item" type="button">
+          <span id="mute-icon" class="menu-item-icon" aria-hidden="true">🔊</span>
+          <span id="mute-label" class="menu-item-text">Som: ligado</span>
+        </button>
+        <hr class="menu-divider" />
+        <button id="btn-reset" class="btn menu-item menu-item-danger" type="button">
+          <span class="menu-item-icon" aria-hidden="true">↺</span>
+          <span class="menu-item-body">
+            <span id="reset-label" class="menu-item-text">Recomeçar</span>
+            <span id="reset-hint" class="menu-hint">(toque 2x para confirmar)</span>
+          </span>
+        </button>
       </div>
     </div>
   `
-  document.body.appendChild(resetModal)
-  elResetModal = resetModal
-  elBtnResetConfirm = document.getElementById('btn-reset-confirm')
-  elBtnResetCancel = document.getElementById('btn-reset-cancel')
+  document.body.appendChild(menuModal)
+  elMenuModal = menuModal
+  elBtnMenuContinue = document.getElementById('btn-menu-continue')
+  elBtnAlbum = document.getElementById('btn-album')
+  elBtnShare = document.getElementById('btn-share')
+  elBtnMute = document.getElementById('btn-mute')
+  elMuteIcon = document.getElementById('mute-icon')
+  elMuteLabel = document.getElementById('mute-label')
+  elBtnReset = document.getElementById('btn-reset')
+  elResetLabel = document.getElementById('reset-label')
+  elResetHint = document.getElementById('reset-hint')
 
-  // HUD bottom: loja + ação
+  // HUD bottom: loja compacta + ação única (Lutar + Vender lado a lado)
   hudBottom.innerHTML = `
     <div class="shop-row" id="shop-row">
-      <button id="shop-siri" class="shop-btn">${FAMILY_EMOJI.siri} ${FAMILY_LABELS.siri}<span class="shop-cost">10 conchas</span></button>
-      <button id="shop-gaivota" class="shop-btn">${FAMILY_EMOJI.gaivota} ${FAMILY_LABELS.gaivota}<span class="shop-cost">10 conchas</span></button>
-      <button id="shop-polvo" class="shop-btn">${FAMILY_EMOJI.polvo} ${FAMILY_LABELS.polvo}<span class="shop-cost">10 conchas</span></button>
+      <button id="shop-siri" class="shop-btn" type="button"><span class="shop-name">${FAMILY_EMOJI.siri} ${FAMILY_LABELS.siri}</span><span class="shop-cost">🐚 ${BUY_COST}</span></button>
+      <button id="shop-gaivota" class="shop-btn" type="button"><span class="shop-name">${FAMILY_EMOJI.gaivota} ${FAMILY_LABELS.gaivota}</span><span class="shop-cost">🐚 ${BUY_COST}</span></button>
+      <button id="shop-polvo" class="shop-btn" type="button"><span class="shop-name">${FAMILY_EMOJI.polvo} ${FAMILY_LABELS.polvo}</span><span class="shop-cost">🐚 ${BUY_COST}</span></button>
     </div>
-    <div class="fight-row">
-      <button id="btn-fight" class="btn btn-fight btn-primary">Lutar</button>
-    </div>
-    <div class="sell-wrap" id="sell-wrap">
-      <button id="btn-sell" class="btn btn-sell btn-danger">Vender (+<span id="sell-value">0</span>)</button>
+    <div class="action-row">
+      <button id="btn-fight" class="btn btn-fight btn-primary" type="button">⚔️ Lutar</button>
+      <button id="btn-sell" class="btn btn-sell btn-danger" type="button" hidden>Vender (+<span id="sell-value">0</span>)</button>
     </div>
   `
 
@@ -121,7 +149,6 @@ function buildDOM() {
   elShopGaivota = document.getElementById('shop-gaivota')
   elShopPolvo = document.getElementById('shop-polvo')
   elBtnFight = document.getElementById('btn-fight')
-  elSellWrap = document.getElementById('sell-wrap')
   elBtnSell = document.getElementById('btn-sell')
   elSellValue = document.getElementById('sell-value')
 
@@ -143,12 +170,6 @@ function buildDOM() {
   elModalSub = document.getElementById('modal-sub')
   elModalActions = document.getElementById('modal-actions')
 
-  // Créditos rodapé (apenas primeiro nome/apelido da criança — responder Open Question com o apelido real)
-  elCredits = document.createElement('div')
-  elCredits.className = 'credits'
-  elCredits.textContent = 'Criado por pai e filho • Créditos: filho (apenas apelido)'
-  hudBottom.appendChild(elCredits)
-
   // Onboarding sem texto (Etapa 2): mãozinha animada na Fase 1 (só em PREP)
   const elOnboarding = document.createElement('div')
   elOnboarding.className = 'onboarding'
@@ -158,6 +179,29 @@ function buildDOM() {
   `
   ;(document.getElementById('arena-host') || document.getElementById('game-area') || document.getElementById('app')).appendChild(elOnboarding)
   elOnboardingEl = elOnboarding
+}
+
+function disarmReset() {
+  if (resetArmTimer) {
+    clearTimeout(resetArmTimer)
+    resetArmTimer = null
+  }
+  resetArmed = false
+  if (elBtnReset) elBtnReset.classList.remove('armed')
+  if (elResetLabel) elResetLabel.textContent = 'Recomeçar'
+  if (elResetHint) elResetHint.textContent = '(toque 2x para confirmar)'
+}
+
+function openMenu() {
+  disarmReset()
+  if (elMenuModal) elMenuModal.classList.add('visible')
+  store.setPaused(true)
+}
+
+function closeMenu() {
+  disarmReset()
+  if (elMenuModal) elMenuModal.classList.remove('visible')
+  store.setPaused(false)
 }
 
 function bindEvents() {
@@ -179,31 +223,48 @@ function bindEvents() {
     store.sellUnit(sellCell)
   })
 
-  // Recomeçar (2 toques via modal)
+  // Menu (engrenagem) + pausa
+  elBtnMenu.addEventListener('click', () => {
+    openMenu()
+  })
+  elBtnMenuContinue.addEventListener('click', () => {
+    closeMenu()
+  })
+  elMenuModal.addEventListener('click', (e) => {
+    if (e.target === elMenuModal) {
+      closeMenu()
+    }
+  })
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && elMenuModal && elMenuModal.classList.contains('visible')) {
+      closeMenu()
+    }
+  })
+
+  // Recomeçar (2 toques inline dentro do menu, janela de 3s; desativado em BATTLE)
   elBtnReset.addEventListener('click', () => {
     if (store.getState().mode === 'BATTLE') return
-    elResetModal.classList.add('visible')
-  })
-  elBtnResetConfirm.addEventListener('click', () => {
-    elResetModal.classList.remove('visible')
-    store.resetProgress()
-  })
-  elBtnResetCancel.addEventListener('click', () => {
-    elResetModal.classList.remove('visible')
-  })
-  elResetModal.addEventListener('click', (e) => {
-    if (e.target === elResetModal) {
-      elResetModal.classList.remove('visible')
+    if (!resetArmed) {
+      resetArmed = true
+      elBtnReset.classList.add('armed')
+      elResetLabel.textContent = 'Confirmar Recomeçar'
+      elResetHint.textContent = 'toque novamente agora'
+      resetArmTimer = setTimeout(disarmReset, 3000)
+      return
     }
+    disarmReset()
+    closeMenu()
+    store.resetProgress()
   })
 
   // Álbum (desativado durante BATTLE)
   elBtnAlbum.addEventListener('click', () => {
     if (store.getState().mode === 'BATTLE') return
+    closeMenu()
     if (onOpenAlbum) onOpenAlbum()
   })
 
-  // Compartilhar (desativado com tabuleiro vazio)
+  // Compartilhar (desativado com tabuleiro vazio; mantém menu aberto para preservar pausa)
   elBtnShare.addEventListener('click', () => {
     if (store.getState().board.length === 0) return
     onShare()
@@ -217,8 +278,10 @@ function bindEvents() {
 }
 
 function updateMuteIcon() {
-  if (!elBtnMute) return
-  elBtnMute.textContent = store.getState().muted ? '🔇 Som' : '🔊 Som'
+  if (!elBtnMute || !elMuteIcon || !elMuteLabel) return
+  const muted = store.getState().muted
+  elMuteIcon.textContent = muted ? '🔇' : '🔊'
+  elMuteLabel.textContent = muted ? 'Som: mudo' : 'Som: ligado'
 }
 
 function onShare() {
@@ -296,25 +359,38 @@ function render(state, event) {
     if (unit) {
       const sellValue = getUnitSellValue(unit.level)
       elSellValue.textContent = sellValue
-      elSellWrap.classList.add('visible')
+      elBtnSell.hidden = false
     } else {
-      elSellWrap.classList.remove('visible')
+      elBtnSell.hidden = true
     }
   } else {
-    elSellWrap.classList.remove('visible')
+    elBtnSell.hidden = true
   }
 
-  // Recomeçar desabilitado durante BATTLE
+  // Recomeçar e Álbum desativados durante BATTLE
   elBtnReset.disabled = state.mode === 'BATTLE'
-  if (state.mode === 'BATTLE' && elResetModal) {
-    elResetModal.classList.remove('visible')
-  }
-
-  // Álbum desativado durante batalha
   elBtnAlbum.disabled = state.mode === 'BATTLE'
+  if (state.mode === 'BATTLE') {
+    disarmReset()
+  }
 
   // Compartilhar desativado com tabuleiro vazio
   elBtnShare.disabled = state.board.length === 0
+
+  // Sincronizar visibilidade do menu com estado de pausa / resultado
+  if (elMenuModal) {
+    if (state.lastResult || !state.paused) {
+      if (elMenuModal.classList.contains('visible')) {
+        elMenuModal.classList.remove('visible')
+        disarmReset()
+      }
+      if (state.lastResult && state.paused) {
+        store.setPaused(false)
+      }
+    } else if (state.paused && !elMenuModal.classList.contains('visible')) {
+      elMenuModal.classList.add('visible')
+    }
+  }
 
   // Ícone de mudo
   updateMuteIcon()
