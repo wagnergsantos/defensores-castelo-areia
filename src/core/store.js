@@ -6,6 +6,8 @@ import { createStorage } from './storage.js';
 import { applyPurchase, applySell, applyFirstTimeKillReward, applyPostBattleOutcome, canBuyUnit, ensurePrepMinimumShells } from './economy.js';
 import { moveOrMergeOrSwap as boardMoveOrMergeOrSwap, findBuyCell, placeUnit, removeUnitAt, getMergeableCells } from './board.js';
 import { generateCampaignStages } from './stageGenerator.js';
+import { FIXED_STAGE_COMPOSITIONS, MAX_STAGE } from '../data/stages.js';
+import { MAX_BATTLE_MS } from './sim.js';
 
 export const MODE_PREP = 'PREP';
 export const MODE_BATTLE = 'BATTLE';
@@ -20,6 +22,7 @@ export const EVENT_SWAP = 'SWAP';
 export const EVENT_SELL = 'SELL';
 export const EVENT_SELECT = 'SELECT';
 export const EVENT_BATTLE_START = 'BATTLE_START';
+export const EVENT_BATTLE_TIME = 'BATTLE_TIME';
 export const EVENT_BOSS_HP = 'BOSS_HP';
 export const EVENT_BATTLE_END = 'BATTLE_END';
 export const EVENT_PREP = 'PREP';
@@ -30,12 +33,29 @@ export const EVENT_PAUSE = 'PAUSE';
 export const EVENT_RESET = 'RESET';
 export const EVENT_DEBUG = 'DEBUG';
 
-export function createGameStore({ storage, initialMode = MODE_PREP, sharedBoard = null, debugEnabled = false, useStageGenerator = true } = {}) {
+export function createGameStore({
+  storage,
+  initialMode = MODE_PREP,
+  sharedBoard = null,
+  debugEnabled = false,
+  debugStage = null,
+  debugBoard = null,
+  useStageGenerator = true,
+} = {}) {
   const store = storage || createStorage();
   const saved = store.load();
 
+  const initialStage =
+    debugEnabled && Number.isInteger(debugStage) && debugStage >= 1 && debugStage <= MAX_STAGE
+      ? debugStage
+      : saved.unlockedStage;
+  const initialBoard =
+    debugEnabled && Array.isArray(debugBoard) && debugBoard.length > 0
+      ? debugBoard.map((u) => ({ ...u }))
+      : saved.board.map((u) => ({ ...u }));
+
   // hasCompletedFirstBattle: apenas em sessão (não gravado no save)
-  const hasCompletedFirstBattle = saved.unlockedStage > 1 || (saved.paidKills && saved.paidKills.length > 0);
+  const hasCompletedFirstBattle = initialStage > 1 || (saved.paidKills && saved.paidKills.length > 0);
 
   // Etapas: quando useStageGenerator está ativo (Etapa 2), o resetProgress sorteia
   // composições via stageGenerator.generateCampaignStages. Caso contrário, usa as
@@ -44,8 +64,8 @@ export function createGameStore({ storage, initialMode = MODE_PREP, sharedBoard 
 
   let state = {
     mode: initialMode,
-    unlockedStage: saved.unlockedStage,
-    board: saved.board.map((u) => ({ ...u })),
+    unlockedStage: initialStage,
+    board: initialBoard,
     shells: saved.shells,
     paidKills: saved.paidKills ? [...saved.paidKills] : [],
     stageCompositions: JSON.parse(JSON.stringify(saved.stageCompositions || {})),
@@ -58,6 +78,7 @@ export function createGameStore({ storage, initialMode = MODE_PREP, sharedBoard 
     sharedBoard: sharedBoard || null,
     speedMultiplier: debugEnabled ? 2 : 1,
     bossHp: null,
+    battleTimeLeftMs: null,
     lastResult: null,
     hasCompletedFirstBattle,
     snapshotPreBattle: null, // cópia imutável do board de PREP
@@ -98,6 +119,7 @@ export function createGameStore({ storage, initialMode = MODE_PREP, sharedBoard 
       sharedBoard: state.sharedBoard ? [...state.sharedBoard] : null,
       speedMultiplier: state.speedMultiplier,
       bossHp: state.bossHp ? { ...state.bossHp } : null,
+      battleTimeLeftMs: state.battleTimeLeftMs,
       lastResult: state.lastResult,
       hasCompletedFirstBattle: state.hasCompletedFirstBattle,
     };
@@ -194,6 +216,7 @@ export function createGameStore({ storage, initialMode = MODE_PREP, sharedBoard 
     state = {
       ...state,
       mode: MODE_BATTLE,
+      battleTimeLeftMs: MAX_BATTLE_MS,
       snapshotPreBattle: state.board.map((u) => ({ ...u })),
       selectedCell: null,
     };
@@ -201,9 +224,21 @@ export function createGameStore({ storage, initialMode = MODE_PREP, sharedBoard 
     return { ok: true };
   }
 
-  function setBossHp(hp, maxHp) {
-    state = { ...state, bossHp: { hp: Math.max(0, hp), maxHp } };
+  function setBossHp(hp, maxHp, name = 'Javali Colossal') {
+    state = { ...state, bossHp: { hp: Math.max(0, hp), maxHp, name } };
     emit(EVENT_BOSS_HP, state);
+  }
+
+  function setBattleTimeLeft(ms) {
+    const nextMs = Math.max(0, Math.round(ms));
+    if (
+      state.battleTimeLeftMs !== null &&
+      Math.ceil(nextMs / 1000) === Math.ceil(state.battleTimeLeftMs / 1000)
+    ) {
+      return;
+    }
+    state = { ...state, battleTimeLeftMs: nextMs };
+    emit(EVENT_BATTLE_TIME, state);
   }
 
   // Chama ArenaScene ao receber BATTLE_END. Credita abates inéditos em qualquer resultado,
@@ -211,7 +246,7 @@ export function createGameStore({ storage, initialMode = MODE_PREP, sharedBoard 
   function finishBattle({ outcome, killedSlotIds, elapsedMs = null, alliesAlive = null, enemiesAlive = null }) {
     if (state.mode !== MODE_BATTLE) return { ok: false, reason: 'not_battle' };
 
-    let next = { ...state, mode: MODE_RESULT, bossHp: null, paused: false };
+    let next = { ...state, mode: MODE_RESULT, bossHp: null, battleTimeLeftMs: null, paused: false };
 
     // Creditar abates inéditos de killedSlotIds (vitória ou derrota), antes de aplicar outcome
     if (killedSlotIds && killedSlotIds.length > 0) {
@@ -234,7 +269,7 @@ export function createGameStore({ storage, initialMode = MODE_PREP, sharedBoard 
       outcome,
       stageId: stageIdWon,
       shells: next.shells,
-      isChampion: outcome === 'WIN' && stageIdWon === 5,
+      isChampion: outcome === 'WIN' && stageIdWon === MAX_STAGE,
       killedSlotIds: killedSlotIds || [],
       elapsedMs,
       alliesAlive,
@@ -280,7 +315,7 @@ export function createGameStore({ storage, initialMode = MODE_PREP, sharedBoard 
     const campaignSeed = Date.now() % 1000000;
     const stageCompositions = useStageGen
       ? generateCampaignStages(campaignSeed)
-      : JSON.parse(JSON.stringify(FIXED_STAGE_COMPOSITIONS_DEFAULT()));
+      : JSON.parse(JSON.stringify(FIXED_STAGE_COMPOSITIONS));
     state = {
       mode: MODE_PREP,
       unlockedStage: 1,
@@ -297,6 +332,7 @@ export function createGameStore({ storage, initialMode = MODE_PREP, sharedBoard 
       sharedBoard: null,
       speedMultiplier: state.speedMultiplier,
       bossHp: null,
+      battleTimeLeftMs: null,
       lastResult: null,
       hasCompletedFirstBattle: false,
       snapshotPreBattle: null,
@@ -340,7 +376,7 @@ export function createGameStore({ storage, initialMode = MODE_PREP, sharedBoard 
 
   function debugSkipStage() {
     if (!debugEnabled) return { ok: false, reason: 'debug_not_enabled' };
-    state = { ...state, unlockedStage: Math.min(5, state.unlockedStage + 1) };
+    state = { ...state, unlockedStage: Math.min(MAX_STAGE, state.unlockedStage + 1) };
     emit(EVENT_DEBUG, state);
     return { ok: true };
   }
@@ -354,6 +390,7 @@ export function createGameStore({ storage, initialMode = MODE_PREP, sharedBoard 
     sellUnit,
     startBattle,
     setBossHp,
+    setBattleTimeLeft,
     finishBattle,
     retryOrContinue,
     toggleMute,
@@ -366,42 +403,6 @@ export function createGameStore({ storage, initialMode = MODE_PREP, sharedBoard 
     setSpeedMultiplier,
     debugAddShells,
     debugSkipStage,
-  };
-}
-
-// Composições fixas default (importado inline para evitar ciclo com stages.js que não importa store)
-function FIXED_STAGE_COMPOSITIONS_DEFAULT() {
-  return {
-    '1': [
-      { slotId: 'f1_cobra_1', enemyId: 'cobra', col: 1, row: 1, reward: 15 },
-      { slotId: 'f1_cobra_2', enemyId: 'cobra', col: 2, row: 1, reward: 15 },
-    ],
-    '2': [
-      { slotId: 'f2_arvore_1', enemyId: 'arvore', col: 1, row: 2, reward: 16 },
-      { slotId: 'f2_cobra_1', enemyId: 'cobra', col: 0, row: 1, reward: 8 },
-      { slotId: 'f2_cobra_2', enemyId: 'cobra', col: 2, row: 1, reward: 8 },
-      { slotId: 'f2_cobra_3', enemyId: 'cobra', col: 3, row: 1, reward: 8 },
-    ],
-    '3': [
-      { slotId: 'f3_arvore_1', enemyId: 'arvore', col: 1, row: 2, reward: 16 },
-      { slotId: 'f3_coruja_1', enemyId: 'coruja', col: 0, row: 0, reward: 10 },
-      { slotId: 'f3_coruja_2', enemyId: 'coruja', col: 3, row: 0, reward: 10 },
-      { slotId: 'f3_cobra_1', enemyId: 'cobra', col: 0, row: 1, reward: 7 },
-      { slotId: 'f3_cobra_2', enemyId: 'cobra', col: 2, row: 1, reward: 7 },
-    ],
-    '4': [
-      { slotId: 'f4_tatu_1', enemyId: 'tatu', col: 0, row: 2, reward: 14 },
-      { slotId: 'f4_tatu_2', enemyId: 'tatu', col: 3, row: 2, reward: 12 },
-      { slotId: 'f4_arvore_1', enemyId: 'arvore', col: 1, row: 2, reward: 10 },
-      { slotId: 'f4_arvore_2', enemyId: 'arvore', col: 2, row: 2, reward: 10 },
-      { slotId: 'f4_coruja_1', enemyId: 'coruja', col: 1, row: 0, reward: 7 },
-      { slotId: 'f4_coruja_2', enemyId: 'coruja', col: 2, row: 0, reward: 7 },
-    ],
-    '5': [
-      { slotId: 'f5_javali_1', enemyId: 'javali', col: 1, row: 1, reward: 0 },
-      { slotId: 'f5_cobra_1', enemyId: 'cobra', col: 0, row: 1, reward: 0 },
-      { slotId: 'f5_cobra_2', enemyId: 'cobra', col: 3, row: 1, reward: 0 },
-    ],
   };
 }
 

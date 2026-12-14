@@ -2,15 +2,15 @@
 // Interface: load(): SaveState, save(state): void, clear(): void sobre localStorage (chave dca_save_v1).
 // Encapsulado em try/catch com fallback em memória para modo privado/cota esgotada.
 
-import { FIXED_STAGE_COMPOSITIONS } from '../data/stages.js';
-import { isValidStageCompositionShape } from '../data/stages.js';
+import { FIXED_STAGE_COMPOSITIONS, MAX_STAGE, STAGE_META } from '../data/stages.js';
 import { VALID_DISCOVERED_KEYS } from '../data/units.js';
+import { isValidStageComposition } from './stageGenerator.js';
 
 export const STORAGE_KEY = 'dca_save_v1';
-export const SCHEMA_VERSION = 1;
+export const SCHEMA_VERSION = 2;
 export const INITIAL_SHELLS = 40;
 export const INITIAL_UNLOCKED_STAGE = 1;
-export const MAX_STAGE = 5;
+export { MAX_STAGE };
 
 export function createDefaultSave() {
   const stageCompositions = {};
@@ -83,8 +83,9 @@ function sanitizeStageCompositions(raw) {
       rewardSum += slot.reward;
     }
 
-    const metaShellCap = { '1': 30, '2': 40, '3': 50, '4': 60, '5': 0 }[key];
+    const metaShellCap = STAGE_META[key]?.shellCap;
     if (valid && rewardSum !== metaShellCap) valid = false;
+    if (valid && !isValidStageComposition(stageId, rawStage)) valid = false;
 
     if (valid) {
       result[key] = rawStage.map((s) => ({ ...s }));
@@ -100,14 +101,14 @@ function sanitizeStageCompositions(raw) {
 export function sanitizeSave(raw) {
   let discardedAnything = false;
 
-  // 1. JSON inválido ou schemaVersion !== 1 → estado padrão limpo
+  // 1. JSON inválido ou schemaVersion !== SCHEMA_VERSION → estado padrão limpo
   if (!raw || typeof raw !== 'object' || raw.schemaVersion !== SCHEMA_VERSION) {
     return { state: createDefaultSave(), discardedAnything: true };
   }
 
   const state = { ...createDefaultSave() };
 
-  // 2. unlockedStage: inteiro clamped 1..5 (preservado mesmo se board for descartado)
+  // 2. unlockedStage: inteiro clamped 1..MAX_STAGE (preservado mesmo se board for descartado)
   if (isIntegerIn(raw.unlockedStage, 1, MAX_STAGE)) {
     state.unlockedStage = raw.unlockedStage;
   } else {

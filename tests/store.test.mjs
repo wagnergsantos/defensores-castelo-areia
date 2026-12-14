@@ -6,7 +6,7 @@ import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 import { createStorage, createDefaultSave } from '../src/core/storage.js'
 import { createGameStore, MODE_PREP, MODE_BATTLE, MODE_RESULT, MODE_VIEW_SHARED } from '../src/core/store.js'
-import { FIXED_STAGE_COMPOSITIONS } from '../src/data/stages.js'
+import { FIXED_STAGE_COMPOSITIONS, MAX_STAGE } from '../src/data/stages.js'
 import { generateCampaignStages, isValidStageComposition } from '../src/core/stageGenerator.js'
 
 const makeStorage = () => {
@@ -234,15 +234,15 @@ describe('GameStore', () => {
     const storage = makeStorage()
     const store = createGameStore({ storage })
     store.setBossHp(1500, 2000)
-    assert.deepStrictEqual(store.getState().bossHp, { hp: 1500, maxHp: 2000 })
-    store.setBossHp(0, 2000)
-    assert.deepStrictEqual(store.getState().bossHp, { hp: 0, maxHp: 2000 })
+    assert.deepStrictEqual(store.getState().bossHp, { hp: 1500, maxHp: 2000, name: 'Javali Colossal' })
+    store.setBossHp(0, 5400, 'Javali Rei')
+    assert.deepStrictEqual(store.getState().bossHp, { hp: 0, maxHp: 5400, name: 'Javali Rei' })
   })
 
-  it('Tela de Campeão: vitória na Fase 4 não é campeão, vitória na Fase 5 é campeão', () => {
+  it(`Tela de Campeão: F5 e F9 não são campeão, vitória na F${MAX_STAGE} é campeão`, () => {
     const baseSave = {
       ...createDefaultSave(),
-      unlockedStage: 4,
+      unlockedStage: 5,
       board: [{ cell: 0, familyId: 'siri', level: 3 }],
     }
     const storage = {
@@ -252,32 +252,42 @@ describe('GameStore', () => {
     }
     const store = createGameStore({ storage })
 
-    // Vencer Fase 4
+    // Vencer Fase 5 (mini-chefe)
     store.startBattle()
-    store.finishBattle({ outcome: 'WIN', killedSlotIds: ['f4_tatu_1'] })
-    const r4 = store.getState().lastResult
-    assert.strictEqual(r4.stageId, 4)
-    assert.strictEqual(r4.isChampion, false)
-    assert.strictEqual(store.getState().unlockedStage, 5)
-    assert.ok(store.getState().paidKills.includes('f4_tatu_1'))
-    assert.ok(store.getState().shells > 40) // vitória também credita paidKills
-
-    // Continuar e vencer Fase 5
-    store.retryOrContinue()
-    store.startBattle()
-    store.finishBattle({ outcome: 'WIN', killedSlotIds: [] })
+    store.finishBattle({ outcome: 'WIN', killedSlotIds: ['f5_javali_1'] })
     const r5 = store.getState().lastResult
     assert.strictEqual(r5.stageId, 5)
-    assert.strictEqual(r5.isChampion, true)
+    assert.strictEqual(r5.isChampion, false)
+    assert.strictEqual(store.getState().unlockedStage, 6)
+    assert.ok(store.getState().paidKills.includes('f5_javali_1'))
+    assert.ok(store.getState().shells > 40)
+
+    // Avançar até F9 e vencer F10
+    const save9 = { ...createDefaultSave(), unlockedStage: 9, board: [{ cell: 0, familyId: 'siri', level: 3 }] }
+    const store9 = createGameStore({
+      storage: { load: () => JSON.parse(JSON.stringify(save9)), save: () => {}, clear: () => {} },
+    })
+    store9.startBattle()
+    store9.finishBattle({ outcome: 'WIN', killedSlotIds: [] })
+    assert.strictEqual(store9.getState().lastResult.isChampion, false)
+    assert.strictEqual(store9.getState().unlockedStage, 10)
+
+    store9.retryOrContinue()
+    store9.startBattle()
+    store9.finishBattle({ outcome: 'WIN', killedSlotIds: [] })
+    const r10 = store9.getState().lastResult
+    assert.strictEqual(r10.stageId, MAX_STAGE)
+    assert.strictEqual(r10.isChampion, true)
   })
 
-  it('resetProgress (useStageGenerator=false) usa composições fixas da Etapa 1', () => {
+  it('resetProgress (useStageGenerator=false) usa composições fixas', () => {
     const storage = makeStorage()
     const store = createGameStore({ storage, useStageGenerator: false })
     store.resetProgress()
     const comps = store.getState().stageCompositions
     assert.deepStrictEqual(comps['1'], FIXED_STAGE_COMPOSITIONS['1'])
     assert.deepStrictEqual(comps['5'], FIXED_STAGE_COMPOSITIONS['5'])
+    assert.deepStrictEqual(comps['10'], FIXED_STAGE_COMPOSITIONS['10'])
   })
 
   it('resetProgress (useStageGenerator=true) sorteia composições válidas por semente', () => {
@@ -285,8 +295,8 @@ describe('GameStore', () => {
     const store = createGameStore({ storage, useStageGenerator: true })
     store.resetProgress()
     const state = store.getState()
-    // Todas as 5 fases devem estar presentes e válidas
-    for (let stageId = 1; stageId <= 5; stageId += 1) {
+    // Todas as fases devem estar presentes e válidas
+    for (let stageId = 1; stageId <= MAX_STAGE; stageId += 1) {
       const comps = state.stageCompositions[String(stageId)]
       assert.ok(Array.isArray(comps) && comps.length > 0, `Fase ${stageId} deve ter composição`)
       assert.ok(isValidStageComposition(stageId, comps), `Fase ${stageId} deve ser válida`)
@@ -306,7 +316,7 @@ describe('GameStore', () => {
     store.resetProgress()
     const state = store.getState()
     assert.ok(Number.isInteger(state.campaignSeed) && state.campaignSeed >= 0)
-    for (let stageId = 1; stageId <= 5; stageId += 1) {
+    for (let stageId = 1; stageId <= MAX_STAGE; stageId += 1) {
       assert.ok(isValidStageComposition(stageId, state.stageCompositions[String(stageId)]))
     }
   })
@@ -360,5 +370,68 @@ describe('GameStore', () => {
 
     store.resetProgress()
     assert.strictEqual(store.getState().paused, false)
+  })
+
+  it('battleTimeLeftMs: inicia em 45000, deduplica por segundo, não salva e limpa no finishBattle', () => {
+    let saveCalls = 0
+    const storage = {
+      load: () => createDefaultSave(),
+      save: () => {
+        saveCalls += 1
+      },
+      clear: () => {},
+    }
+    const store = createGameStore({ storage })
+    assert.strictEqual(store.getState().battleTimeLeftMs, null)
+
+    store.buyUnit('siri')
+    saveCalls = 0
+    store.startBattle()
+    assert.strictEqual(store.getState().battleTimeLeftMs, 45000)
+
+    const timeEvents = []
+    store.subscribe((_s, ev) => {
+      if (ev === 'BATTLE_TIME') timeEvents.push(ev)
+    })
+
+    // Mesmo segundo (45s) não reemite
+    store.setBattleTimeLeft(44500)
+    assert.strictEqual(timeEvents.length, 0)
+
+    // Mudança de segundo (44s) emite sem acionar save
+    store.setBattleTimeLeft(44000)
+    assert.strictEqual(timeEvents.length, 1)
+    assert.strictEqual(store.getState().battleTimeLeftMs, 44000)
+    assert.strictEqual(saveCalls, 0)
+
+    store.finishBattle({ outcome: 'WIN', killedSlotIds: [] })
+    assert.strictEqual(store.getState().battleTimeLeftMs, null)
+  })
+
+  it('debugStage e debugBoard funcionam apenas com debugEnabled === true', () => {
+    const customBoard = [
+      { cell: 0, familyId: 'siri', level: 3 },
+      { cell: 9, familyId: 'polvo', level: 3 },
+    ]
+
+    const sandboxStore = createGameStore({
+      storage: makeStorage(),
+      debugEnabled: true,
+      debugStage: MAX_STAGE,
+      debugBoard: customBoard,
+    })
+    assert.strictEqual(sandboxStore.getState().mode, MODE_PREP)
+    assert.strictEqual(sandboxStore.getState().unlockedStage, MAX_STAGE)
+    assert.deepStrictEqual(sandboxStore.getState().board, customBoard)
+    assert.strictEqual(sandboxStore.startBattle().ok, true)
+
+    const normalStore = createGameStore({
+      storage: makeStorage(),
+      debugEnabled: false,
+      debugStage: MAX_STAGE,
+      debugBoard: customBoard,
+    })
+    assert.strictEqual(normalStore.getState().unlockedStage, 1)
+    assert.deepStrictEqual(normalStore.getState().board, [])
   })
 })

@@ -2,15 +2,16 @@
 // JS puro, sem Phaser. Usa PRNG com semente (Mulberry32).
 
 import {
+  MAX_STAGE,
+  STAGE_META,
   ENEMY_POWER_RULES,
+  BOSS_REWARD_POWER,
   STAGE_GENERATION_RULES,
   STAGE_GENERATION_RULES_NO_TATU,
-  FIXED_STAGE_COMPOSITIONS_NO_TATU,
   FIXED_STAGE_COMPOSITIONS,
 } from '../data/stages.js'
-import { ENEMIES } from '../data/units.js'
+import { ENEMIES, isBossEnemy } from '../data/units.js'
 
-const MAX_STAGE = 5
 const JAVALI_COL = 1
 const JAVALI_ROW = 1
 
@@ -70,9 +71,10 @@ export function listAllStageCompositions(stageId, useNoTatu = false) {
   }
 
   // Converter multiconjuntos em composições com posicionamento canônico
+  const bossId = rules.boss || null
   const result = []
   for (const multiset of compositions) {
-    const composition = positionComposition(stageId, multiset, useNoTatu)
+    const composition = positionComposition(stageId, multiset, bossId)
     if (composition) result.push(composition)
   }
 
@@ -80,12 +82,11 @@ export function listAllStageCompositions(stageId, useNoTatu = false) {
 }
 
 // Posiciona um multiconjunto nas casas inimigas respeitando linha preferida e fallback.
-function positionComposition(stageId, multiset, useNoTatu) {
-  const isStage5 = stageId === 5
+function positionComposition(stageId, multiset, bossId) {
   const occupied = new Set()
 
-  // Na Fase 5, Javali fixo em (1, 1) — marca ocupado antes da escolta
-  if (isStage5) {
+  // Em fases com chefe, o chefe fica fixo em (1, 1) — marca ocupado antes da escolta
+  if (bossId) {
     occupied.add(`${JAVALI_COL},${JAVALI_ROW}`)
   }
 
@@ -94,7 +95,6 @@ function positionComposition(stageId, multiset, useNoTatu) {
 
   // Ordenar inimigos por linha preferida para posicionamento determinístico:
   // Frente (row 2) primeiro, depois Meio (row 1), depois Fundo (row 0)
-  const rowOrder = [2, 1, 0]
   const sorted = [...multiset].sort(
     (a, b) => ENEMY_POWER_RULES[b.enemyId].row - ENEMY_POWER_RULES[a.enemyId].row
   )
@@ -102,17 +102,17 @@ function positionComposition(stageId, multiset, useNoTatu) {
   for (const entry of sorted) {
     const { enemyId } = entry
     const preferredRow = ENEMY_POWER_RULES[enemyId].row
-    const placed = tryPlaceEnemy(slots, occupied, enemyId, preferredRow, isStage5)
+    const placed = tryPlaceEnemy(slots, occupied, enemyId, preferredRow, Boolean(bossId))
     if (!placed) return null // não foi possível posicionar
     slots.push({ ...placed, slotId: `f${stageId}_${enemyId}_${slotIndex}` })
     slotIndex += 1
   }
 
-  // Fase 5: adicionar Javali Colossal fixo com reward 0
-  if (isStage5) {
+  // Adicionar chefe fixo (reward definido depois por distributeStageRewards)
+  if (bossId) {
     slots.push({
-      slotId: `f${stageId}_javali_1`,
-      enemyId: 'javali',
+      slotId: `f${stageId}_${bossId}_1`,
+      enemyId: bossId,
       col: JAVALI_COL,
       row: JAVALI_ROW,
       reward: 0,
@@ -122,8 +122,9 @@ function positionComposition(stageId, multiset, useNoTatu) {
   return slots
 }
 
-function tryPlaceEnemy(slots, occupied, enemyId, preferredRow, isStage5) {
-  const ENEMY_COLS = [0, 1, 2, 3]
+function tryPlaceEnemy(slots, occupied, enemyId, preferredRow, hasBoss) {
+  // Em fases com chefe, prioriza bordas (0, 3) antes do miolo (2, 1) para reduzir sobreposição visual
+  const ENEMY_COLS = hasBoss ? [0, 3, 2, 1] : [0, 1, 2, 3]
   // Tentar linha preferida, depois vizinhas
   const rowOrder = [preferredRow]
   if (preferredRow === 2) rowOrder.push(1, 0) // Frente → Meio → Fundo
@@ -146,18 +147,22 @@ function tryPlaceEnemy(slots, occupied, enemyId, preferredRow, isStage5) {
   return null // não há casa livre
 }
 
+function getRewardPower(enemyId) {
+  return ENEMY_POWER_RULES[enemyId]?.power ?? BOSS_REWARD_POWER[enemyId] ?? 0
+}
+
 // Divide o teto de conchas entre inimigos proporcionalmente ao poder.
 export function distributeStageRewards(enemies, shellCap) {
   if (shellCap === 0) {
     return enemies.map((e) => ({ ...e, reward: 0 }))
   }
 
-  const totalPower = enemies.reduce((acc, e) => acc + ENEMY_POWER_RULES[e.enemyId].power, 0)
+  const totalPower = enemies.reduce((acc, e) => acc + getRewardPower(e.enemyId), 0)
   if (totalPower === 0) return enemies.map((e) => ({ ...e, reward: 0 }))
 
   // Calcular recompensas inteiras proporcionais
   const result = enemies.map((e) => {
-    const power = ENEMY_POWER_RULES[e.enemyId].power
+    const power = getRewardPower(e.enemyId)
     return { ...e, reward: Math.floor((shellCap * power) / totalPower) }
   })
 
@@ -167,8 +172,8 @@ export function distributeStageRewards(enemies, shellCap) {
   // Distribuir sobra para o mais forte (desempate: maior power, depois menor índice)
   if (remainder > 0) {
     const sorted = [...result].sort((a, b) => {
-      const pa = ENEMY_POWER_RULES[a.enemyId].power
-      const pb = ENEMY_POWER_RULES[b.enemyId].power
+      const pa = getRewardPower(a.enemyId)
+      const pb = getRewardPower(b.enemyId)
       if (pb !== pa) return pb - pa
       return result.indexOf(a) - result.indexOf(b)
     })
@@ -178,26 +183,27 @@ export function distributeStageRewards(enemies, shellCap) {
   return result
 }
 
-// Valida uma composição completa (poder, limites, obrigatórios, linhas, fórmula proporcional).
+// Valida uma composição completa (poder, limites, obrigatórios, chefe, teto de recompensa).
 export function isValidStageComposition(stageId, enemies, useNoTatu = false) {
   const rules = useNoTatu
     ? (STAGE_GENERATION_RULES_NO_TATU[String(stageId)] || STAGE_GENERATION_RULES[String(stageId)])
     : STAGE_GENERATION_RULES[String(stageId)]
-  if (!rules || !Array.isArray(enemies)) return false
+  const meta = STAGE_META[String(stageId)]
+  if (!rules || !meta || !Array.isArray(enemies)) return false
 
-  const { allowed, required, powerTarget, sumMin, sumMax } = rules
+  const { allowed, required, sumMin, sumMax, boss } = rules
 
-  // Estrutura básica
   const seenCells = new Set()
   let totalPower = 0
   const counts = {}
   const hasRequired = {}
+  let hasBoss = false
 
   for (const slot of enemies) {
     if (!slot || typeof slot !== 'object') return false
     if (typeof slot.slotId !== 'string' || !slot.slotId) return false
     if (!ENEMIES[slot.enemyId]) return false
-    if (!allowed.includes(slot.enemyId) && slot.enemyId !== 'javali') return false
+    if (!allowed.includes(slot.enemyId) && slot.enemyId !== boss) return false
     if (!Number.isInteger(slot.col) || slot.col < 0 || slot.col > 3) return false
     if (!Number.isInteger(slot.row) || slot.row < 0 || slot.row > 2) return false
     if (!Number.isInteger(slot.reward) || slot.reward < 0) return false
@@ -206,12 +212,21 @@ export function isValidStageComposition(stageId, enemies, useNoTatu = false) {
     if (seenCells.has(cellKey)) return false
     seenCells.add(cellKey)
 
+    if (boss && slot.enemyId === boss) {
+      if (slot.col !== JAVALI_COL || slot.row !== JAVALI_ROW) return false
+      hasBoss = true
+    } else if (isBossEnemy(slot.enemyId)) {
+      return false
+    }
+
     const rule = ENEMY_POWER_RULES[slot.enemyId]
-    const power = rule ? rule.power : 0 // Javali está fora da soma de poder
+    const power = rule ? rule.power : 0 // chefe fica fora da soma de poder da escolta
     totalPower += power
     if (rule) counts[slot.enemyId] = (counts[slot.enemyId] || 0) + 1
     if (required.includes(slot.enemyId)) hasRequired[slot.enemyId] = true
   }
+
+  if (boss && !hasBoss) return false
 
   // Limites máximos
   for (const [enemyId, rule] of Object.entries(ENEMY_POWER_RULES)) {
@@ -223,25 +238,17 @@ export function isValidStageComposition(stageId, enemies, useNoTatu = false) {
     if (!hasRequired[r]) return false
   }
 
-  // Soma de recompensas deve ser shellCap (para Fase 5, shellCap = 0, mas Javali tem reward 0)
-  const metaShellCap = { '1': 30, '2': 40, '3': 50, '4': 60, '5': 0 }[String(stageId)]
+  // Soma de recompensas deve ser shellCap da fase
   const rewardSum = enemies.reduce((acc, e) => acc + e.reward, 0)
-  if (rewardSum !== metaShellCap) return false
+  if (rewardSum !== meta.shellCap) return false
 
-  // Poder total deve estar dentro da faixa aceita (margem de 10%)
-  // Para Fase 5, o poder alvo é só da escolta (sem Javali)
-  const powerTargetForStage = isStage5JavaliExcluded(enemies) ? totalPower : totalPower
-  // O total de poder deve ser coerente com o target (dentro de sumMin..sumMax)
+  // O total de poder da escolta deve estar dentro de sumMin..sumMax
   if (totalPower < sumMin || totalPower > sumMax) return false
 
   return true
 }
 
-function isStage5JavaliExcluded(enemies) {
-  return enemies.some((e) => e.enemyId === 'javali')
-}
-
-// Gera as 5 fases de uma campanha a partir de uma semente.
+// Gera as fases da campanha a partir de uma semente.
 export function generateCampaignStages(seed, useNoTatu = false) {
   const rng = mulberry32(seed)
   const stageCompositions = {}
@@ -260,7 +267,7 @@ export function generateCampaignStages(seed, useNoTatu = false) {
     const chosen = all[Math.floor(rng() * all.length)]
 
     // Distribuir recompensas
-    const shellCap = { '1': 30, '2': 40, '3': 50, '4': 60, '5': 0 }[String(stageId)]
+    const shellCap = STAGE_META[String(stageId)]?.shellCap ?? 0
     const withRewards = distributeStageRewards(chosen, shellCap)
 
     // Gerar slotIds determinísticos

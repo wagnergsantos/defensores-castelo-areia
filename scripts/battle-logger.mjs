@@ -23,6 +23,7 @@ const ENEMY_CODES = {
   coruja: 'CR',
   tatu: 'TA',
   javali: 'JA',
+  javali_rei: 'JR',
 }
 
 function groupSummary(codes) {

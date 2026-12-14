@@ -6,7 +6,7 @@ import { describe, it } from 'node:test'
 import { createStorage, sanitizeSave, STORAGE_KEY, SCHEMA_VERSION } from '../src/core/storage.js'
 import { createGameStore } from '../src/core/store.js'
 import { parseSharedArmy, encodeSharedArmy } from '../src/core/share.js'
-import { FIXED_STAGE_COMPOSITIONS } from '../src/data/stages.js'
+import { FIXED_STAGE_COMPOSITIONS, MAX_STAGE } from '../src/data/stages.js'
 
 describe('storage.js sanitização', () => {
   it('JSON inválido → estado padrão limpo', () => {
@@ -21,18 +21,19 @@ describe('storage.js sanitização', () => {
     assert.deepStrictEqual(state.board, [])
   })
 
-  it('schemaVersion !== 1 → estado padrão limpo', () => {
-    const adapter = { getItem: () => JSON.stringify({ schemaVersion: 2 }), setItem: () => {}, removeItem: () => {} }
+  it(`schemaVersion !== ${SCHEMA_VERSION} (ex.: v1 antigo) → estado padrão limpo`, () => {
+    const adapter = { getItem: () => JSON.stringify({ schemaVersion: 1, unlockedStage: 4 }), setItem: () => {}, removeItem: () => {} }
     const state = createStorage(adapter).load()
     assert.strictEqual(state.schemaVersion, SCHEMA_VERSION)
+    assert.strictEqual(state.unlockedStage, 1)
   })
 
   it('unlockedStage preservado mesmo se board descartado', () => {
     const adapter = {
       getItem: () =>
         JSON.stringify({
-          schemaVersion: 1,
-          unlockedStage: 4,
+          schemaVersion: SCHEMA_VERSION,
+          unlockedStage: 8,
           shells: 0,
           board: [{ cell: 99, familyId: 'siri', level: 1 }], // inválido
           paidKills: [],
@@ -44,13 +45,13 @@ describe('storage.js sanitização', () => {
       removeItem: () => {},
     }
     const state = createStorage(adapter).load()
-    assert.strictEqual(state.unlockedStage, 4) // preservado
+    assert.strictEqual(state.unlockedStage, 8) // preservado
     assert.deepStrictEqual(state.board, []) // entrada inválida descartada
   })
 
   it('campaignSeed inválido → gera nova semente', () => {
     const adapter = {
-      getItem: () => JSON.stringify({ schemaVersion: 1, campaignSeed: 'abc' }),
+      getItem: () => JSON.stringify({ schemaVersion: SCHEMA_VERSION, campaignSeed: 'abc' }),
       setItem: () => {},
       removeItem: () => {},
     }
@@ -62,7 +63,7 @@ describe('storage.js sanitização', () => {
     const adapter = {
       getItem: () =>
         JSON.stringify({
-          schemaVersion: 1,
+          schemaVersion: SCHEMA_VERSION,
           unlockedStage: 1,
           shells: 40,
           board: [],
@@ -79,11 +80,40 @@ describe('storage.js sanitização', () => {
     assert.strictEqual(state.stageCompositions['1'].length, 2) // F1 fixa: 2 cobras
   })
 
+  it('fase com poder obsoleto (ex.: F10 poder 22 > 18) → substituída pela fixa atual', () => {
+    const f10Obsoleta = [
+      { slotId: 'f10_javali_rei_1', enemyId: 'javali_rei', col: 1, row: 1, reward: 0 },
+      { slotId: 'f10_arvore_1', enemyId: 'arvore', col: 0, row: 2, reward: 0 },
+      { slotId: 'f10_arvore_2', enemyId: 'arvore', col: 3, row: 2, reward: 0 },
+      { slotId: 'f10_tatu_1', enemyId: 'tatu', col: 2, row: 2, reward: 0 },
+      { slotId: 'f10_coruja_1', enemyId: 'coruja', col: 0, row: 0, reward: 0 },
+      { slotId: 'f10_coruja_2', enemyId: 'coruja', col: 3, row: 0, reward: 0 },
+    ]
+    const adapter = {
+      getItem: () =>
+        JSON.stringify({
+          schemaVersion: SCHEMA_VERSION,
+          unlockedStage: 10,
+          shells: 0,
+          board: [{ cell: 0, familyId: 'siri', level: 3 }],
+          paidKills: [],
+          stageCompositions: { '10': f10Obsoleta },
+          discoveredUnits: [],
+          muted: false,
+        }),
+      setItem: () => {},
+      removeItem: () => {},
+    }
+    const state = createStorage(adapter).load()
+    assert.deepStrictEqual(state.stageCompositions['10'], FIXED_STAGE_COMPOSITIONS[10])
+    assert.strictEqual(state.unlockedStage, 10)
+  })
+
   it('board: mantém apenas entradas válidas, sem duplicata', () => {
     const adapter = {
       getItem: () =>
         JSON.stringify({
-          schemaVersion: 1,
+          schemaVersion: SCHEMA_VERSION,
           unlockedStage: 1,
           shells: 40,
           board: [
@@ -109,7 +139,7 @@ describe('storage.js sanitização', () => {
     const adapter = {
       getItem: () =>
         JSON.stringify({
-          schemaVersion: 1,
+          schemaVersion: SCHEMA_VERSION,
           unlockedStage: 1,
           shells: 40,
           board: [],
@@ -129,7 +159,7 @@ describe('storage.js sanitização', () => {
     const adapter = {
       getItem: () =>
         JSON.stringify({
-          schemaVersion: 1,
+          schemaVersion: SCHEMA_VERSION,
           unlockedStage: 1,
           shells: 40,
           board: [],
@@ -147,7 +177,7 @@ describe('storage.js sanitização', () => {
 
   it('shells: inteiro >= 0, muted: booleano', () => {
     const adapter = {
-      getItem: () => JSON.stringify({ schemaVersion: 1, shells: -5, muted: 'true', board: [{ cell: 0, familyId: 'siri', level: 1 }] }),
+      getItem: () => JSON.stringify({ schemaVersion: SCHEMA_VERSION, shells: -5, muted: 'true', board: [{ cell: 0, familyId: 'siri', level: 1 }] }),
       setItem: () => {},
       removeItem: () => {},
     }
@@ -161,7 +191,7 @@ describe('storage.js sanitização', () => {
     const adapter = {
       getItem: () =>
         JSON.stringify({
-          schemaVersion: 1,
+          schemaVersion: SCHEMA_VERSION,
           unlockedStage: 1,
           shells: 5,
           board: [{ cell: 99, familyId: 'siri', level: 1 }], // corrompido → descartado
@@ -179,7 +209,7 @@ describe('storage.js sanitização', () => {
 
   it('save válido com board vazio NÃO recebe complemento até 40', () => {
     const defaultSave = {
-      schemaVersion: 1,
+      schemaVersion: SCHEMA_VERSION,
       unlockedStage: 1,
       shells: 40,
       board: [],
@@ -188,29 +218,28 @@ describe('storage.js sanitização', () => {
       discoveredUnits: [],
       muted: false,
     }
-    // stageCompositions inválido (soma != 30) → anyDiscarded = true → anti-soft-lock dispara.
-    // Para testar "sem corrupção", usar stageCompositions válida completa é verboso;
-    // em vez disso, verificar que quando NÃO há corrupção, shells não muda.
     const adapter = {
       getItem: () => JSON.stringify(defaultSave),
       setItem: () => {},
       removeItem: () => {},
     }
     const state = createStorage(adapter).load()
-    // defaultSave acima tem stageCompositions inválido (soma 15 != 30) → corrupção detectada
-    // → anti-soft-lock: board vazio + shells 40 (não < 40) → não muda
     assert.strictEqual(state.shells, 40)
   })
 
   it('salvo com tudo válido e board vazio + shells 3 mantém shells 3', () => {
+    const allComps = {}
+    for (let s = 1; s <= MAX_STAGE; s += 1) {
+      allComps[String(s)] = FIXED_STAGE_COMPOSITIONS[s]
+    }
     const valido = {
-      schemaVersion: 1,
+      schemaVersion: SCHEMA_VERSION,
       unlockedStage: 1,
       campaignSeed: 12345,
       shells: 3,
       board: [],
       paidKills: [],
-      stageCompositions: JSON.parse(JSON.stringify({ '1': FIXED_STAGE_COMPOSITIONS[1], '2': FIXED_STAGE_COMPOSITIONS[2], '3': FIXED_STAGE_COMPOSITIONS[3], '4': FIXED_STAGE_COMPOSITIONS[4], '5': FIXED_STAGE_COMPOSITIONS[5] })),
+      stageCompositions: JSON.parse(JSON.stringify(allComps)),
       discoveredUnits: [],
       muted: false,
     }

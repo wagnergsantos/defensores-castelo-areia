@@ -20,6 +20,7 @@ const ENEMY_NAMES = {
   coruja: 'Coruja Sombria',
   tatu: 'Tatu-bola',
   javali: 'Javali Colossal',
+  javali_rei: 'Javali Rei',
 }
 
 const ENEMY_QUOTES = {
@@ -28,14 +29,16 @@ const ENEMY_QUOTES = {
   coruja: 'Mira a retaguarda. Cuidado com os atiradores.',
   tatu: 'Armadura pesada reduz o dano recebido.',
   javali: 'Chefão da praia. Pisada levanta areia.',
+  javali_rei: 'Rei da floresta. Pisada colossal treme a praia toda.',
 }
 
 const ENEMY_STAGES = {
-  cobra: [1, 2, 3, 4, 5],
-  arvore: [2, 3, 4],
-  coruja: [3, 4],
-  tatu: [4],
+  cobra: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10],
+  arvore: [2, 3, 4, 6, 7, 8, 9, 10],
+  coruja: [3, 4, 6, 7, 8, 9, 10],
+  tatu: [4, 6, 7, 8, 9, 10],
   javali: [5],
+  javali_rei: [10],
 }
 
 export function mountAlbum(store, onClose) {
@@ -103,6 +106,7 @@ export function mountAlbum(store, onClose) {
     for (const [enemyId, key] of Object.entries(ENEMY_TEXTURE_KEYS)) {
       const stages = ENEMY_STAGES[enemyId] || []
       const unlocked = vitrine || stages.some((s) => s <= state.unlockedStage)
+      const enemyStars = enemyId === 'javali_rei' ? 3 : enemyId === 'javali' ? 2 : 1
       entries.push({
         kind: 'enemy',
         key: enemyId,
@@ -111,7 +115,7 @@ export function mountAlbum(store, onClose) {
         texture: key,
         color: '',
         unlocked,
-        stars: 1,
+        stars: enemyStars,
       })
     }
 

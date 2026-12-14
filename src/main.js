@@ -3,10 +3,11 @@
 
 import './style.css'
 
-import { createStorage } from './core/storage.js'
+import { createStorage, createDefaultSave } from './core/storage.js'
 import { createGameStore } from './core/store.js'
 import { createMatchLogger } from './core/matchLog.js'
 import { parseSharedArmy } from './core/share.js'
+import { MAX_STAGE } from './data/stages.js'
 import { mountHUD } from './ui/hud.js'
 import { mountAlbum } from './ui/album.js'
 import { mountDebugBar } from './ui/debugBar.js'
@@ -17,10 +18,18 @@ const storage = createStorage()
 // Precedência de URL: #exercito=... resolve o estado base (VIEW_SHARED ou PREP);
 // se ?vitrine=1 coexistir, o Álbum abre como overlay por cima.
 const hash = window.location.hash || ''
-const vitrine = window.location.search.includes('vitrine=1')
-const debug = window.location.search.includes('debug=1')
+const params = new URLSearchParams(window.location.search)
+const vitrine = params.get('vitrine') === '1'
+const debug = params.get('debug') === '1'
+const rawStageParam = params.get('fase') ?? params.get('stage')
+const parsedStage = rawStageParam !== null ? parseInt(rawStageParam, 10) : NaN
+const debugStage =
+  debug && Number.isInteger(parsedStage) && parsedStage >= 1 && parsedStage <= MAX_STAGE
+    ? parsedStage
+    : null
 
 let sharedBoard = null
+let debugBoard = null
 let initialMode = 'PREP'
 
 const hashMatch = hash.match(/#exercito=([^&]*)/)
@@ -29,15 +38,34 @@ if (hashMatch) {
   const parsed = parseSharedArmy(hashMatch[1])
   if (parsed.ok) {
     parsedValidHash = true
-    sharedBoard = parsed.board
-    initialMode = 'VIEW_SHARED'
+    if (debug) {
+      debugBoard = parsed.board
+    } else {
+      sharedBoard = parsed.board
+      initialMode = 'VIEW_SHARED'
+    }
   } else {
     // Payload inválido: descartar a hash com aviso seguro (feito na UI/hud via toast)
     window.history.replaceState(null, '', window.location.pathname + window.location.search)
   }
 }
 
-const store = createGameStore({ storage, initialMode, sharedBoard, debugEnabled: debug })
+const isDebugSandbox = debug && (debugBoard !== null || debugStage !== null)
+const effectiveStorage = isDebugSandbox
+  ? (() => {
+      const snapshot = createDefaultSave()
+      return { load: () => snapshot, save: () => {}, clear: () => {} }
+    })()
+  : storage
+
+const store = createGameStore({
+  storage: effectiveStorage,
+  initialMode,
+  sharedBoard,
+  debugEnabled: debug,
+  debugStage,
+  debugBoard,
+})
 const matchLog = createMatchLogger(store)
 
 // Expor store e log globalmente para depuração de console (útil em mobile)

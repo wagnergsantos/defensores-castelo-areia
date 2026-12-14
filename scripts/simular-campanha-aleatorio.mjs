@@ -3,7 +3,7 @@
 // Executar: node scripts/simular-campanha-aleatorio.mjs
 
 import { runBattleToEnd } from '../src/core/sim.js'
-import { FIXED_STAGE_COMPOSITIONS, STAGE_META } from '../src/data/stages.js'
+import { FIXED_STAGE_COMPOSITIONS, STAGE_META, MAX_STAGE } from '../src/data/stages.js'
 import {
   mulberry32,
   listAllStageCompositions,
@@ -16,7 +16,7 @@ import { findMergeResult } from '../src/data/recipes.js'
 import { BUY_COST, INITIAL_SHELLS, DEFEAT_FLOOR_SHELLS, getUnitInvestedCost } from '../src/data/units.js'
 import { formatBattleLine } from './battle-logger.mjs'
 
-const STAGES = [1, 2, 3, 4, 5]
+const STAGES = Array.from({ length: MAX_STAGE }, (_, i) => i + 1)
 const FAMILIES = ['siri', 'gaivota', 'polvo']
 const CAMPANHAS = 6
 
@@ -161,7 +161,7 @@ function simularCampanha(idCampanha, rng, useGenerator) {
   }
 
   const vitorias = resultados.filter((r) => r.outcome === 'WIN').length
-  const completo = resultados.some((r) => r.outcome === 'WIN' && r.stageId === 5)
+  const completo = resultados.some((r) => r.outcome === 'WIN' && r.stageId === MAX_STAGE)
   const ultimo = resultados[resultados.length - 1]
 
   return {
@@ -199,7 +199,7 @@ async function main() {
 
     console.log(
       `Campanha ${i} | ${rel.completou ? 'CAMPEÃO' : 'INCOMPLETA'} | ` +
-        `Fases: ${rel.fasesDisputadas}/5 | Vitórias: ${rel.vitorias}/${rel.fasesDisputadas} | ` +
+        `Fases: ${rel.fasesDisputadas}/${MAX_STAGE} | Vitórias: ${rel.vitorias}/${rel.fasesDisputadas} | ` +
         `Última: F${rel.ultimaFase} (${rel.ultimaFaseResultado}) | ` +
         `Conchas finais: ${rel.conchasFinais} | Tempo médio: ${rel.tempoMedio.toFixed(0)}ms | ` +
         `Inimigos gerados: ${useGenerator ? 'sim' : 'fixo'}`

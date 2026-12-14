@@ -1,7 +1,7 @@
 // Defensores do Castelo de Areia — Controlador DOM do HUD, loja, modais (Etapa 1 + Etapa 2).
 // Etapa 2: importa share.js para Compartilhar; album.js é controlado via callbacks do main.js.
 
-import { getStage } from '../data/stages.js'
+import { MAX_STAGE } from '../data/stages.js'
 import { BUY_COST, getUnitSellValue } from '../data/units.js'
 import { encodeSharedArmy } from '../core/share.js'
 
@@ -13,7 +13,7 @@ let unsub
 let onOpenAlbum
 let onCloseAlbum
 
-let elStage, elShells, elBossLabel, elBossBar, elBossWrap, elBossNum
+let elStage, elShells, elTimerWrap, elTimerNum, elBossLabel, elBossBar, elBossWrap, elBossNum
 let elBtnFight, elBtnMenu, elMenuModal, elBtnMenuContinue
 let elBtnReset, elResetLabel, elResetHint
 let elShopSiri, elShopGaivota, elShopPolvo
@@ -46,10 +46,11 @@ function buildDOM() {
   const hudTop = document.getElementById('hud-top')
   const hudBottom = document.getElementById('hud-bottom')
 
-  // HUD topo (1 linha: fase, conchas e engrenagem)
+  // HUD topo (1 linha: fase, timer de batalha, conchas e engrenagem)
   hudTop.innerHTML = `
     <div class="hud-row">
-      <div class="stage-badge" id="stage-badge">Fase <span id="stage-num">1</span>/5</div>
+      <div class="stage-badge" id="stage-badge">Fase <span id="stage-num">1</span>/${MAX_STAGE}</div>
+      <div class="battle-timer" id="battle-timer" hidden aria-live="off">⏱️ <span id="timer-num">45</span>s</div>
       <div class="hud-right">
         <div class="shells" id="shells">🐚 <span id="shells-num">40</span></div>
         <button id="btn-menu" class="btn btn-icon" type="button" aria-label="Abrir menu" aria-haspopup="dialog" aria-controls="menu-modal" title="Menu">⚙️</button>
@@ -73,6 +74,8 @@ function buildDOM() {
 
   elStage = document.getElementById('stage-num')
   elShells = document.getElementById('shells-num')
+  elTimerWrap = document.getElementById('battle-timer')
+  elTimerNum = document.getElementById('timer-num')
   elBossWrap = document.getElementById('boss-wrap')
   elBossLabel = document.getElementById('boss-label')
   elBossBar = document.getElementById('boss-fill')
@@ -341,6 +344,17 @@ function render(state, event) {
   // Conchas
   elShells.textContent = state.shells
 
+  // Timer regressivo durante a batalha (45s → 0s)
+  if (state.mode === 'BATTLE' && state.battleTimeLeftMs !== null && state.battleTimeLeftMs !== undefined) {
+    const sec = Math.ceil(state.battleTimeLeftMs / 1000)
+    elTimerNum.textContent = sec
+    elTimerWrap.hidden = false
+    elTimerWrap.classList.toggle('urgent', sec <= 10)
+  } else {
+    elTimerWrap.hidden = true
+    elTimerWrap.classList.remove('urgent')
+  }
+
   // Botão Lutar: desabilitado se tabuleiro vazio ou não em PREP
   const boardEmpty = state.board.length === 0
   const inPrep = state.mode === 'PREP'
@@ -395,9 +409,10 @@ function render(state, event) {
   // Ícone de mudo
   updateMuteIcon()
 
-  // Barra de HP do chefe (somente Fase 5 durante batalha)
+  // Barra de HP do chefe (fases de chefe durante batalha)
   if (state.bossHp) {
     elBossWrap.classList.add('visible')
+    elBossLabel.textContent = state.bossHp.name || 'Javali Colossal'
     const pct = Math.max(0, Math.min(100, Math.round((state.bossHp.hp / state.bossHp.maxHp) * 100)))
     elBossBar.style.width = `${pct}%`
     elBossNum.textContent = `${state.bossHp.hp} / ${state.bossHp.maxHp}`
@@ -434,7 +449,7 @@ function showResult(result) {
 
   if (result.isChampion) {
     elModalTitle.textContent = 'Campeão da Praia!'
-    elModalSub.textContent = `Você derrotou o Javali Colossal na Fase 5! Conchas: ${result.shells}`
+    elModalSub.textContent = `Você derrotou o Javali Rei na Fase ${MAX_STAGE}! Conchas: ${result.shells}`
   } else if (result.outcome === 'WIN') {
     elModalTitle.textContent = 'Vitória!'
     elModalSub.textContent = `Fase ${result.stageId} vencida. Conchas: ${result.shells}`

@@ -91,9 +91,15 @@ export const ENEMIES = {
   arvore: { hp: 420, damage: 20, attackIntervalMs: 1400, range: 0.8, speed: 0.7, ranged: false, armor: 0 },
   coruja: { hp: 260, damage: 34, attackIntervalMs: 1200, range: 3.0, speed: 1.2, ranged: true, armor: 0, fallbackDamage: 26 },
   tatu: { hp: 280, damage: 19, attackIntervalMs: 1200, range: 0.8, speed: 1.0, ranged: false, armor: 4 },
-  javali: { hp: 3400, damage: 85, attackIntervalMs: 1500, range: 1.2, speed: 0.6, ranged: false, armor: 0, scale: 2.0,
+  javali: { hp: 3400, damage: 85, attackIntervalMs: 1500, range: 1.2, speed: 0.6, ranged: false, armor: 0, scale: 2.0, isBoss: true, name: 'Javali Colossal',
     stomp: { primaryDamage: 85, splashDamage: 40, radius: 1.5, firstAttack: 1, everyAttacks: 3 } },
+  javali_rei: { hp: 5100, damage: 122, attackIntervalMs: 1500, range: 1.2, speed: 0.6, ranged: false, armor: 0, scale: 2.2, isBoss: true, name: 'Javali Rei',
+    stomp: { primaryDamage: 122, splashDamage: 70, radius: 1.7, firstAttack: 1, everyAttacks: 3 } },
 };
+
+export function isBossEnemy(enemyId) {
+  return Boolean(ENEMIES[enemyId]?.isBoss);
+}
 
 export function getEnemyStats(enemyId, overrides = {}) {
   const base = ENEMIES[enemyId];
@@ -112,6 +118,6 @@ export const VALID_DISCOVERED_KEYS = (() => {
 })();
 
 // Chaves de textura dos inimigos e do castelo (para referência no BootScene)
-export const ENEMY_TEXTURE_KEYS = { cobra: 'cobra', arvore: 'arvore', coruja: 'coruja', tatu: 'tatu', javali: 'javali' };
+export const ENEMY_TEXTURE_KEYS = { cobra: 'cobra', arvore: 'arvore', coruja: 'coruja', tatu: 'tatu', javali: 'javali', javali_rei: 'javali_rei' };
 export const CASTLE_TEXTURE_KEYS = { intact: 'castle_intact', cracked: 'castle_cracked', collapsed: 'castle_collapsed' };
 export const BEACH_BG_TEXTURE_KEY = 'beach_bg';

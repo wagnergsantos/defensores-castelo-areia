@@ -1,7 +1,7 @@
 // Defensores do Castelo de Areia — Regras puras de economia (JS puro, sem DOM/Phaser).
 // Importa tabelas estáticas via ESM; não depende de navegador.
 
-import { FIXED_STAGE_COMPOSITIONS } from '../data/stages.js';
+import { FIXED_STAGE_COMPOSITIONS, MAX_STAGE } from '../data/stages.js';
 import { getUnitSellValue } from '../data/units.js';
 import { findBuyCell, placeUnit, getUnitAt } from './board.js';
 
@@ -9,7 +9,7 @@ export const INITIAL_SHELLS = 40;
 export const BUY_COST = 10;
 export const DEFEAT_FLOOR_SHELLS = 10;
 export const PREP_MIN_SHELLS = 10;
-export const MAX_STAGE = 5;
+export { MAX_STAGE };
 
 // Pode comprar unidade: modo PREP, conchas >= 10, tabuleiro não cheio.
 export function canBuyUnit(state) {

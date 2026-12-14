@@ -33,6 +33,7 @@ const CREATURE_BADGES = {
   coruja: { code: 'CR', label: 'Coruja', fill: '#4c1d95', isEnemy: true },
   tatu: { code: 'TA', label: 'Tatu', fill: '#92400e', isEnemy: true },
   javali: { code: 'JA', label: 'Javali', fill: '#be185d', isEnemy: true },
+  javali_rei: { code: 'JR', label: 'Javali Rei', fill: '#881337', isEnemy: true, bossRing: true },
 }
 
 export class BootScene extends Phaser.Scene {
@@ -97,7 +98,7 @@ export class BootScene extends Phaser.Scene {
     ctx.fillStyle = meta.fill
     ctx.fill()
     ctx.lineWidth = 6
-    ctx.strokeStyle = meta.isEnemy ? '#1f1f1f' : '#ffffff'
+    ctx.strokeStyle = meta.bossRing ? '#f4c542' : (meta.isEnemy ? '#1f1f1f' : '#ffffff')
     ctx.stroke()
 
     // Círculo branco central com sigla em negrito

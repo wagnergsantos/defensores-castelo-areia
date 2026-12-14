@@ -2,7 +2,7 @@
 // Sem geração aleatória nem relógio. Passo fixo TICK_MS = 50 ms, limite duro MAX_BATTLE_MS = 45000.
 
 import { ENEMIES, getEnemyStats, DEFENDER_BASE_STATS, LEVEL_MULTIPLIERS, BUY_COST } from '../data/units.js';
-import { FIXED_STAGE_COMPOSITIONS } from '../data/stages.js';
+import { FIXED_STAGE_COMPOSITIONS, STAGE_META } from '../data/stages.js';
 
 export const TICK_MS = 50;
 export const MAX_BATTLE_MS = 45000;
@@ -44,20 +44,27 @@ export function createBattleState(allyBoard, stageId, stageComposition, override
   const composition = stageComposition || FIXED_STAGE_COMPOSITIONS[String(stageId)] || [];
   const enemyHpOverride = overrides.enemyHp;
   const enemyDamageOverride = overrides.enemyDamage;
+  const stageMeta = STAGE_META[String(stageId)] || { enemyMult: 1.0, enemyStars: 1 };
+  const enemyMult = stageMeta.enemyMult || 1.0;
 
   const enemies = [];
   let id = 1;
   for (const slot of composition) {
     const base = getEnemyStats(slot.enemyId);
     if (!base) continue;
-    const hp = enemyHpOverride !== undefined ? enemyHpOverride : base.hp;
-    const damage = enemyDamageOverride !== undefined ? enemyDamageOverride : base.damage;
+    const mult = base.isBoss ? 1.0 : enemyMult;
+    const hp = enemyHpOverride !== undefined ? enemyHpOverride : Math.round(base.hp * mult);
+    const damage = enemyDamageOverride !== undefined ? enemyDamageOverride : Math.round(base.damage * mult);
+    const armor = Math.round((base.armor || 0) * mult);
+    const enemyLevel = slot.enemyId === 'javali_rei' ? 3 : slot.enemyId === 'javali' ? 2 : (stageMeta.enemyStars || 1);
     enemies.push({
       id,
       team: 'enemy',
       enemyId: slot.enemyId,
       slotId: slot.slotId,
-      level: 1,
+      level: enemyLevel,
+      isBoss: Boolean(base.isBoss),
+      stomp: base.stomp ? { ...base.stomp } : null,
       x: slot.col + 0.5,
       y: slot.row + 0.5,
       hp,
@@ -69,7 +76,7 @@ export function createBattleState(allyBoard, stageId, stageComposition, override
       attackCooldownMs: 0,
       attackCount: 0,
       ranged: base.ranged,
-      armor: base.armor || 0,
+      armor,
       alive: true,
       targetId: null,
       state: 'MOVING', // será ajustado abaixo
@@ -362,7 +369,7 @@ export function stepBattle(simState) {
     let aoeSpecial = null;
 
     // Verificar habilidades especiais
-    if (attacker.enemyId === 'javali' && attacker.attackCount % 3 === 1) {
+    if (attacker.stomp && attacker.attackCount % attacker.stomp.everyAttacks === attacker.stomp.firstAttack) {
       special = 'javali_stomp';
     } else if (attacker.familyId === 'gaivota') {
       special = 'gaivota_aoe';
@@ -387,20 +394,17 @@ export function stepBattle(simState) {
     });
 
     if (special === 'javali_stomp') {
-      // Pisada: 60 no alvo principal (já aplicado acima como dano normal? não — javali dano normal é 60, stomp adiciona)
-      // Conforme brief: Pisada = 60 no alvo principal e 40 nos demais defensores a <= 1,5 casa (sem somar no alvo)
-      // Aqui aplicamos o dano de stomp no alvo (substituindo ou somando?). Brief: "60 de dano no alvo principal e 40 nos demais"
-      // Como o ataque normal já causou amount, o stomp adiciona dano de área nos demais. No alvo principal, o ataque normal já é 60.
-      // Para evitar duplicar, aplicamos splash nos demais defensores apenas.
+      // Pisada: dano principal no alvo já aplicado acima; splash parametrizado em stomp.splashDamage e stomp.radius
       const stompCenterX = target.x;
       const stompCenterY = target.y;
+      const stompRadius = attacker.stomp.radius;
+      const splashAmount = attacker.stomp.splashDamage;
       for (const other of aliveAtStart) {
         if (other.team !== 'ally') continue;
         if (other.id === target.id) continue;
         if (!other.alive) continue;
         const d = dist(stompCenterX, stompCenterY, other.x, other.y);
-        if (d <= 1.5 + EPS) {
-          const splashAmount = 40;
+        if (d <= stompRadius + EPS) {
           other.hp = Math.max(0, other.hp - splashAmount);
           events.push({
             type: 'DAMAGE',
@@ -424,7 +428,7 @@ export function stepBattle(simState) {
         attackerKind: attacker.enemyId,
         attackerLevel: attacker.level,
         center: { x: stompCenterX, y: stompCenterY },
-        radius: 1.5,
+        radius: stompRadius,
         special: 'javali_stomp',
       });
 

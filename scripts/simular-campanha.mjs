@@ -4,14 +4,14 @@
 // Executar: node scripts/simular-campanha.mjs [--seed 42] [--campaigns 100] [--profile casual|aleatorio|focado|todos] [--verbose]
 
 import { runBattleToEnd } from '../src/core/sim.js'
-import { FIXED_STAGE_COMPOSITIONS } from '../src/data/stages.js'
+import { FIXED_STAGE_COMPOSITIONS, MAX_STAGE } from '../src/data/stages.js'
 import { generateCampaignStages } from '../src/core/stageGenerator.js'
 import { applyPostBattleOutcome } from '../src/core/economy.js'
 import { moveOrMergeOrSwap, findBuyCell, getMergeableCells } from '../src/core/board.js'
 import { formatBattleLine } from './battle-logger.mjs'
 import { BUY_COST, INITIAL_SHELLS } from '../src/data/units.js'
 
-const STAGES = [1, 2, 3, 4, 5]
+const STAGES = Array.from({ length: MAX_STAGE }, (_, i) => i + 1)
 const MAX_RETRIES_PER_STAGE = 5
 const DEFAULT_SEED = 42
 const DEFAULT_CAMPAIGNS = 100
@@ -275,7 +275,7 @@ function simularCampanha(id, profile, rng, useGenerated) {
   }
 
   const completo = resultados.some(
-    (r) => r.outcome === 'WIN' && r.stageId === 5
+    (r) => r.outcome === 'WIN' && r.stageId === MAX_STAGE
   )
   return {
     id,
@@ -430,7 +430,7 @@ async function main() {
       const conchasFinais = ultima ? ultima.shellsAfter : INITIAL_SHELLS
       console.log(
         `Campanha ${c.id} [${c.profile}] | ${completo} | ` +
-          `Fases: ${c.resultados.filter((r) => r.outcome === 'WIN').length}/5 | ` +
+          `Fases: ${c.resultados.filter((r) => r.outcome === 'WIN').length}/${MAX_STAGE} | ` +
           `Última: F${ultima?.stageId ?? 0} (${ultima?.outcome ?? '—'}) | ` +
           `Conchas finais: ${conchasFinais}`
       )
@@ -441,7 +441,7 @@ async function main() {
   const campeoes = todasCampanhas.filter((c) => c.completo).length
   console.log('\n=== Resumo Geral ===')
   console.log(
-    `Campanhas: ${todasCampanhas.length} | Campeões (F5): ${campeoes}/${todasCampanhas.length} | ` +
+    `Campanhas: ${todasCampanhas.length} | Campeões (F${MAX_STAGE}): ${campeoes}/${todasCampanhas.length} | ` +
       `Taxa de campeão: ${((campeoes / todasCampanhas.length) * 100).toFixed(1)}%`
   )
 

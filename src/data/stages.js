@@ -3,12 +3,19 @@
 
 import { ENEMIES } from './units.js';
 
+export const MAX_STAGE = 10;
+
 export const STAGE_META = {
-  1: { stageId: 1, shellCap: 30, expectedBudget: 40 },
-  2: { stageId: 2, shellCap: 40, expectedBudget: 70 },
-  3: { stageId: 3, shellCap: 50, expectedBudget: 110 },
-  4: { stageId: 4, shellCap: 60, expectedBudget: 160 },
-  5: { stageId: 5, shellCap: 0, expectedBudget: 220 },
+  1: { stageId: 1, shellCap: 30, expectedBudget: 40, enemyMult: 1.0, enemyStars: 1 },
+  2: { stageId: 2, shellCap: 40, expectedBudget: 70, enemyMult: 1.0, enemyStars: 1 },
+  3: { stageId: 3, shellCap: 50, expectedBudget: 110, enemyMult: 1.0, enemyStars: 1 },
+  4: { stageId: 4, shellCap: 60, expectedBudget: 160, enemyMult: 1.0, enemyStars: 1 },
+  5: { stageId: 5, shellCap: 40, expectedBudget: 220, enemyMult: 1.0, enemyStars: 1, bossId: 'javali' },
+  6: { stageId: 6, shellCap: 30, expectedBudget: 260, enemyMult: 1.62, enemyStars: 2 },
+  7: { stageId: 7, shellCap: 30, expectedBudget: 290, enemyMult: 1.68, enemyStars: 2 },
+  8: { stageId: 8, shellCap: 40, expectedBudget: 320, enemyMult: 1.84, enemyStars: 2 },
+  9: { stageId: 9, shellCap: 40, expectedBudget: 360, enemyMult: 2.08, enemyStars: 2 },
+  10: { stageId: 10, shellCap: 0, expectedBudget: 400, enemyMult: 1.55, enemyStars: 3, bossId: 'javali_rei' },
 };
 
 export const FIXED_STAGE_COMPOSITIONS = {
@@ -17,43 +24,91 @@ export const FIXED_STAGE_COMPOSITIONS = {
     { slotId: 'f1_cobra_2', enemyId: 'cobra', col: 2, row: 1, reward: 15 },
   ],
   2: [
-    { slotId: 'f2_arvore_1', enemyId: 'arvore', col: 1, row: 2, reward: 16 },
-    { slotId: 'f2_cobra_1', enemyId: 'cobra', col: 0, row: 1, reward: 8 },
-    { slotId: 'f2_cobra_2', enemyId: 'cobra', col: 2, row: 1, reward: 8 },
-    { slotId: 'f2_cobra_3', enemyId: 'cobra', col: 3, row: 1, reward: 8 },
+    { slotId: 'f2_arvore_1', enemyId: 'arvore', col: 1, row: 2, reward: 19 },
+    { slotId: 'f2_cobra_1', enemyId: 'cobra', col: 0, row: 1, reward: 7 },
+    { slotId: 'f2_cobra_2', enemyId: 'cobra', col: 2, row: 1, reward: 7 },
+    { slotId: 'f2_cobra_3', enemyId: 'cobra', col: 3, row: 1, reward: 7 },
   ],
   3: [
-    { slotId: 'f3_arvore_1', enemyId: 'arvore', col: 1, row: 2, reward: 16 },
-    { slotId: 'f3_coruja_1', enemyId: 'coruja', col: 0, row: 0, reward: 10 },
-    { slotId: 'f3_coruja_2', enemyId: 'coruja', col: 3, row: 0, reward: 10 },
-    { slotId: 'f3_cobra_1', enemyId: 'cobra', col: 0, row: 1, reward: 7 },
-    { slotId: 'f3_cobra_2', enemyId: 'cobra', col: 2, row: 1, reward: 7 },
+    { slotId: 'f3_arvore_1', enemyId: 'arvore', col: 1, row: 2, reward: 18 },
+    { slotId: 'f3_coruja_1', enemyId: 'coruja', col: 0, row: 0, reward: 11 },
+    { slotId: 'f3_coruja_2', enemyId: 'coruja', col: 3, row: 0, reward: 11 },
+    { slotId: 'f3_cobra_1', enemyId: 'cobra', col: 0, row: 1, reward: 5 },
+    { slotId: 'f3_cobra_2', enemyId: 'cobra', col: 2, row: 1, reward: 5 },
   ],
   4: [
-    { slotId: 'f4_tatu_1', enemyId: 'tatu', col: 0, row: 2, reward: 14 },
-    { slotId: 'f4_tatu_2', enemyId: 'tatu', col: 3, row: 2, reward: 12 },
-    { slotId: 'f4_arvore_1', enemyId: 'arvore', col: 1, row: 2, reward: 10 },
-    { slotId: 'f4_arvore_2', enemyId: 'arvore', col: 2, row: 2, reward: 10 },
-    { slotId: 'f4_coruja_1', enemyId: 'coruja', col: 1, row: 0, reward: 7 },
-    { slotId: 'f4_coruja_2', enemyId: 'coruja', col: 2, row: 0, reward: 7 },
+    { slotId: 'f4_tatu_1', enemyId: 'tatu', col: 0, row: 2, reward: 9 },
+    { slotId: 'f4_tatu_2', enemyId: 'tatu', col: 3, row: 2, reward: 9 },
+    { slotId: 'f4_arvore_1', enemyId: 'arvore', col: 1, row: 2, reward: 13 },
+    { slotId: 'f4_arvore_2', enemyId: 'arvore', col: 2, row: 2, reward: 11 },
+    { slotId: 'f4_coruja_1', enemyId: 'coruja', col: 1, row: 0, reward: 9 },
+    { slotId: 'f4_coruja_2', enemyId: 'coruja', col: 2, row: 0, reward: 9 },
   ],
   5: [
-    { slotId: 'f5_javali_1', enemyId: 'javali', col: 1, row: 1, reward: 0 },
-    { slotId: 'f5_cobra_1', enemyId: 'cobra', col: 0, row: 1, reward: 0 },
-    { slotId: 'f5_cobra_2', enemyId: 'cobra', col: 3, row: 1, reward: 0 },
+    { slotId: 'f5_javali_1', enemyId: 'javali', col: 1, row: 1, reward: 28 },
+    { slotId: 'f5_cobra_1', enemyId: 'cobra', col: 0, row: 1, reward: 6 },
+    { slotId: 'f5_cobra_2', enemyId: 'cobra', col: 3, row: 1, reward: 6 },
+  ],
+  6: [
+    { slotId: 'f6_tatu_1', enemyId: 'tatu', col: 0, row: 2, reward: 4 },
+    { slotId: 'f6_tatu_2', enemyId: 'tatu', col: 3, row: 2, reward: 4 },
+    { slotId: 'f6_arvore_1', enemyId: 'arvore', col: 1, row: 2, reward: 9 },
+    { slotId: 'f6_arvore_2', enemyId: 'arvore', col: 2, row: 2, reward: 5 },
+    { slotId: 'f6_coruja_1', enemyId: 'coruja', col: 1, row: 0, reward: 4 },
+    { slotId: 'f6_coruja_2', enemyId: 'coruja', col: 2, row: 0, reward: 4 },
+  ],
+  7: [
+    { slotId: 'f7_tatu_1', enemyId: 'tatu', col: 0, row: 2, reward: 4 },
+    { slotId: 'f7_tatu_2', enemyId: 'tatu', col: 3, row: 2, reward: 4 },
+    { slotId: 'f7_arvore_1', enemyId: 'arvore', col: 1, row: 2, reward: 5 },
+    { slotId: 'f7_arvore_2', enemyId: 'arvore', col: 2, row: 2, reward: 5 },
+    { slotId: 'f7_cobra_1', enemyId: 'cobra', col: 0, row: 1, reward: 2 },
+    { slotId: 'f7_cobra_2', enemyId: 'cobra', col: 3, row: 1, reward: 2 },
+    { slotId: 'f7_coruja_1', enemyId: 'coruja', col: 1, row: 0, reward: 4 },
+    { slotId: 'f7_coruja_2', enemyId: 'coruja', col: 2, row: 0, reward: 4 },
+  ],
+  8: [
+    { slotId: 'f8_tatu_1', enemyId: 'tatu', col: 0, row: 2, reward: 5 },
+    { slotId: 'f8_tatu_2', enemyId: 'tatu', col: 3, row: 2, reward: 5 },
+    { slotId: 'f8_arvore_1', enemyId: 'arvore', col: 1, row: 2, reward: 8 },
+    { slotId: 'f8_arvore_2', enemyId: 'arvore', col: 2, row: 2, reward: 6 },
+    { slotId: 'f8_cobra_1', enemyId: 'cobra', col: 0, row: 1, reward: 2 },
+    { slotId: 'f8_cobra_2', enemyId: 'cobra', col: 2, row: 1, reward: 2 },
+    { slotId: 'f8_cobra_3', enemyId: 'cobra', col: 3, row: 1, reward: 2 },
+    { slotId: 'f8_coruja_1', enemyId: 'coruja', col: 1, row: 0, reward: 5 },
+    { slotId: 'f8_coruja_2', enemyId: 'coruja', col: 2, row: 0, reward: 5 },
+  ],
+  9: [
+    { slotId: 'f9_tatu_1', enemyId: 'tatu', col: 0, row: 2, reward: 5 },
+    { slotId: 'f9_tatu_2', enemyId: 'tatu', col: 3, row: 2, reward: 5 },
+    { slotId: 'f9_arvore_1', enemyId: 'arvore', col: 1, row: 2, reward: 8 },
+    { slotId: 'f9_arvore_2', enemyId: 'arvore', col: 2, row: 2, reward: 6 },
+    { slotId: 'f9_cobra_1', enemyId: 'cobra', col: 0, row: 1, reward: 2 },
+    { slotId: 'f9_cobra_2', enemyId: 'cobra', col: 2, row: 1, reward: 2 },
+    { slotId: 'f9_cobra_3', enemyId: 'cobra', col: 3, row: 1, reward: 2 },
+    { slotId: 'f9_coruja_1', enemyId: 'coruja', col: 1, row: 0, reward: 5 },
+    { slotId: 'f9_coruja_2', enemyId: 'coruja', col: 2, row: 0, reward: 5 },
+  ],
+  10: [
+    { slotId: 'f10_javali_rei_1', enemyId: 'javali_rei', col: 1, row: 1, reward: 0 },
+    { slotId: 'f10_arvore_1', enemyId: 'arvore', col: 0, row: 2, reward: 0 },
+    { slotId: 'f10_tatu_1', enemyId: 'tatu', col: 3, row: 2, reward: 0 },
+    { slotId: 'f10_coruja_1', enemyId: 'coruja', col: 3, row: 0, reward: 0 },
+    { slotId: 'f10_cobra_1', enemyId: 'cobra', col: 0, row: 1, reward: 0 },
+    { slotId: 'f10_cobra_2', enemyId: 'cobra', col: 3, row: 1, reward: 0 },
   ],
 };
 
-// Corte de contingência da Fase 4 (sem tatu): poder total 20, soma 60 pela fórmula proporcional.
+// Corte de contingência da Fase 4 (sem tatu): poder total 24 (2×5 + 2×4 + 3×2), soma 60 pela fórmula proporcional.
 export const FIXED_STAGE_COMPOSITIONS_NO_TATU = {
   4: [
-    { slotId: 'f4_arvore_1', enemyId: 'arvore', col: 1, row: 2, reward: 12 },
+    { slotId: 'f4_arvore_1', enemyId: 'arvore', col: 1, row: 2, reward: 14 },
     { slotId: 'f4_arvore_2', enemyId: 'arvore', col: 2, row: 2, reward: 12 },
-    { slotId: 'f4_coruja_1', enemyId: 'coruja', col: 1, row: 0, reward: 9 },
-    { slotId: 'f4_coruja_2', enemyId: 'coruja', col: 2, row: 0, reward: 9 },
-    { slotId: 'f4_cobra_1', enemyId: 'cobra', col: 0, row: 1, reward: 6 },
-    { slotId: 'f4_cobra_2', enemyId: 'cobra', col: 2, row: 1, reward: 6 },
-    { slotId: 'f4_cobra_3', enemyId: 'cobra', col: 3, row: 1, reward: 6 },
+    { slotId: 'f4_coruja_1', enemyId: 'coruja', col: 1, row: 0, reward: 10 },
+    { slotId: 'f4_coruja_2', enemyId: 'coruja', col: 2, row: 0, reward: 10 },
+    { slotId: 'f4_cobra_1', enemyId: 'cobra', col: 0, row: 1, reward: 5 },
+    { slotId: 'f4_cobra_2', enemyId: 'cobra', col: 2, row: 1, reward: 5 },
+    { slotId: 'f4_cobra_3', enemyId: 'cobra', col: 3, row: 1, reward: 4 },
   ],
 };
 
@@ -63,37 +118,44 @@ export function getStage(stageId) {
 
 export const ENEMY_POWER_RULES = {
   cobra: { power: 2, maxPerStage: 3, row: 1 },      // Meio
-  coruja: { power: 3, maxPerStage: 2, row: 0 },      // Fundo
-  arvore: { power: 4, maxPerStage: 2, row: 2 },      // Frente
-  tatu: { power: 5, maxPerStage: 2, row: 2 },        // Frente
+  coruja: { power: 4, maxPerStage: 2, row: 0 },     // Fundo
+  tatu: { power: 4, maxPerStage: 2, row: 2 },       // Frente
+  arvore: { power: 5, maxPerStage: 2, row: 2 },     // Frente
 };
 
-// Regras de geração por fase (Etapa 2). Soma aceita com margem de 10% sobre o alvo.
+export const BOSS_REWARD_POWER = { javali: 8, javali_rei: 0 };
+
+// Regras de geração por fase (1..10).
 export const STAGE_GENERATION_RULES = {
-  1: { powerTarget: 4, sumMin: 4, sumMax: 4, allowed: ['cobra', 'arvore'], required: [] },
-  2: { powerTarget: 10, sumMin: 9, sumMax: 11, allowed: ['cobra', 'arvore'], required: ['arvore'] },
-  3: { powerTarget: 14, sumMin: 13, sumMax: 15, allowed: ['cobra', 'arvore', 'coruja'], required: ['coruja'] },
-  4: { powerTarget: 24, sumMin: 22, sumMax: 26, allowed: ['cobra', 'arvore', 'coruja', 'tatu'], required: ['tatu'] },
-  5: { powerTarget: 4, sumMin: 4, sumMax: 4, allowed: ['cobra', 'arvore'], required: [] }, // escolta + Javali fixo
+  1: { powerTarget: 4, sumMin: 4, sumMax: 5, allowed: ['cobra', 'arvore'], required: [] },
+  2: { powerTarget: 11, sumMin: 10, sumMax: 12, allowed: ['cobra', 'arvore'], required: ['arvore'] },
+  3: { powerTarget: 16, sumMin: 15, sumMax: 17, allowed: ['cobra', 'arvore', 'coruja'], required: ['coruja'] },
+  4: { powerTarget: 26, sumMin: 24, sumMax: 28, allowed: ['cobra', 'arvore', 'coruja', 'tatu'], required: ['tatu'] },
+  5: { powerTarget: 4, sumMin: 4, sumMax: 5, allowed: ['cobra', 'arvore'], required: [], boss: 'javali' },
+  6: { powerTarget: 26, sumMin: 24, sumMax: 28, allowed: ['cobra', 'arvore', 'coruja', 'tatu'], required: ['tatu', 'coruja'] },
+  7: { powerTarget: 29, sumMin: 28, sumMax: 30, allowed: ['cobra', 'arvore', 'coruja', 'tatu'], required: ['arvore', 'tatu', 'coruja'] },
+  8: { powerTarget: 31, sumMin: 30, sumMax: 32, allowed: ['cobra', 'arvore', 'coruja', 'tatu'], required: ['arvore', 'tatu', 'coruja'] },
+  9: { powerTarget: 31, sumMin: 30, sumMax: 32, allowed: ['cobra', 'arvore', 'coruja', 'tatu'], required: ['arvore', 'tatu', 'coruja'] },
+  10: { powerTarget: 17, sumMin: 15, sumMax: 18, allowed: ['cobra', 'arvore', 'coruja', 'tatu'], required: ['coruja'], boss: 'javali_rei' },
 };
 
 // Corte de contingência Fase 4 sem tatu (Etapa 2)
 export const STAGE_GENERATION_RULES_NO_TATU = {
-  4: { powerTarget: 20, sumMin: 18, sumMax: 22, allowed: ['cobra', 'arvore', 'coruja'], required: ['arvore', 'coruja'] },
+  4: { powerTarget: 22, sumMin: 20, sumMax: 24, allowed: ['cobra', 'arvore', 'coruja'], required: ['arvore', 'coruja'] },
 };
 
 export const ROW_LABELS = { 0: 'Fundo', 1: 'Meio', 2: 'Frente' };
 
-// Validação estrutural pura (Etapa 1): não importa stageGenerator.js.
+// Validação estrutural pura: não importa stageGenerator.js.
 // Verifica shape de slots, casas inimigas 0..3 × 0..2 sem colisão, soma de reward === shellCap,
-// e Javali Colossal fixo na Fase 5.
+// e presença do chefe quando meta.bossId está definido.
 export function isValidStageCompositionShape(stageId, enemies) {
   const meta = STAGE_META[String(stageId)];
   if (!meta || !Array.isArray(enemies)) return false;
 
   const seenCells = new Set();
   let rewardSum = 0;
-  let hasJavali = false;
+  let hasBoss = false;
 
   for (const slot of enemies) {
     if (!slot || typeof slot !== 'object') return false;
@@ -108,10 +170,10 @@ export function isValidStageCompositionShape(stageId, enemies) {
     seenCells.add(cellKey);
 
     rewardSum += slot.reward;
-    if (slot.enemyId === 'javali') hasJavali = true;
+    if (meta.bossId && slot.enemyId === meta.bossId) hasBoss = true;
   }
 
-  if (stageId === 5 && !hasJavali) return false;
+  if (meta.bossId && !hasBoss) return false;
   if (rewardSum !== meta.shellCap) return false;
 
   return true;

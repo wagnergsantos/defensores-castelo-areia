@@ -192,4 +192,40 @@ describe('sim.js determinismo', () => {
     assert.ok(stompAoe, 'Pisada do javali deve emitir evento AOE')
     assert.strictEqual(stompAoe.radius, 1.5)
   })
+
+  it('enemyMult escala HP, dano e armadura dos inimigos em fases > 5', () => {
+    const comp = [{ slotId: 't_tatu', enemyId: 'tatu', col: 1, row: 2, reward: 0 }]
+    const f4 = createBattleState([{ cell: 0, familyId: 'siri', level: 3 }], 4, comp)
+    const f6 = createBattleState([{ cell: 0, familyId: 'siri', level: 3 }], 6, comp)
+    const tatu4 = f4.entities.find((e) => e.enemyId === 'tatu')
+    const tatu6 = f6.entities.find((e) => e.enemyId === 'tatu')
+    assert.ok(tatu6.hp > tatu4.hp)
+    assert.ok(tatu6.damage > tatu4.damage)
+    assert.ok(tatu6.armor > tatu4.armor)
+    assert.strictEqual(tatu4.level, 1)
+    assert.strictEqual(tatu6.level, 2)
+  })
+
+  it('Javali Rei na F10 emite javali_stomp com radius 1.7 e splashDamage 70, e escolta nasce ★★★', () => {
+    const allyBoard = [
+      { cell: 0, familyId: 'siri', level: 3 },
+      { cell: 1, familyId: 'siri', level: 3 },
+      { cell: 2, familyId: 'siri', level: 3 },
+    ]
+    const comp = [
+      { slotId: 'f10_javali_rei_1', enemyId: 'javali_rei', col: 1, row: 1, reward: 0 },
+      { slotId: 'f10_cobra_1', enemyId: 'cobra', col: 0, row: 1, reward: 0 },
+    ]
+    const init = createBattleState(allyBoard, 10, comp)
+    const cobra = init.entities.find((e) => e.enemyId === 'cobra')
+    assert.strictEqual(cobra.level, 3)
+
+    const result = runBattleToEnd(allyBoard, 10, [comp[0]])
+    const stompAoe = result.events.find((e) => e.type === 'AOE' && e.special === 'javali_stomp')
+    assert.ok(stompAoe, 'Javali Rei deve emitir evento AOE')
+    assert.strictEqual(stompAoe.radius, 1.7)
+    const splashDmg = result.events.find((e) => e.type === 'DAMAGE' && e.special === 'javali_stomp')
+    assert.ok(splashDmg, 'Javali Rei deve causar splash nos aliados adjacentes')
+    assert.strictEqual(splashDmg.amount, 70)
+  })
 })

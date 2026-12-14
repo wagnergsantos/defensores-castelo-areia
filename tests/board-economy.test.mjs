@@ -16,7 +16,7 @@ import {
   INITIAL_SHELLS,
   DEFEAT_FLOOR_SHELLS,
 } from '../src/core/economy.js'
-import { FIXED_STAGE_COMPOSITIONS } from '../src/data/stages.js'
+import { FIXED_STAGE_COMPOSITIONS, MAX_STAGE, STAGE_META } from '../src/data/stages.js'
 
 const makeState = (overrides = {}) => ({
   mode: 'PREP',
@@ -195,14 +195,14 @@ describe('economy.js', () => {
     assert.strictEqual(res.paid, 0)
   })
 
-  it('applyPostBattleOutcome WIN desbloqueia próxima fase (máx 5)', () => {
+  it(`applyPostBattleOutcome WIN desbloqueia próxima fase (máx ${MAX_STAGE})`, () => {
     let state = makeState({ unlockedStage: 3 })
     state = applyPostBattleOutcome(state, 'WIN')
     assert.strictEqual(state.unlockedStage, 4)
 
-    state = makeState({ unlockedStage: 5 })
+    state = makeState({ unlockedStage: MAX_STAGE })
     state = applyPostBattleOutcome(state, 'WIN')
-    assert.strictEqual(state.unlockedStage, 5) // mantém 5
+    assert.strictEqual(state.unlockedStage, MAX_STAGE) // mantém MAX_STAGE
   })
 
   it('applyPostBattleOutcome LOSS garante piso de 10 conchas, sem limite por fase', () => {
@@ -228,9 +228,9 @@ describe('economy.js', () => {
   })
 
   it('soma dos rewards de cada fase fixa iguala o teto da fase', () => {
-    const caps = { 1: 30, 2: 40, 3: 50, 4: 60, 5: 0 }
-    for (const [stageId, cap] of Object.entries(caps)) {
-      const comp = FIXED_STAGE_COMPOSITIONS[Number(stageId)]
+    for (let stageId = 1; stageId <= MAX_STAGE; stageId += 1) {
+      const cap = STAGE_META[stageId].shellCap
+      const comp = FIXED_STAGE_COMPOSITIONS[stageId]
       const sum = comp.reduce((acc, s) => acc + s.reward, 0)
       assert.strictEqual(sum, cap, `Fase ${stageId}: soma ${sum} !== teto ${cap}`)
     }

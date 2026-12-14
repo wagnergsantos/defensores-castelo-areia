@@ -4,7 +4,7 @@
 // Zero uso de APIs removidas do Phaser 3.
 
 import Phaser from 'phaser'
-import { createBattleState, stepBattle, TICK_MS } from '../core/sim.js'
+import { createBattleState, stepBattle, TICK_MS, MAX_BATTLE_MS } from '../core/sim.js'
 import {
   defenderTextureKey,
   ENEMY_TEXTURE_KEYS,
@@ -12,6 +12,7 @@ import {
   BEACH_BG_TEXTURE_KEY,
   getEnemyStats,
 } from '../data/units.js'
+import { STAGE_META } from '../data/stages.js'
 
 const GRID_X = 20
 const GRID_Y = 24
@@ -166,9 +167,10 @@ export class ArenaScene extends Phaser.Scene {
     // Inimigos da fase atual (somente leitura para planejamento, linhas 0..2)
     if (mode === 'PREP' || mode === 'VIEW_SHARED' || mode === 'RESULT') {
       const composition = this.getCurrentComposition(state)
+      const stageMeta = STAGE_META[String(state.unlockedStage)] || { enemyStars: 1 }
       for (const slot of composition) {
         const pos = this.cellToPos(slot.col, slot.row)
-        this.addEnemySprite(slot, pos.x, pos.y)
+        this.addEnemySprite(slot, pos.x, pos.y, stageMeta.enemyStars || 1)
       }
     }
 
@@ -221,9 +223,10 @@ export class ArenaScene extends Phaser.Scene {
     }
   }
 
-  addEnemySprite(slot, x, y) {
+  addEnemySprite(slot, x, y, enemyStars = 1) {
     const key = ENEMY_TEXTURE_KEYS[slot.enemyId]
-    const displaySize = slot.enemyId === 'javali' ? 196 : 90
+    const stats = getEnemyStats(slot.enemyId)
+    const displaySize = stats?.isBoss ? Math.round(98 * (stats.scale || 2.0)) : 90
     const sprite = this.add.image(x, y, key)
     sprite.setDisplaySize(displaySize, displaySize)
     sprite.setDepth(10)
@@ -235,7 +238,17 @@ export class ArenaScene extends Phaser.Scene {
     hpFill.setOrigin(0, 0.5)
     hpFill.setDepth(11)
 
-    this.enemySprites.set(slot.slotId, { sprite, hpBg, hpFill, displaySize })
+    const starCount = slot.enemyId === 'javali_rei' ? 3 : slot.enemyId === 'javali' ? 2 : enemyStars
+    const stars = this.add.text(x, y + displaySize / 2 + 8, '★'.repeat(starCount), {
+      fontSize: '14px',
+      color: '#f4c542',
+      stroke: '#000000',
+      strokeThickness: 2,
+    })
+    stars.setOrigin(0.5)
+    stars.setDepth(11)
+
+    this.enemySprites.set(slot.slotId, { sprite, hpBg, hpFill, stars, displaySize })
   }
 
   positionPrepEntry(entry, x, y) {
@@ -520,11 +533,13 @@ export class ArenaScene extends Phaser.Scene {
       this.addBattleEntity(e)
     }
 
-    const boss = sim.entities.find((e) => e.team === 'enemy' && e.enemyId === 'javali')
+    const boss = sim.entities.find((e) => e.team === 'enemy' && e.isBoss)
     if (boss) {
-      this.store.setBossHp(boss.hp, boss.maxHp)
+      const bossName = getEnemyStats(boss.enemyId)?.name || 'Javali Colossal'
+      this.store.setBossHp(boss.hp, boss.maxHp, bossName)
     }
 
+    this.store.setBattleTimeLeft(MAX_BATTLE_MS)
     this.setCastleState('intact')
   }
 
@@ -544,9 +559,9 @@ export class ArenaScene extends Phaser.Scene {
     } else {
       key = ENEMY_TEXTURE_KEYS[e.enemyId]
       const stats = getEnemyStats(e.enemyId)
-      displaySize = e.enemyId === 'javali' ? 90 * (stats?.scale || 2.0) : 90
-      if (e.enemyId === 'javali') displaySize = 196
+      displaySize = stats?.isBoss ? Math.round(98 * (stats.scale || 2.0)) : 90
       hpColor = 0xd9534f
+      starsText = '★'.repeat(e.level || 1)
     }
 
     const sprite = this.add.image(pos.x, pos.y, key)
@@ -629,6 +644,7 @@ export class ArenaScene extends Phaser.Scene {
       entry.sprite.destroy()
       entry.hpBg.destroy()
       entry.hpFill.destroy()
+      if (entry.stars) entry.stars.destroy()
     }
     this.enemySprites.clear()
 
@@ -663,6 +679,8 @@ export class ArenaScene extends Phaser.Scene {
 
     // processEvents pode ter encerrado a batalha via BATTLE_END → handleBattleEnd → simState = null
     if (!this.simState) return
+
+    this.store.setBattleTimeLeft(Math.max(0, MAX_BATTLE_MS - this.simState.elapsedMs))
 
     // Sincronizar posições dos sprites vivos e barras de HP com o simState
     for (const e of this.simState.entities) {
@@ -706,8 +724,9 @@ export class ArenaScene extends Phaser.Scene {
           this.onDamage(ev)
           if (ev.targetTeam === 'enemy' && ev.attackerTeam === 'ally' && this.simState) {
             const target = this.simState.entities.find((e) => e.id === ev.targetId)
-            if (target && target.enemyId === 'javali') {
-              this.store.setBossHp(ev.remainingHp, ev.maxHp)
+            if (target && target.isBoss) {
+              const bossName = getEnemyStats(target.enemyId)?.name || 'Javali Colossal'
+              this.store.setBossHp(ev.remainingHp, ev.maxHp, bossName)
             }
           }
           break
