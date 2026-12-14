@@ -742,6 +742,7 @@ body {
   filter: grayscale(0.6);
 }
 .album-thumb {
+  position: relative;
   width: 100%;
   aspect-ratio: 1;
   border-radius: 10px;
@@ -751,6 +752,12 @@ body {
   align-items: center;
   justify-content: center;
   font-size: 34px;
+}
+.album-sprite {
+  width: 92%;
+  height: 92%;
+  object-fit: contain;
+  pointer-events: none;
 }
 .album-stars {
   position: absolute;

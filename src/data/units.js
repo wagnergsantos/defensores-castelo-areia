@@ -25,14 +25,14 @@ export const PRIORITY_ALLY_ROW = {
 
 // Nomes de exibição por nível (valores iniciais, podem mudar após validação com a criança)
 export const DEFENDER_NAMES = {
-  siri: { 1: 'Siri', 2: 'Caranguejo-Aranha', 3: 'Caranguejo Colossal' },
+  siri: { 1: 'Siri', 2: 'Caranguejo-Aranha', 3: 'Caranguejo Abissal' },
   gaivota: { 1: 'Gaivota', 2: 'Albatroz', 3: 'Pássaro da Tempestade' },
   polvo: { 1: 'Lula', 2: 'Polvo', 3: 'Kraken' },
 };
 
 // Frases engraçadas para o Álbum da Praia (Etapa 2)
 export const DEFENDER_QUOTES = {
-  siri: { 1: 'Siri: pinças afiadas, coração de concha.', 2: 'Caranguejo-Aranha: oito pernas, zero piedade.', 3: 'Caranguejo Colossal: o peso da praia nas costas.' },
+  siri: { 1: 'Siri: pinças afiadas, coração de concha.', 2: 'Caranguejo-Aranha: oito pernas, zero piedade.', 3: 'Caranguejo Abissal: as luzinhas do fundo do mar vieram defender a praia.' },
   gaivota: { 1: 'Gaivota: rouba seu lanche e seu coração.', 2: 'Albatroz: as asas longas, a brisa leve.', 3: 'Pássaro da Tempestade: o trovão voa baixo.' },
   polvo: { 1: 'Lula: tinta na areia, mistério no mar.', 2: 'Polvo: oito braços, muitos abraços.', 3: 'Kraken: o fundo do oceano veio à tona.' },
 };
@@ -51,13 +51,22 @@ export const DEFENDER_SCALE = { 1: 0.85, 2: 1.0, 3: 1.25 };
 export const DEFENDER_BADGES = {
   siri_1: { code: 'S1', label: 'Siri', fill: '#e85d5d' },
   siri_2: { code: 'S2', label: 'Carang.', fill: '#d94848' },
-  siri_3: { code: 'S3', label: 'Colossal', fill: '#b83232' },
+  siri_3: { code: 'S3', label: 'Abissal', fill: '#b83232' },
   gaivota_1: { code: 'G1', label: 'Gaivota', fill: '#7ab3ff' },
   gaivota_2: { code: 'G2', label: 'Albatroz', fill: '#4d94ff' },
   gaivota_3: { code: 'G3', label: 'Tempest.', fill: '#2563eb' },
   polvo_1: { code: 'L1', label: 'Lula', fill: '#b36bff' },
   polvo_2: { code: 'P2', label: 'Polvo', fill: '#9333ea' },
   polvo_3: { code: 'K3', label: 'Kraken', fill: '#6b21a8' },
+};
+
+// Sprites finais já validados (piloto da família siri). Chave de textura ->
+// caminho em public/. Criaturas fora deste mapa usam o badge programático
+// do BootScene como fallback.
+export const DEFENDER_SPRITES = {
+  siri_1: 'assets/sprites/siri-1.webp',
+  siri_2: 'assets/sprites/siri-2.webp',
+  siri_3: 'assets/sprites/siri-3.webp',
 };
 
 // Chaves de textura: uma por evolução (9 defensores)
