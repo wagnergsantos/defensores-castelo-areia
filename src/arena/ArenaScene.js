@@ -793,7 +793,7 @@ export class ArenaScene extends Phaser.Scene {
       // Pulso de disparo no atacante para deixar claro o ataque à distância
       this.pulseTarget(attackerEntry, 1.12, 90)
 
-      const colorMap = { polvo: 0xb36bff, gaivota: 0x90e0ef, coruja: 0x7c3aed }
+      const colorMap = { polvo: 0xb36bff, gaivota: 0x90e0ef, coruja: 0x4b5563 }
       const projColor = colorMap[ev.attackerKind] || 0xf4c542
       const projectile = this.trackTransient(this.add.circle(fromX, fromY, 10, projColor, 1))
       projectile.setStrokeStyle(2, 0xffffff, 0.95)

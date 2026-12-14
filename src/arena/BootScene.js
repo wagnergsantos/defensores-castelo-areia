@@ -1,5 +1,5 @@
 // Defensores do Castelo de Areia — BootScene (Phaser 4.3).
-// Carrega os sprites finais já validados (DEFENDER_SPRITES) e gera
+// Carrega os sprites finais já validados (DEFENDER_SPRITES e ENEMY_SPRITES) e gera
 // programaticamente, com Graphics.generateTexture(), as texturas das
 // criaturas que ainda não têm sprite (badges placeholder) e o cenário.
 // Se um arquivo de sprite falhar ao carregar, o badge entra como fallback.
@@ -10,6 +10,7 @@ import {
   DEFENDER_SPRITES,
   defenderTextureKey,
   ENEMY_TEXTURE_KEYS,
+  ENEMY_SPRITES,
   CASTLE_TEXTURE_KEYS,
   BEACH_BG_TEXTURE_KEY,
 } from '../data/units.js'
@@ -23,9 +24,9 @@ const CREATURE_BADGES = {
     Object.entries(DEFENDER_BADGES).map(([key, meta]) => [key, { ...meta, isEnemy: false }])
   ),
   // Inimigos (borda escura)
-  cobra: { code: 'CO', label: 'Cobra', fill: '#7c3aed', isEnemy: true },
+  cobra: { code: 'CO', label: 'Cobra', fill: '#1e7a46', isEnemy: true },
   arvore: { code: 'AR', label: 'Árvore', fill: '#65a30d', isEnemy: true },
-  coruja: { code: 'CR', label: 'Coruja', fill: '#4c1d95', isEnemy: true },
+  coruja: { code: 'CR', label: 'Coruja', fill: '#2b2f36', isEnemy: true },
   tatu: { code: 'TA', label: 'Tatu', fill: '#92400e', isEnemy: true },
   javali: { code: 'JA', label: 'Javali', fill: '#be185d', isEnemy: true },
   javali_rei: { code: 'JR', label: 'Javali Rei', fill: '#881337', isEnemy: true, bossRing: true },
@@ -34,7 +35,7 @@ const CREATURE_BADGES = {
 export class BootScene extends Phaser.Scene {
   preload() {
     const base = import.meta.env.BASE_URL || '/'
-    for (const [key, path] of Object.entries(DEFENDER_SPRITES)) {
+    for (const [key, path] of Object.entries({ ...DEFENDER_SPRITES, ...ENEMY_SPRITES })) {
       this.load.image(key, `${base}${path}`)
     }
     // Falha de carregamento não quebra o jogo: create() gera o badge fallback.
@@ -56,7 +57,7 @@ export class BootScene extends Phaser.Scene {
       }
     }
 
-    // Inimigos (5)
+    // Inimigos (6)
     for (const key of Object.values(ENEMY_TEXTURE_KEYS)) {
       expectedKeys.push(key)
     }
