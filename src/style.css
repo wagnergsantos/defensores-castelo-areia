@@ -24,6 +24,8 @@
 html, body { margin: 0; padding: 0; width: 100%; height: 100%; }
 
 body {
+  display: flex;
+  flex-direction: column;
   height: 100dvh;
   overflow: hidden;
   background: #e8d3b0;
@@ -36,41 +38,42 @@ body {
 
 /* Coluna central do jogo: 9:16, centralizada no desktop, full em mobile */
 #app {
-  display: flex;
-  flex-direction: column;
-  height: 100%;
+  flex: 1 1 0;
+  min-height: 0;
   width: 100%;
-  max-width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
   position: relative;
 }
 
-/* Área de jogo travada em aspect-ratio 9:16 com safe areas */
+/* Área de jogo: coluna completa (#hud-top + #arena-host + #hud-bottom) */
 #game-area {
-  aspect-ratio: 9 / 16;
+  display: flex;
+  flex-direction: column;
   width: 100%;
-  max-width: 420px;
-  margin: 0 auto;
+  height: 100%;
+  max-width: 450px;
   position: relative;
-  background: #ffffff;
-  border: 6px solid #c8a473;
-  border-radius: 16px;
-  box-shadow: var(--shadow);
+  background: var(--panel);
   overflow: hidden;
 }
 
 /* Contêiner da arena: altura flexível, sem padding, sem override de canvas */
 #arena-host {
+  flex: 1 1 0;
+  min-height: 0;
   width: 100%;
-  height: 100%;
   position: relative;
-  background: #bde0fe;
-  display: flex;
-  align-items: center;
-  justify-content: center;
+  background: #e8d3b0;
+  display: block;
+  overflow: hidden;
 }
 
 /* HUD topo */
 #hud-top {
+  flex-shrink: 0;
   display: flex;
   flex-direction: column;
   gap: 8px;
@@ -106,20 +109,35 @@ body {
 .boss-hp-wrap {
   display: none;
   flex-direction: column;
-  align-items: center;
   gap: 4px;
-  margin-top: 6px;
+  position: absolute;
+  top: 8px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(88%, 280px);
+  padding: 6px 10px;
+  background: rgba(45, 34, 26, 0.85);
+  border: 2px solid #c8a473;
+  border-radius: 10px;
+  z-index: 20;
+  pointer-events: none;
 }
 .boss-hp-wrap.visible { display: flex; }
-.boss-hp-label { font-size: 12px; font-weight: 700; color: var(--text-h); text-transform: uppercase; letter-spacing: 0.5px; }
+.boss-hp-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+.boss-hp-label { font-size: 12px; font-weight: 800; color: #f4c542; text-transform: uppercase; letter-spacing: 0.5px; }
+.boss-hp-num { font-size: 12px; font-weight: 700; color: #fff; }
 .boss-hp-bar {
   width: 100%;
-  max-width: 220px;
   height: 10px;
-  background: #e3d4c0;
+  background: rgba(255, 255, 255, 0.2);
   border-radius: 6px;
   overflow: hidden;
-  border: 1px solid var(--border);
+  border: 1px solid rgba(255, 255, 255, 0.25);
 }
 .boss-hp-fill {
   height: 100%;
@@ -157,6 +175,7 @@ body {
 
 /* HUD bottom: loja e ação */
 #hud-bottom {
+  flex-shrink: 0;
   display: flex;
   flex-direction: column;
   gap: 10px;
@@ -219,17 +238,6 @@ body {
 }
 .btn-sell:not(:disabled):hover { background: #c4433f; }
 
-/* Recomeçar em 2 toques (confirmação de 3s) */
-.reset-confirm {
-  display: none;
-  justify-content: center;
-  gap: 8px;
-  margin-top: 8px;
-}
-.reset-confirm.visible { display: flex; }
-.btn-reset-confirm { background: var(--red); color: #fff; padding: 6px 14px; font-size: 14px; }
-.btn-reset-cancel { background: #e3d4c0; color: var(--text-h); padding: 6px 14px; font-size: 14px; }
-
 /* Modal de resultado / Tela de Campeão */
 .modal {
   display: none;
@@ -273,7 +281,7 @@ body {
 .onboarding {
   display: none;
   position: absolute;
-  inset: 0;
+  inset: auto 0 10px 0;
   align-items: center;
   justify-content: center;
   pointer-events: none;
@@ -282,12 +290,12 @@ body {
 }
 .onboarding.visible { display: flex; flex-direction: column; gap: 10px; }
 .hand {
-  font-size: 42px;
-  animation: tap 1.6s ease-in-out infinite;
+  font-size: 38px;
+  animation: tap 1.2s ease-in-out infinite;
 }
 @keyframes tap {
-  0%, 100% { transform: translateY(0) rotate(-8deg); }
-  50% { transform: translateY(14px) rotate(8deg); }
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(8px); }
 }
 .onboarding p { margin: 0; font-weight: 700; color: var(--text-h); font-size: 14px; }
 
@@ -302,8 +310,81 @@ body {
   font-size: 12px;
   font-family: ui-monospace, monospace;
 }
-.debug-bar.visible { display: flex; }
+.debug-bar.visible { display: flex; flex-wrap: wrap; }
 .debug-bar .btn { font-size: 12px; padding: 4px 8px; }
+
+.debug-legend {
+  display: none;
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px 12px;
+  background: #222;
+  color: #f5f5f5;
+  font-size: 11px;
+  font-family: ui-monospace, monospace;
+  border-bottom: 1px solid #444;
+}
+.debug-legend.visible { display: flex; }
+.debug-legend-group {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+.debug-legend-title {
+  font-weight: 700;
+  color: #f4c542;
+}
+.debug-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  background: #333;
+  padding: 2px 6px;
+  border-radius: 6px;
+}
+.debug-swatch {
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+  display: inline-block;
+  border: 1px solid rgba(255, 255, 255, 0.5);
+}
+
+.debug-log-panel {
+  display: none;
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px 12px;
+  background: #1a1a1a;
+  color: #e5e5e5;
+  font-size: 11px;
+  font-family: ui-monospace, monospace;
+  border-bottom: 1px solid #444;
+}
+.debug-log-panel.visible { display: flex; }
+.debug-log-actions {
+  display: flex;
+  gap: 8px;
+}
+.debug-log-actions .btn {
+  font-size: 11px;
+  padding: 4px 8px;
+}
+.debug-log-pre {
+  margin: 0;
+  max-height: 220px;
+  overflow: auto;
+  white-space: pre-wrap;
+  word-break: break-word;
+  user-select: text;
+  -webkit-user-select: text;
+  touch-action: pan-y;
+  background: #111;
+  padding: 8px;
+  border-radius: 6px;
+  border: 1px solid #333;
+}
 
 /* Álbum / banner compartilhado (Etapa 2) */
 .shared-banner {
@@ -319,7 +400,23 @@ body {
 .shared-banner.visible { display: flex; }
 
 /* Álbum da Praia */
-.album-modal .album-card { max-width: 340px; }
+.album-modal {
+  touch-action: pan-y;
+}
+.album-modal .album-card {
+  background: var(--panel);
+  border-radius: 20px;
+  padding: 24px 18px;
+  border: 3px solid var(--border);
+  box-shadow: var(--shadow);
+  width: 100%;
+  max-width: 380px;
+  max-height: 85dvh;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  touch-action: pan-y;
+  text-align: center;
+}
 .album-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
@@ -392,7 +489,15 @@ body {
 /* Desktop: centralizar a área 9:16 com moldura de praia */
 @media (min-width: 769px) {
   body { background: #e8d3b0; }
-  #game-area { max-width: 420px; }
+  #game-area {
+    aspect-ratio: 9 / 16;
+    width: auto;
+    height: min(100%, 860px);
+    max-width: 100%;
+    border: 6px solid #c8a473;
+    border-radius: 16px;
+    box-shadow: var(--shadow);
+  }
 }
 
 /* Toast */

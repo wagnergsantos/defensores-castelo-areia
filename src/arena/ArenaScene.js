@@ -5,14 +5,18 @@
 
 import Phaser from 'phaser'
 import { createBattleState, stepBattle, TICK_MS } from '../core/sim.js'
-import { defenderTextureKey, ENEMY_TEXTURE_KEYS, CASTLE_TEXTURE_KEYS, BEACH_BG_TEXTURE_KEY } from '../data/units.js'
+import {
+  defenderTextureKey,
+  ENEMY_TEXTURE_KEYS,
+  CASTLE_TEXTURE_KEYS,
+  BEACH_BG_TEXTURE_KEY,
+  getEnemyStats,
+} from '../data/units.js'
 
 const GRID_X = 48
-const GRID_Y = 24
+const GRID_Y = 16
 const CELL_W = 156
-const CELL_H = 116
-const ALLY_ROWS = [3, 4, 5] // linhas aliadas no espaço contínuo [0..6]
-const ENEMY_ROWS = [0, 1, 2]
+const CELL_H = 110
 const DRAG_OFFSET_Y = -0.4 * CELL_H // compensação vertical no touch
 const DRAG_THRESHOLD = 28 // px lógicos
 
@@ -28,16 +32,17 @@ export class ArenaScene extends Phaser.Scene {
     this.gridGraphics = null
     this.castleSprite = null
 
-    this.units = new Map() // id -> { sprite, hpBar, hpBg, data }
-    this.enemySprites = new Map()
-    this.enemyHpBars = new Map() // slotId -> { hpBg, hpFill, sprite, displaySize }
+    this.units = new Map() // cell -> { sprite, hpBg, hpFill, stars, data, displaySize } (PREP/VIEW_SHARED)
+    this.enemySprites = new Map() // slotId -> { sprite, hpBg, hpFill, displaySize } (PREP/VIEW_SHARED)
+    this.battleEntities = new Map() // simId (e.id) -> { sprite, hpBg, hpFill, stars, displaySize, baseScaleX, baseScaleY, lunge, dying, data }
 
     this.dragSourceId = null
-    this.dragOffset = { x: 0, y: 0 }
     this.isDragging = false
-    this.tapSelectCell = null
+    this.didDrag = false
 
+    this.selectionRing = null
     this.mergeRings = new Map() // cell -> circle graphics
+    this.transientObjects = new Set() // sprites em fade-out, projéteis e círculos AoE
 
     this.storeUnsub = null
     this.sfxEnabled = true
@@ -54,23 +59,39 @@ export class ArenaScene extends Phaser.Scene {
     // Fundo
     this.bg = this.add.image(this.scale.width / 2, this.scale.height / 2, BEACH_BG_TEXTURE_KEY)
     this.bg.setDisplaySize(this.scale.width, this.scale.height)
+    this.bg.setDepth(0)
 
     // Grid 4×6 (linhas 0..5)
     this.gridGraphics = this.add.graphics()
+    this.gridGraphics.setDepth(2)
     this.drawGrid()
 
-    // Castelo de areia (estado intacto por padrão)
-    this.castleSprite = this.add.image(this.scale.width / 2, this.scale.height - 60, CASTLE_TEXTURE_KEYS.intact)
-    this.castleSprite.setDisplaySize(220, 160)
-    // Estado inicial do castelo definido por renderBoard() → updateCastleVisualByState()
+    // Castelo de areia (estado intacto por padrão) entre o fim do grid e a linha do mar
+    this.castleSprite = this.add.image(this.scale.width / 2, 736, CASTLE_TEXTURE_KEYS.intact)
+    this.castleSprite.setDisplaySize(172, 110)
+    this.castleSprite.setDepth(3)
 
-    // Subscribe a eventos de áudio da store (BUY, MERGE, BATTLE_END)
-    // (SFX só na Etapa 2; aqui a estrutura está preparada)
     this.sound.setMute(this.store.getState().muted)
+
+    // Threshold de drag para separar toque curto de arraste
+    this.input.dragDistanceThreshold = DRAG_THRESHOLD
 
     // Limpeza ao encerrar
     this.events.on(Phaser.Scenes.Events.SHUTDOWN, () => {
-      if (this.storeUnsub) this.storeUnsub()
+      if (this.storeUnsub) {
+        this.storeUnsub()
+        this.storeUnsub = null
+      }
+      this.tweens.killAll()
+    })
+
+    // Listener único para soltar fora da área do canvas durante drag
+    this.input.on(Phaser.Input.Events.POINTER_UP_OUTSIDE, () => {
+      if (!this.isDragging) return
+      const sourceCell = this.dragSourceId
+      this.isDragging = false
+      this.dragSourceId = null
+      this.restorePrepUnitPosition(sourceCell)
     })
 
     this.renderBoard(this.store.getState())
@@ -89,27 +110,40 @@ export class ArenaScene extends Phaser.Scene {
 
   drawGrid() {
     this.gridGraphics.clear()
-    this.gridGraphics.lineStyle(2, 0xe3d4c0, 0.6)
-    // Linhas verticais
+
+    // Faixa inimiga (linhas 0..2) e aliada (linhas 3..5) com preenchimento sutil
+    this.gridGraphics.fillStyle(0x4a7c59, 0.1)
+    this.gridGraphics.fillRect(GRID_X, GRID_Y, 4 * CELL_W, 3 * CELL_H)
+    this.gridGraphics.fillStyle(0xffffff, 0.22)
+    this.gridGraphics.fillRect(GRID_X, GRID_Y + 3 * CELL_H, 4 * CELL_W, 3 * CELL_H)
+
+    // Linhas da grade em alto contraste sobre a areia
+    this.gridGraphics.lineStyle(2, 0x8c6d46, 0.65)
     for (let c = 0; c <= 4; c += 1) {
       const x = GRID_X + c * CELL_W
       this.gridGraphics.lineBetween(x, GRID_Y, x, GRID_Y + 6 * CELL_H)
     }
-    // Linhas horizontais
     for (let r = 0; r <= 6; r += 1) {
       const y = GRID_Y + r * CELL_H
       this.gridGraphics.lineBetween(GRID_X, y, GRID_X + 4 * CELL_W, y)
     }
-    // Faixa aliada (linhas 3..5) com fundo suave
-    this.gridGraphics.fillStyle(0xffffff, 0.06)
-    this.gridGraphics.fillRect(GRID_X, GRID_Y + 3 * CELL_H, 4 * CELL_W, 3 * CELL_H)
+
+    // Linha divisória central entre o campo inimigo (row 2) e aliado (row 3)
+    const midY = GRID_Y + 3 * CELL_H
+    this.gridGraphics.lineStyle(3, 0x8c6d46, 0.9)
+    this.gridGraphics.lineBetween(GRID_X, midY, GRID_X + 4 * CELL_W, midY)
   }
 
   cellToPos(col, row) {
     return { x: GRID_X + col * CELL_W + CELL_W / 2, y: GRID_Y + row * CELL_H + CELL_H / 2 }
   }
 
-  // ---- Render board (PREP / VIEW_SHARED) ----
+  // Coordenadas contínuas de sim.js (onde col + 0.5 já representa o centro da célula)
+  simToPos(sx, sy) {
+    return { x: GRID_X + sx * CELL_W, y: GRID_Y + sy * CELL_H }
+  }
+
+  // ---- Render board (PREP / VIEW_SHARED / RESULT) ----
 
   renderBoard(state) {
     this.clearUnits()
@@ -128,7 +162,7 @@ export class ArenaScene extends Phaser.Scene {
     }
 
     // Inimigos da fase atual (somente leitura para planejamento, linhas 0..2)
-    if (mode === 'PREP' || mode === 'VIEW_SHARED') {
+    if (mode === 'PREP' || mode === 'VIEW_SHARED' || mode === 'RESULT') {
       const composition = this.getCurrentComposition(state)
       for (const slot of composition) {
         const pos = this.cellToPos(slot.col, slot.row)
@@ -137,7 +171,7 @@ export class ArenaScene extends Phaser.Scene {
     }
 
     this.updateMergeRings(board)
-    this.updateCastleVisualByState(state)
+    this.updateCastleVisual(state)
   }
 
   cellToGridFromCell(cell) {
@@ -153,13 +187,11 @@ export class ArenaScene extends Phaser.Scene {
   addDefenderSprite(unit, x, y) {
     const key = defenderTextureKey(unit.familyId, unit.level)
     const scale = [0.85, 1.0, 1.25][unit.level - 1] || 1.0
-    const baseSize = 92
-    const displaySize = baseSize * scale
+    const displaySize = 92 * scale
 
     const sprite = this.add.image(x, y, key)
     sprite.setDisplaySize(displaySize, displaySize)
     sprite.setDepth(10)
-    sprite.setData('unitId', `ally-${unit.cell}`)
     sprite.setData('cell', unit.cell)
 
     // Barra de HP
@@ -179,7 +211,7 @@ export class ArenaScene extends Phaser.Scene {
     stars.setOrigin(0.5)
     stars.setDepth(11)
 
-    this.units.set(unit.cell, { sprite, hpBg, hpFill, stars, data: unit })
+    this.units.set(unit.cell, { sprite, hpBg, hpFill, stars, data: unit, displaySize })
 
     // Input apenas em PREP
     if (this.store.getState().mode === 'PREP') {
@@ -189,123 +221,130 @@ export class ArenaScene extends Phaser.Scene {
 
   addEnemySprite(slot, x, y) {
     const key = ENEMY_TEXTURE_KEYS[slot.enemyId]
+    const displaySize = slot.enemyId === 'javali' ? 184 : 80
     const sprite = this.add.image(x, y, key)
-    if (slot.enemyId === 'javali') {
-      sprite.setDisplaySize(184, 184) // 2×
-    } else {
-      sprite.setDisplaySize(80, 80)
-    }
+    sprite.setDisplaySize(displaySize, displaySize)
     sprite.setDepth(10)
     sprite.setData('slotId', slot.slotId)
-    this.enemySprites.set(slot.slotId, sprite)
 
-    // Barra de HP do inimigo
-    const displaySize = slot.enemyId === 'javali' ? 184 : 80
     const hpBg = this.add.rectangle(x, y - displaySize / 2 - 8, displaySize, 6, 0x000000, 0.4)
     hpBg.setDepth(11)
     const hpFill = this.add.rectangle(x - displaySize / 2, y - displaySize / 2 - 8, displaySize, 6, 0xd9534f)
     hpFill.setOrigin(0, 0.5)
     hpFill.setDepth(11)
-    this.enemyHpBars.set(slot.slotId, { hpBg, hpFill, sprite, displaySize })
+
+    this.enemySprites.set(slot.slotId, { sprite, hpBg, hpFill, displaySize })
   }
 
-  // Busca uma unidade renderizada por id (aliado) ou slotId (inimigo)
-  getUnitEntry(targetId) {
-    // Aliados: this.units keyado por id (simId) ou cell
-    const byId = this.units.get(targetId)
-    if (byId) return { entry: byId, kind: 'ally' }
-    // Aliados também podem estar keyados por cell
-    for (const entry of this.units.values()) {
-      if (entry.data && entry.data.cell === targetId) return { entry, kind: 'ally' }
+  positionPrepEntry(entry, x, y) {
+    if (!entry || !entry.sprite || !entry.sprite.active) return
+    entry.sprite.x = x
+    entry.sprite.y = y
+    if (entry.hpBg && entry.hpBg.active) {
+      entry.hpBg.x = x
+      entry.hpBg.y = y - entry.displaySize / 2 - 8
     }
-    // Inimigos
-    const enemyEntry = this.enemyHpBars.get(targetId)
-    if (enemyEntry) return { entry: enemyEntry, kind: 'enemy' }
-    return null
+    if (entry.hpFill && entry.hpFill.active) {
+      entry.hpFill.x = x - entry.displaySize / 2
+      entry.hpFill.y = y - entry.displaySize / 2 - 8
+    }
+    if (entry.stars && entry.stars.active) {
+      entry.stars.x = x
+      entry.stars.y = y + entry.displaySize / 2 + 6
+    }
+  }
+
+  restorePrepUnitPosition(cell) {
+    if (cell === null || cell === undefined) return
+    const entry = this.units.get(cell)
+    const grid = this.cellToGridFromCell(cell)
+    if (!entry || !grid) return
+    const pos = this.cellToPos(grid.col, grid.row)
+    if (entry.sprite && entry.sprite.active) {
+      entry.sprite.setDepth(10)
+    }
+    this.positionPrepEntry(entry, pos.x, pos.y)
   }
 
   setupUnitInput(sprite, cell) {
-    sprite.setInteractive({ cursor: 'pointer' })
+    sprite.setInteractive({ cursor: 'pointer', draggable: true })
 
-    // Drag
-    this.input.setDraggable(sprite)
+    sprite.on(Phaser.Input.Events.GAMEOBJECT_POINTER_DOWN, () => {
+      if (this.store.getState().mode !== 'PREP') return
+      this.didDrag = false
+    })
 
-    sprite.on(Phaser.Input.Events.GAMEOBJECT_DRAG_START, (pointer) => {
+    sprite.on(Phaser.Input.Events.GAMEOBJECT_DRAG_START, () => {
       if (this.store.getState().mode !== 'PREP') return
       this.isDragging = true
+      this.didDrag = true
       this.dragSourceId = cell
-      this.dragOffset = { x: pointer.x - sprite.x, y: pointer.y - sprite.y }
       sprite.setDepth(100)
     })
 
-    sprite.on(Phaser.Input.Events.GAMEOBJECT_DRAG, (pointer, _gameObject, dragX, dragY) => {
-      if (!this.isDragging) return
+    sprite.on(Phaser.Input.Events.GAMEOBJECT_DRAG, (pointer, dragX, dragY) => {
+      if (!this.isDragging || this.dragSourceId !== cell) return
       // Offset vertical para toque (dedo não cobre o sprite)
       const targetY = pointer.wasTouch ? dragY + DRAG_OFFSET_Y : dragY
       const nx = Phaser.Math.Clamp(dragX, GRID_X, GRID_X + 4 * CELL_W - 1)
       const ny = Phaser.Math.Clamp(targetY, GRID_Y + 3 * CELL_H, GRID_Y + 6 * CELL_H - 1)
-      sprite.x = nx
-      sprite.y = ny
+      const entry = this.units.get(cell)
+      this.positionPrepEntry(entry, nx, ny)
     })
 
     sprite.on(Phaser.Input.Events.GAMEOBJECT_DRAG_END, () => {
-      if (!this.isDragging) return
+      if (!this.isDragging || this.dragSourceId !== cell) return
+      const sourceCell = this.dragSourceId
       this.isDragging = false
-      const targetCell = this.posToCell(sprite.x, sprite.y)
-      this.store.moveOrMergeOrSwap(this.dragSourceId, targetCell)
-      sprite.setDepth(10)
-      const grid = this.cellToGridFromCell(this.dragSourceId)
-      const pos = this.cellToPos(grid.col, grid.row)
-      sprite.x = pos.x
-      sprite.y = pos.y
       this.dragSourceId = null
+
+      const targetCell = this.posToCell(sprite.x, sprite.y)
+      if (targetCell !== -1 && targetCell !== sourceCell) {
+        const res = this.store.moveOrMergeOrSwap(sourceCell, targetCell)
+        if (res.ok) {
+          // renderBoard() já recriou todos os sprites — não tocar no sprite destruído
+          return
+        }
+      }
+      this.restorePrepUnitPosition(sourceCell)
     })
 
-    // Tap curto: seleção / mover / fundir
-    sprite.on(Phaser.Input.Events.GAMEOBJECT_POINTER_DOWN, (pointer) => {
+    // Tap curto (em pointerup para não conflitar com início de drag)
+    sprite.on(Phaser.Input.Events.GAMEOBJECT_POINTER_UP, () => {
       if (this.store.getState().mode !== 'PREP') return
-      if (this.isDragging) return
+      if (this.didDrag) {
+        this.didDrag = false
+        return
+      }
       this.handleTap(cell)
     })
-
-    // Fora da área do canvas ao levantar o dedo
-    this.input.on(Phaser.Input.Events.POINTER_UP_OUTSIDE, () => {
-      if (this.isDragging) {
-        this.isDragging = false
-        const sprite = this.getSpriteByCell(this.dragSourceId)
-        if (sprite) {
-          sprite.setDepth(10)
-          const grid = this.cellToGridFromCell(this.dragSourceId)
-          const pos = this.cellToPos(grid.col, grid.row)
-          sprite.x = pos.x
-          sprite.y = pos.y
-        }
-        this.dragSourceId = null
-      }
-    })
   }
 
-  // Clique em célula vazia do grid aliado: move a unidade selecionada para lá
+  // Clique em célula vazia do grid aliado: move a unidade selecionada ou limpa seleção
   setupGridInput() {
-    this.input.on(Phaser.Input.Events.POINTER_DOWN, (pointer) => {
-      if (this.store.getState().mode !== 'PREP') return
-      if (this.store.getState().selectedCell === null) return
-      // Ignorar se clicou em um sprite (já tratado por setupUnitInput)
-      const cell = this.posToCell(pointer.x, pointer.y)
-      if (cell === -1) return
-      const unitAt = this.store.getState().board.find((u) => u.cell === cell)
-      if (unitAt) return // célula ocupada: não move
-      this.store.moveOrMergeOrSwap(this.store.getState().selectedCell, cell)
-    })
-  }
+    this.input.on(Phaser.Input.Events.POINTER_UP, (pointer, currentlyOver) => {
+      if (this.isDragging || this.didDrag) {
+        this.didDrag = false
+        return
+      }
+      if (currentlyOver && currentlyOver.length > 0) return
 
-  getSpriteByCell(cell) {
-    const entry = this.units.get(cell)
-    return entry ? entry.sprite : null
+      const state = this.store.getState()
+      if (state.mode !== 'PREP') return
+      if (state.selectedCell === null) return
+
+      const cell = this.posToCell(pointer.worldX, pointer.worldY)
+      if (cell === -1) {
+        this.store.selectCell(null)
+        return
+      }
+      const unitAt = state.board.find((u) => u.cell === cell)
+      if (unitAt) return
+      this.store.moveOrMergeOrSwap(state.selectedCell, cell)
+    })
   }
 
   posToCell(x, y) {
-    // Posição lógica final do sprite (incluindo offset), nunca posição bruta do dedo
     const col = Math.floor((x - GRID_X) / CELL_W)
     const row = Math.floor((y - GRID_Y) / CELL_H)
     if (col < 0 || col > 3 || row < 3 || row > 5) return -1
@@ -316,35 +355,46 @@ export class ArenaScene extends Phaser.Scene {
     const state = this.store.getState()
     if (state.mode !== 'PREP') return
 
-    if (this.tapSelectCell === null) {
-      // Primeira toque: selecionar
+    const selected = state.selectedCell
+    if (selected === null) {
       this.store.selectCell(cell)
-      this.tapSelectCell = cell
-    } else if (this.tapSelectCell === cell) {
-      // Tocar na mesma: deselecionar
+    } else if (selected === cell) {
       this.store.selectCell(null)
-      this.tapSelectCell = null
     } else {
-      // Segundo toque em outra célula: mover/fundir/swap
-      this.store.moveOrMergeOrSwap(this.tapSelectCell, cell)
-      this.tapSelectCell = null
+      this.store.moveOrMergeOrSwap(selected, cell)
     }
   }
 
   updateMergeRings(board) {
-    // Remover anéis anteriores
-    for (const [cell, circle] of this.mergeRings) {
+    if (this.selectionRing) {
+      this.selectionRing.destroy()
+      this.selectionRing = null
+    }
+    for (const circle of this.mergeRings.values()) {
       circle.destroy()
     }
     this.mergeRings.clear()
 
-    if (this.store.getState().mode !== 'PREP') return
+    const state = this.store.getState()
+    if (state.mode !== 'PREP') return
 
-    const selected = this.store.getState().selectedCell
+    const selected = state.selectedCell
     if (selected === null) return
 
     const source = board.find((u) => u.cell === selected)
     if (!source) return
+
+    // Anel discreto indicando a célula selecionada
+    const srcGrid = this.cellToGridFromCell(selected)
+    if (srcGrid) {
+      const srcPos = this.cellToPos(srcGrid.col, srcGrid.row)
+      this.selectionRing = this.add.circle(srcPos.x, srcPos.y, 44, 0xffffff, 0)
+      this.selectionRing.setStrokeStyle(3, 0xffffff, 0.85)
+      this.selectionRing.setDepth(5)
+    }
+
+    // Nível 3 já é máximo — não destaca pares fundíveis
+    if (source.level >= 3) return
 
     const mergeable = []
     for (const u of board) {
@@ -362,7 +412,6 @@ export class ArenaScene extends Phaser.Scene {
       circle.setDepth(5)
       this.mergeRings.set(cell, circle)
 
-      // Anel pulsante (compatível WebGL e Canvas — sem setTint)
       this.tweens.add({
         targets: circle,
         scaleX: 1.3,
@@ -415,23 +464,24 @@ export class ArenaScene extends Phaser.Scene {
         this.handleBattleEnd(state)
         break
       case 'SELECT':
-        this.updateMergeRings(state)
+        this.updateMergeRings(state.board)
         break
       case 'PREP':
         this.renderBoard(state)
-        this.tapSelectCell = null
         break
       case 'MUTE':
         this.sound.setMute(state.muted)
         break
       case 'RESET':
-        this.renderBoard(state)
-        this.tapSelectCell = null
         this.accumulator = 0
         this.simState = null
+        this.renderBoard(state)
         break
       case 'DEBUG':
         this.speedMultiplier = state.speedMultiplier
+        if (state.mode === 'PREP') {
+          this.renderBoard(state)
+        }
         break
     }
   }
@@ -441,53 +491,113 @@ export class ArenaScene extends Phaser.Scene {
   startBattleVisual() {
     const state = this.store.getState()
     this.clearUnits()
-    this.enemySprites.clear()
 
     const composition = state.stageCompositions && state.stageCompositions[String(state.unlockedStage)]
     const sim = createBattleState(state.board, state.unlockedStage, composition)
     this.simState = sim
     this.accumulator = 0
 
-    // Renderizar inimigos
     for (const e of sim.entities) {
-      if (e.team === 'enemy') {
-        const pos = this.cellToPos(Math.floor(e.x - 0.5), Math.floor(e.y - 0.5))
-        this.addEnemySprite({ enemyId: e.enemyId, slotId: e.slotId }, pos.x, pos.y)
-      }
+      this.addBattleEntity(e)
     }
 
-    // Renderizar aliados
-    for (const e of sim.entities) {
-      if (e.team === 'ally') {
-        const grid = this.cellToGridFromCell(e.cell)
-        const pos = this.cellToPos(grid.col, grid.row)
-        this.addDefenderSpriteFromSim(e, pos.x, pos.y)
-      }
+    const boss = sim.entities.find((e) => e.team === 'enemy' && e.enemyId === 'javali')
+    if (boss) {
+      this.store.setBossHp(boss.hp, boss.maxHp)
     }
 
-    this.updateCastleVisual(state)
+    this.setCastleState('intact')
   }
 
-  addDefenderSpriteFromSim(data, x, y) {
-    const key = defenderTextureKey(data.familyId, data.level)
-    const scale = [0.85, 1.0, 1.25][data.level - 1] || 1.0
-    const displaySize = 92 * scale
+  addBattleEntity(e) {
+    const pos = this.simToPos(e.x, e.y)
+    let key
+    let displaySize
+    let hpColor
+    let starsText = ''
 
-    const sprite = this.add.image(x, y, key)
+    if (e.team === 'ally') {
+      key = defenderTextureKey(e.familyId, e.level)
+      const scale = [0.85, 1.0, 1.25][e.level - 1] || 1.0
+      displaySize = 92 * scale
+      hpColor = 0x6abf69
+      starsText = '★'.repeat(e.level)
+    } else {
+      key = ENEMY_TEXTURE_KEYS[e.enemyId]
+      const stats = getEnemyStats(e.enemyId)
+      displaySize = e.enemyId === 'javali' ? 80 * (stats?.scale || 2.0) : 80
+      if (e.enemyId === 'javali') displaySize = 184
+      hpColor = 0xd9534f
+    }
+
+    const sprite = this.add.image(pos.x, pos.y, key)
     sprite.setDisplaySize(displaySize, displaySize)
     sprite.setDepth(10)
-    sprite.setData('simId', data.id)
+    sprite.setData('simId', e.id)
 
-    const hpBg = this.add.rectangle(x, y - displaySize / 2 - 8, displaySize, 6, 0x000000, 0.4)
+    const hpBg = this.add.rectangle(pos.x, pos.y - displaySize / 2 - 8, displaySize, 6, 0x000000, 0.4)
     hpBg.setDepth(11)
-    const hpFill = this.add.rectangle(x - displaySize / 2, y - displaySize / 2 - 8, displaySize, 6, 0x6abf69)
+    const hpFill = this.add.rectangle(pos.x - displaySize / 2, pos.y - displaySize / 2 - 8, displaySize, 6, hpColor)
     hpFill.setOrigin(0, 0.5)
     hpFill.setDepth(11)
 
-    this.units.set(data.id, { sprite, hpBg, hpFill, stars: null, data })
+    let stars = null
+    if (starsText) {
+      stars = this.add.text(pos.x, pos.y + displaySize / 2 + 6, starsText, {
+        fontSize: '12px',
+        color: '#f4c542',
+        stroke: '#000000',
+        strokeThickness: 2,
+      })
+      stars.setOrigin(0.5)
+      stars.setDepth(11)
+    }
+
+    this.battleEntities.set(e.id, {
+      sprite,
+      hpBg,
+      hpFill,
+      stars,
+      displaySize,
+      baseScaleX: sprite.scaleX,
+      baseScaleY: sprite.scaleY,
+      lunge: { x: 0, y: 0 },
+      dying: false,
+      data: e,
+    })
+  }
+
+  trackTransient(obj) {
+    if (obj) this.transientObjects.add(obj)
+    return obj
+  }
+
+  destroyTransient(obj) {
+    if (!obj) return
+    this.transientObjects.delete(obj)
+    if (obj.active) obj.destroy()
   }
 
   clearUnits() {
+    this.tweens.killAll()
+    this.isDragging = false
+    this.didDrag = false
+    this.dragSourceId = null
+
+    for (const obj of this.transientObjects) {
+      if (obj && obj.active) obj.destroy()
+    }
+    this.transientObjects.clear()
+
+    if (this.selectionRing) {
+      this.selectionRing.destroy()
+      this.selectionRing = null
+    }
+    for (const circle of this.mergeRings.values()) {
+      circle.destroy()
+    }
+    this.mergeRings.clear()
+
     for (const entry of this.units.values()) {
       entry.sprite.destroy()
       entry.hpBg.destroy()
@@ -495,15 +605,29 @@ export class ArenaScene extends Phaser.Scene {
       if (entry.stars) entry.stars.destroy()
     }
     this.units.clear()
-    for (const sprite of this.enemySprites.values()) {
-      sprite.destroy()
+
+    for (const entry of this.enemySprites.values()) {
+      entry.sprite.destroy()
+      entry.hpBg.destroy()
+      entry.hpFill.destroy()
     }
     this.enemySprites.clear()
-    for (const bar of this.enemyHpBars.values()) {
-      bar.hpBg.destroy()
-      bar.hpFill.destroy()
+
+    for (const entry of this.battleEntities.values()) {
+      if (entry.sprite && entry.sprite.active) entry.sprite.destroy()
+      if (entry.hpBg && entry.hpBg.active) entry.hpBg.destroy()
+      if (entry.hpFill && entry.hpFill.active) entry.hpFill.destroy()
+      if (entry.stars && entry.stars.active) entry.stars.destroy()
     }
-    this.enemyHpBars.clear()
+    this.battleEntities.clear()
+
+    // Varredura de segurança: destrói qualquer objeto residual além de fundo, grid e castelo
+    const keep = new Set([this.bg, this.gridGraphics, this.castleSprite])
+    for (const child of [...this.children.list]) {
+      if (!keep.has(child) && child && child.active) {
+        child.destroy()
+      }
+    }
   }
 
   update(time, delta) {
@@ -512,46 +636,38 @@ export class ArenaScene extends Phaser.Scene {
     this.accumulator += delta
     const stepMs = TICK_MS / this.speedMultiplier
 
-    while (this.accumulator >= stepMs && !this.simState.outcome) {
+    while (this.accumulator >= stepMs && this.simState && !this.simState.outcome) {
       this.accumulator -= stepMs
       const events = stepBattle(this.simState)
       this.processEvents(events)
     }
 
-    // Sincronizar posições dos sprites e barras de HP com o simState (aliados e inimigos)
+    // processEvents pode ter encerrado a batalha via BATTLE_END → handleBattleEnd → simState = null
+    if (!this.simState) return
+
+    // Sincronizar posições dos sprites vivos e barras de HP com o simState
     for (const e of this.simState.entities) {
-      if (e.team === 'ally') {
-        const entry = this.units.get(e.id)
-        if (entry && entry.sprite) {
-          const px = e.x * CELL_W + GRID_X + CELL_W / 2
-          const py = e.y * CELL_H + GRID_Y + CELL_H / 2
-          entry.sprite.x = px
-          entry.sprite.y = py
-          if (entry.hpBg) {
-            entry.hpBg.x = px
-            entry.hpBg.y = py - entry.sprite.displayHeight / 2 - 8
-          }
-          if (entry.hpFill) {
-            entry.hpFill.x = px - entry.sprite.displayWidth / 2
-            entry.hpFill.y = py - entry.sprite.displayHeight / 2 - 8
-          }
-          if (entry.stars) {
-            entry.stars.x = px
-            entry.stars.y = py + entry.sprite.displayHeight / 2 + 6
-          }
-        }
-      } else {
-        const bar = this.enemyHpBars.get(e.slotId)
-        if (bar) {
-          const px = e.x * CELL_W + GRID_X + CELL_W / 2
-          const py = e.y * CELL_H + GRID_Y + CELL_H / 2
-          bar.sprite.x = px
-          bar.sprite.y = py
-          bar.hpBg.x = px
-          bar.hpBg.y = py - bar.displaySize / 2 - 8
-          bar.hpFill.x = px - bar.displaySize / 2
-          bar.hpFill.y = py - bar.displaySize / 2 - 8
-        }
+      if (!e.alive) continue
+      const entry = this.battleEntities.get(e.id)
+      if (!entry || entry.dying || !entry.sprite.active) continue
+
+      const pos = this.simToPos(e.x, e.y)
+      const px = pos.x + entry.lunge.x
+      const py = pos.y + entry.lunge.y
+
+      entry.sprite.x = px
+      entry.sprite.y = py
+      if (entry.hpBg && entry.hpBg.active) {
+        entry.hpBg.x = px
+        entry.hpBg.y = py - entry.displaySize / 2 - 8
+      }
+      if (entry.hpFill && entry.hpFill.active) {
+        entry.hpFill.x = px - entry.displaySize / 2
+        entry.hpFill.y = py - entry.displaySize / 2 - 8
+      }
+      if (entry.stars && entry.stars.active) {
+        entry.stars.x = px
+        entry.stars.y = py + entry.displaySize / 2 + 6
       }
     }
 
@@ -559,20 +675,17 @@ export class ArenaScene extends Phaser.Scene {
     this.tweens.timeScale = this.speedMultiplier
 
     if (this.simState.outcome) {
-      // Batalha terminou
       this.simState = null
       this.accumulator = 0
     }
   }
 
   processEvents(events) {
-    const state = this.store.getState()
     for (const ev of events) {
       switch (ev.type) {
         case 'DAMAGE':
           this.onDamage(ev)
           if (ev.targetTeam === 'enemy' && ev.attackerTeam === 'ally' && this.simState) {
-            // Atualizar barra do chefe se for o javali
             const target = this.simState.entities.find((e) => e.id === ev.targetId)
             if (target && target.enemyId === 'javali') {
               this.store.setBossHp(ev.remainingHp, ev.maxHp)
@@ -591,17 +704,44 @@ export class ArenaScene extends Phaser.Scene {
         case 'CASTLE_STATE':
           this.setCastleState(ev.state)
           break
-        case 'BATTLE_END':
-          this.store.finishBattle({ outcome: ev.outcome, killedSlotIds: ev.killedSlotIds })
+        case 'BATTLE_END': {
+          const alliesAlive = this.simState
+            ? this.simState.entities.filter((e) => e.team === 'ally' && e.alive).length
+            : null
+          const enemiesAlive = this.simState
+            ? this.simState.entities.filter((e) => e.team === 'enemy' && e.alive).length
+            : null
+          this.store.finishBattle({
+            outcome: ev.outcome,
+            killedSlotIds: ev.killedSlotIds,
+            elapsedMs: ev.elapsedMs,
+            alliesAlive,
+            enemiesAlive,
+          })
           break
+        }
       }
     }
   }
 
+  pulseTarget(targetEntry, factor = 1.12, duration = 80) {
+    if (!targetEntry || targetEntry.dying || !targetEntry.sprite || !targetEntry.sprite.active) return
+    this.tweens.killTweensOf(targetEntry.sprite)
+    targetEntry.sprite.setScale(targetEntry.baseScaleX, targetEntry.baseScaleY)
+    this.tweens.add({
+      targets: targetEntry.sprite,
+      scaleX: targetEntry.baseScaleX * factor,
+      scaleY: targetEntry.baseScaleY * factor,
+      duration,
+      yoyo: true,
+    })
+  }
+
   onAttack(ev) {
-    const attackerEntry = this.getUnitEntry(ev.attackerId)
-    const targetEntry = this.getUnitEntry(ev.targetId)
+    const attackerEntry = this.battleEntities.get(ev.attackerId)
+    const targetEntry = this.battleEntities.get(ev.targetId)
     if (!attackerEntry || !targetEntry) return
+    if (!attackerEntry.sprite.active || !targetEntry.sprite.active) return
 
     const fromX = attackerEntry.sprite.x
     const fromY = attackerEntry.sprite.y
@@ -609,125 +749,120 @@ export class ArenaScene extends Phaser.Scene {
     const toY = targetEntry.sprite.y
 
     if (ev.ranged) {
-      // Projétil rápido (<= 100ms)
-      const projectile = this.add.circle(fromX, fromY, 6, 0xf4c542, 1)
+      // Pulso de disparo no atacante para deixar claro o ataque à distância
+      this.pulseTarget(attackerEntry, 1.12, 90)
+
+      const colorMap = { polvo: 0xb36bff, gaivota: 0x90e0ef, coruja: 0x7c3aed }
+      const projColor = colorMap[ev.attackerKind] || 0xf4c542
+      const projectile = this.trackTransient(this.add.circle(fromX, fromY, 10, projColor, 1))
+      projectile.setStrokeStyle(2, 0xffffff, 0.95)
       projectile.setDepth(12)
       this.tweens.add({
         targets: projectile,
         x: toX,
         y: toY,
-        duration: 80,
+        duration: 160,
         onComplete: () => {
-          projectile.destroy()
+          this.destroyTransient(projectile)
           this.playSfx('sfx_hit')
-          // Flash de impacto no alvo (compatível WebGL/Canvas — alpha pulse + escala)
-          this.tweens.add({
-            targets: targetEntry.sprite,
-            scaleX: 1.15,
-            scaleY: 1.15,
-            duration: 100,
-            yoyo: true,
-          })
+          this.pulseTarget(targetEntry, 1.12, 90)
         },
       })
     } else {
-      // Corpo-a-corpo: golpe curto (tween chain)
       const dx = toX - fromX
       const dy = toY - fromY
       const len = Math.sqrt(dx * dx + dy * dy)
-      const dirX = dx / len
-      const dirY = dy / len
-      const hitDist = len > 20 ? 20 : len
-      const hitX = fromX + dirX * hitDist
-      const hitY = fromY + dirY * hitDist
-
-      this.tweens.chain({
-        targets: attackerEntry.sprite,
-        tweens: [
-          { x: hitX, y: hitY, duration: 60 },
-          { x: fromX, y: fromY, duration: 60 },
-        ],
-        onComplete: () => {
-          this.playSfx('sfx_hit')
-          this.tweens.add({
-            targets: targetEntry.sprite,
-            scaleX: 1.1,
-            scaleY: 1.1,
-            duration: 80,
-            yoyo: true,
-          })
-        },
-      })
+      if (len > 1) {
+        const dirX = dx / len
+        const dirY = dy / len
+        const hitDist = Math.min(20, len)
+        this.tweens.killTweensOf(attackerEntry.lunge)
+        this.tweens.chain({
+          targets: attackerEntry.lunge,
+          tweens: [
+            { x: dirX * hitDist, y: dirY * hitDist, duration: 60 },
+            { x: 0, y: 0, duration: 60 },
+          ],
+          onComplete: () => {
+            this.playSfx('sfx_hit')
+            this.pulseTarget(targetEntry, 1.1, 80)
+          },
+        })
+      } else {
+        this.playSfx('sfx_hit')
+        this.pulseTarget(targetEntry, 1.1, 80)
+      }
     }
   }
 
   onAOE(ev) {
-    // ev.center vem em coordenadas de grid (0..4, 0..6); converter para pixels
-    const cx = ev.center.x * CELL_W + GRID_X + CELL_W / 2
-    const cy = ev.center.y * CELL_H + GRID_Y + CELL_H / 2
-    // Efeito expansivo no chão no raio da AoE
-    const circle = this.add.circle(cx, cy, 2, 0xffffff, 0.6)
+    const { x: cx, y: cy } = this.simToPos(ev.center.x, ev.center.y)
+    const color = ev.special === 'javali_stomp' ? 0xe8833a : 0x90e0ef
+    const targetRadius = ev.radius * ((CELL_W + CELL_H) / 2)
+    const circle = this.trackTransient(this.add.circle(cx, cy, 4, color, 0.55))
+    circle.setStrokeStyle(3, color, 0.9)
     circle.setDepth(8)
     this.tweens.add({
       targets: circle,
-      radius: ev.radius * CELL_W, // casas → px
+      radius: targetRadius,
       alpha: 0,
       duration: 400,
-      onComplete: () => circle.destroy(),
+      onComplete: () => {
+        this.destroyTransient(circle)
+      },
     })
   }
 
   onKill(ev) {
-    const found = this.getUnitEntry(ev.targetId)
-    if (!found) return
-    const entry = found.entry
+    const entry = this.battleEntities.get(ev.targetId)
+    if (!entry) return
 
-    // Tween curto de morte/fade-out (~120ms) antes de destroy
+    entry.dying = true
+    this.battleEntities.delete(ev.targetId)
+
+    if (entry.hpBg && entry.hpBg.active) entry.hpBg.destroy()
+    if (entry.hpFill && entry.hpFill.active) entry.hpFill.destroy()
+    if (entry.stars && entry.stars.active) entry.stars.destroy()
+
+    if (!entry.sprite || !entry.sprite.active) return
+    this.tweens.killTweensOf(entry.sprite)
+    this.tweens.killTweensOf(entry.lunge)
+    this.trackTransient(entry.sprite)
+
     this.tweens.add({
       targets: entry.sprite,
       alpha: 0,
-      scaleX: 0.6,
-      scaleY: 0.6,
+      scaleX: entry.baseScaleX * 0.6,
+      scaleY: entry.baseScaleY * 0.6,
       duration: 120,
       onComplete: () => {
-        entry.sprite.destroy()
-        entry.hpBg.destroy()
-        entry.hpFill.destroy()
-        if (found.kind === 'ally') {
-          this.units.delete(ev.targetId)
-        } else {
-          this.enemyHpBars.delete(ev.targetId)
-          this.enemySprites.delete(ev.targetId)
-        }
+        this.destroyTransient(entry.sprite)
       },
     })
   }
 
   onDamage(ev) {
-    // Atualizar barra de HP da unidade alvo (aliado ou inimigo)
-    const found = this.getUnitEntry(ev.targetId)
-    if (!found) return
-    const entry = found.entry
+    const entry = this.battleEntities.get(ev.targetId)
+    if (!entry || entry.dying || !entry.hpFill || !entry.hpFill.active || !entry.sprite || !entry.sprite.active) return
 
     const pct = ev.maxHp > 0 ? Math.max(0, ev.remainingHp / ev.maxHp) : 0
-    entry.hpFill.width = entry.sprite.displayWidth * pct
-    entry.hpFill.x = entry.sprite.x - entry.sprite.displayWidth / 2
+    entry.hpFill.width = entry.displaySize * pct
+    entry.hpFill.x = entry.sprite.x - entry.displaySize / 2
 
-    // Mudar cor da barra se crítico
     if (pct < 0.3) {
       entry.hpFill.setFillStyle(0xd9534f, 1)
     }
   }
 
   handleBattleEnd(state) {
-    // Restaurar board pré-batalha já feito pela store; apenas renderizar
     this.simState = null
     this.accumulator = 0
     this.renderBoard(state)
+    const sfxKey = state.lastResult && state.lastResult.outcome === 'WIN' ? 'sfx_win' : 'sfx_lose'
+    this.playSfx(sfxKey)
   }
 
   playSfx(key) {
-    // Etapa 2: SFX só se existir no cache, não estiver locked e não mutado
     if (!this.sfxEnabled || this.sound.locked) return
     if (this.cache.audio.exists(key)) {
       this.sound.play(key)

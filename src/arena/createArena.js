@@ -18,8 +18,9 @@ export function createArena(store) {
     scale: {
       mode: Phaser.Scale.FIT,
       autoCenter: Phaser.Scale.CENTER_BOTH,
+      expandParent: false,
     },
-    backgroundColor: '#bde0fe',
+    backgroundColor: '#e8d3b0',
     physics: undefined, // sem motor de física
     input: {
       activePointers: 1,

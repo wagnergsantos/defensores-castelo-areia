@@ -5,6 +5,7 @@ import './style.css'
 
 import { createStorage } from './core/storage.js'
 import { createGameStore } from './core/store.js'
+import { createMatchLogger } from './core/matchLog.js'
 import { parseSharedArmy } from './core/share.js'
 import { mountHUD } from './ui/hud.js'
 import { mountAlbum } from './ui/album.js'
@@ -12,7 +13,6 @@ import { mountDebugBar } from './ui/debugBar.js'
 import { createArena } from './arena/createArena.js'
 
 const storage = createStorage()
-const saved = storage.load()
 
 // Precedência de URL: #exercito=... resolve o estado base (VIEW_SHARED ou PREP);
 // se ?vitrine=1 coexistir, o Álbum abre como overlay por cima.
@@ -38,9 +38,11 @@ if (hashMatch) {
 }
 
 const store = createGameStore({ storage, initialMode, sharedBoard, debugEnabled: debug })
+const matchLog = createMatchLogger(store)
 
-// Expor store globalmente para depuração de console (útil em mobile)
+// Expor store e log globalmente para depuração de console (útil em mobile)
 ;(window)._dcaStore = store
+;(window)._dcaLog = matchLog
 
 // Álbum da Praia (?vitrine=1) e botão Álbum no HUD
 let album
@@ -81,7 +83,7 @@ function hideSharedBanner() {
 }
 
 // Barra de depuração (?debug=1)
-mountDebugBar(store)
+mountDebugBar(store, { matchLog })
 
 mountHUD(store, { onOpenAlbum: openAlbum, onCloseAlbum: closeAlbum })
 createArena(store)
@@ -90,6 +92,10 @@ createArena(store)
 if (initialMode === 'VIEW_SHARED') {
   showSharedBanner()
 }
+
+store.subscribe((_state, event) => {
+  if (event === 'RESET') hideSharedBanner()
+})
 
 // Se ?vitrine=1 no boot com VIEW_SHARED, abrir álbum por cima; se só ?vitrine=1, abrir álbum em PREP
 if (vitrine) {

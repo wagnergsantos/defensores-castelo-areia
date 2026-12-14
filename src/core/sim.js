@@ -206,15 +206,16 @@ export function stepBattle(simState) {
   // 2. Atualiza alvos (ordem crescente de id) para unidades cujo alvo morreu ou está indefinido
   const ordered = [...alive].sort((a, b) => a.id - b.id);
   for (const u of ordered) {
-    if (!u.targetId) {
+    const currentTarget = u.targetId ? alive.find((e) => e.id === u.targetId) : null;
+    if (!currentTarget) {
       const t = selectTarget(u, alive);
       u.targetId = t ? t.id : null;
-      continue;
-    }
-    const target = alive.find((e) => e.id === u.targetId);
-    if (!target) {
-      const t = selectTarget(u, alive);
-      u.targetId = t ? t.id : null;
+      if (t) {
+        const startPos = snapshot.get(u.id);
+        if (dist(startPos.x, startPos.y, t.x, t.y) > u.range + EPS) {
+          u.state = 'MOVING';
+        }
+      }
     }
   }
 
@@ -350,7 +351,7 @@ export function stepBattle(simState) {
 
   for (const attacker of attackers) {
     const target = aliveAtStart.find((e) => e.id === attacker.targetId);
-    if (!target || !target.alive) continue;
+    if (!target) continue;
 
     attacker.attackCount += 1;
     attacker.attackCooldownMs = attacker.attackIntervalMs;
@@ -451,7 +452,7 @@ export function stepBattle(simState) {
         if (!other.alive) continue;
         const d = dist(target.x, target.y, other.x, other.y);
         if (d <= aoeRadius + EPS) {
-          const aoeAmount = amount; // 100% do dano
+          const aoeAmount = Math.max(1, rawDamage - (other.armor || 0)); // armadura individual por alvo
           other.hp = Math.max(0, other.hp - aoeAmount);
           events.push({
             type: 'DAMAGE',
@@ -505,26 +506,11 @@ export function stepBattle(simState) {
         special: null,
       });
     }
-
-    // Se o alvo morreu por este ataque, processar KILL (no máximo um por unidade abatida)
-    if (target.hp <= 0 && target.alive) {
-      target.alive = false;
-      events.push({
-        type: 'KILL',
-        tick: simState.tick,
-        targetId: target.id,
-        team: target.team,
-        slotId: target.slotId || null,
-        enemyId: target.enemyId || null,
-      });
-      if (target.team === 'enemy') {
-        simState.killedSlotIds.push(target.slotId);
-      }
-    }
   }
 
-  // Processar mortes por dano acumulado neste tick (AoE splash) que não foram o alvo principal de nenhum ataque
-  for (const u of aliveAtStart) {
+  // Passagem única de mortes (ordem determinística por id crescente) para resolução simultânea
+  const orderedDeaths = [...aliveAtStart].sort((a, b) => a.id - b.id);
+  for (const u of orderedDeaths) {
     if (u.alive && u.hp <= 0) {
       u.alive = false;
       events.push({

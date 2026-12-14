@@ -4,6 +4,7 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 import { createStorage, sanitizeSave, STORAGE_KEY, SCHEMA_VERSION } from '../src/core/storage.js'
+import { createGameStore } from '../src/core/store.js'
 import { parseSharedArmy, encodeSharedArmy } from '../src/core/share.js'
 import { FIXED_STAGE_COMPOSITIONS } from '../src/data/stages.js'
 
@@ -238,6 +239,32 @@ describe('storage.js sanitização', () => {
     assert.ok(saved)
     const parsed = JSON.parse(saved)
     assert.strictEqual(parsed.schemaVersion, SCHEMA_VERSION)
+  })
+
+  it('round-trip completo store → createStorage → reload preserva board, shells, unlockedStage e discoveredUnits', () => {
+    const storeMap = new Map()
+    const adapter = {
+      getItem: (k) => (storeMap.has(k) ? storeMap.get(k) : null),
+      setItem: (k, v) => storeMap.set(k, v),
+      removeItem: (k) => storeMap.delete(k),
+    }
+
+    const storage1 = createStorage(adapter)
+    const game1 = createGameStore({ storage: storage1 })
+    game1.buyUnit('siri')
+    game1.buyUnit('gaivota')
+
+    const rawSaved = JSON.parse(storeMap.get(STORAGE_KEY))
+    assert.strictEqual(rawSaved.schemaVersion, SCHEMA_VERSION)
+
+    const storage2 = createStorage(adapter)
+    const game2 = createGameStore({ storage: storage2 })
+    const s2 = game2.getState()
+    assert.strictEqual(s2.unlockedStage, 1)
+    assert.strictEqual(s2.shells, 20)
+    assert.strictEqual(s2.board.length, 2)
+    assert.ok(s2.discoveredUnits.includes('siri:1'))
+    assert.ok(s2.discoveredUnits.includes('gaivota:1'))
   })
 })
 

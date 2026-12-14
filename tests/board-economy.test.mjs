@@ -4,7 +4,7 @@
 
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import { findBuyCell, placeUnit, moveOrMergeOrSwap, gridToCell, cellToGrid, removeUnitAt } from '../src/core/board.js'
+import { findBuyCell, placeUnit, moveOrMergeOrSwap, gridToCell, cellToGrid, removeUnitAt, getMergeableCells } from '../src/core/board.js'
 import {
   applyPurchase,
   applySell,
@@ -112,6 +112,27 @@ describe('board.js', () => {
     const board = placeUnit([], 0, 'siri', 1)
     const res = moveOrMergeOrSwap(board, 0, 0)
     assert.strictEqual(res.action, 'NOOP')
+  })
+
+  it('moveOrMergeOrSwap: NOOP para toCell fora de 0..11 sem perder unidade', () => {
+    const board = placeUnit([], 0, 'siri', 1)
+    const resNeg = moveOrMergeOrSwap(board, 0, -1)
+    assert.strictEqual(resNeg.action, 'NOOP')
+    assert.strictEqual(resNeg.board.length, 1)
+    assert.strictEqual(resNeg.board[0].cell, 0)
+
+    const resHigh = moveOrMergeOrSwap(board, 0, 12)
+    assert.strictEqual(resHigh.action, 'NOOP')
+    assert.strictEqual(resHigh.board.length, 1)
+    assert.strictEqual(resHigh.board[0].cell, 0)
+  })
+
+  it('getMergeableCells: retorna [] para unidade nível 3 (máximo)', () => {
+    const board = [
+      { cell: 0, familyId: 'siri', level: 3 },
+      { cell: 1, familyId: 'siri', level: 3 },
+    ]
+    assert.deepStrictEqual(getMergeableCells(board, 0), [])
   })
 })
 

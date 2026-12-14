@@ -84,15 +84,15 @@ export function getUnitSellValue(level) {
   return Math.round(getUnitInvestedCost(level) * 0.5);
 }
 
-// Inimigos (atributos provisórios, calibrar no simulador)
+// Inimigos (calibrados no simulador Node)
 // ranged: gaivota, polvo e coruja são true; siri, cobra, arvore, tatu e javali são false.
 export const ENEMIES = {
-  cobra: { hp: 50, damage: 6, attackIntervalMs: 800, range: 0.8, speed: 2.0, ranged: false, armor: 0 },
-  arvore: { hp: 160, damage: 8, attackIntervalMs: 1400, range: 0.8, speed: 0.7, ranged: false, armor: 0 },
-  coruja: { hp: 70, damage: 9, attackIntervalMs: 1200, range: 3.0, speed: 1.2, ranged: true, armor: 0, fallbackDamage: 7 },
-  tatu: { hp: 120, damage: 10, attackIntervalMs: 1200, range: 0.8, speed: 1.0, ranged: false, armor: 4 },
-  javali: { hp: 2000, damage: 60, attackIntervalMs: 1500, range: 1.2, speed: 0.6, ranged: false, armor: 0, scale: 2.0,
-    stomp: { primaryDamage: 60, splashDamage: 40, radius: 1.5, firstAttack: 1, everyAttacks: 3 } },
+  cobra: { hp: 85, damage: 12, attackIntervalMs: 800, range: 0.8, speed: 2.0, ranged: false, armor: 0 },
+  arvore: { hp: 420, damage: 20, attackIntervalMs: 1400, range: 0.8, speed: 0.7, ranged: false, armor: 0 },
+  coruja: { hp: 260, damage: 34, attackIntervalMs: 1200, range: 3.0, speed: 1.2, ranged: true, armor: 0, fallbackDamage: 26 },
+  tatu: { hp: 280, damage: 19, attackIntervalMs: 1200, range: 0.8, speed: 1.0, ranged: false, armor: 4 },
+  javali: { hp: 3400, damage: 85, attackIntervalMs: 1500, range: 1.2, speed: 0.6, ranged: false, armor: 0, scale: 2.0,
+    stomp: { primaryDamage: 85, splashDamage: 40, radius: 1.5, firstAttack: 1, everyAttacks: 3 } },
 };
 
 export function getEnemyStats(enemyId, overrides = {}) {

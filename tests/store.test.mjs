@@ -239,16 +239,36 @@ describe('GameStore', () => {
     assert.deepStrictEqual(store.getState().bossHp, { hp: 0, maxHp: 2000 })
   })
 
-  it('Tela de Campeão: isChampion ao vencer Fase 5', () => {
-    const storage = makeStorage()
+  it('Tela de Campeão: vitória na Fase 4 não é campeão, vitória na Fase 5 é campeão', () => {
+    const baseSave = {
+      ...createDefaultSave(),
+      unlockedStage: 4,
+      board: [{ cell: 0, familyId: 'siri', level: 3 }],
+    }
+    const storage = {
+      load: () => JSON.parse(JSON.stringify(baseSave)),
+      save: () => {},
+      clear: () => {},
+    }
     const store = createGameStore({ storage })
-    store.buyUnit('siri')
+
+    // Vencer Fase 4
+    store.startBattle()
+    store.finishBattle({ outcome: 'WIN', killedSlotIds: ['f4_tatu_1'] })
+    const r4 = store.getState().lastResult
+    assert.strictEqual(r4.stageId, 4)
+    assert.strictEqual(r4.isChampion, false)
+    assert.strictEqual(store.getState().unlockedStage, 5)
+    assert.ok(store.getState().paidKills.includes('f4_tatu_1'))
+    assert.ok(store.getState().shells > 40) // vitória também credita paidKills
+
+    // Continuar e vencer Fase 5
+    store.retryOrContinue()
     store.startBattle()
     store.finishBattle({ outcome: 'WIN', killedSlotIds: [] })
-    // unlockedStage agora é 2, não 5. Para testar isChampion, precisaríamos estar na fase 5.
-    // Validar que lastResult está definido
-    assert.ok(store.getState().lastResult)
-    assert.strictEqual(store.getState().lastResult.outcome, 'WIN')
+    const r5 = store.getState().lastResult
+    assert.strictEqual(r5.stageId, 5)
+    assert.strictEqual(r5.isChampion, true)
   })
 
   it('resetProgress (useStageGenerator=false) usa composições fixas da Etapa 1', () => {

@@ -154,4 +154,42 @@ describe('sim.js determinismo', () => {
     assert.ok(!src.includes('Math.random'), 'sim.js não deve usar Math.random')
     assert.ok(!src.includes('Date.now'), 'sim.js não deve usar Date.now')
   })
+
+  it('gaivota AoE desconta armadura individual de cada inimigo atingido', () => {
+    // Gaivota Nv1 (7 dano, alcance 2.0) em cell 1 (col 1, row 3 → y=3.5).
+    // Cobra (0 armadura) em (1, 2) (dist 1.0 → alvo principal) e Tatu (4 armadura) em (2, 2) (dist ao alvo = 1.0 <= 1.2).
+    const comp = [
+      { slotId: 't_cobra', enemyId: 'cobra', col: 1, row: 2, reward: 15 },
+      { slotId: 't_tatu', enemyId: 'tatu', col: 2, row: 2, reward: 15 },
+    ]
+    const state = createBattleState([{ cell: 1, familyId: 'gaivota', level: 1 }], 1, comp)
+    const events = stepBattle(state)
+    const cobraDmg = events.find((e) => e.type === 'DAMAGE' && e.attackerTeam === 'ally' && !e.special)
+    const tatuSplash = events.find((e) => e.type === 'DAMAGE' && e.special === 'gaivota_aoe')
+    assert.ok(cobraDmg, 'cobra deve receber dano principal')
+    assert.strictEqual(cobraDmg.amount, 7)
+    assert.ok(tatuSplash, 'tatu ao lado deve receber splash da gaivota')
+    assert.strictEqual(tatuSplash.amount, 3) // 7 - 4 armadura do tatu
+  })
+
+  it('AoE que zera HP de inimigo secundário emite KILL e marca alive = false', () => {
+    // Duas cobras adjacentes com HP 5: Gaivota Nv1 (7 dano) mata ambas no 1º tick
+    const comp = [
+      { slotId: 'c1', enemyId: 'cobra', col: 1, row: 2, reward: 15 },
+      { slotId: 'c2', enemyId: 'cobra', col: 2, row: 2, reward: 15 },
+    ]
+    const state = createBattleState([{ cell: 1, familyId: 'gaivota', level: 1 }], 1, comp, { enemyHp: 5 })
+    const events = stepBattle(state)
+    const kills = events.filter((e) => e.type === 'KILL' && e.team === 'enemy')
+    assert.strictEqual(kills.length, 2)
+    assert.strictEqual(state.outcome, 'WIN')
+    assert.ok(state.entities.filter((e) => e.team === 'enemy').every((e) => !e.alive))
+  })
+
+  it('Pisada do javali emite evento AOE', () => {
+    const result = runBattleToEnd([{ cell: 1, familyId: 'siri', level: 3 }], 5)
+    const stompAoe = result.events.find((e) => e.type === 'AOE' && e.special === 'javali_stomp')
+    assert.ok(stompAoe, 'Pisada do javali deve emitir evento AOE')
+    assert.strictEqual(stompAoe.radius, 1.5)
+  })
 })

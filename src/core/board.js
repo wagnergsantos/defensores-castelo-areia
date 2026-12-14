@@ -58,7 +58,13 @@ export function getUnitAt(board, cell) {
 // moveOrMergeOrSwap: retorna { board, action, mergedUnit? }
 // action: 'NOOP' | 'MOVE' | 'MERGE' | 'SWAP'
 export function moveOrMergeOrSwap(board, fromCell, toCell) {
-  if (fromCell === toCell) return { board, action: 'NOOP' };
+  if (
+    !Number.isInteger(fromCell) || fromCell < 0 || fromCell > 11 ||
+    !Number.isInteger(toCell) || toCell < 0 || toCell > 11 ||
+    fromCell === toCell
+  ) {
+    return { board, action: 'NOOP' };
+  }
 
   const fromUnit = getUnitAt(board, fromCell);
   const toUnit = getUnitAt(board, toCell);
@@ -115,8 +121,8 @@ export function findMergeResult(unitA, unitB) {
 // Células fundíveis com a célula de origem (pares idênticos adjacentes ou quaisuais — destaque visual)
 export function getMergeableCells(board, sourceCell) {
   const source = getUnitAt(board, sourceCell);
-  if (!source) return [];
+  if (!source || source.level >= 3) return [];
   return board
-    .filter((u) => u.cell !== sourceCell && u.familyId === source.familyId && u.level === source.level)
+    .filter((u) => u.cell !== sourceCell && findMergeResult(source, u) !== null)
     .map((u) => u.cell);
 }

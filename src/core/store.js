@@ -137,7 +137,7 @@ export function createGameStore({ storage, initialMode = MODE_PREP, sharedBoard 
     const next = {
       ...state,
       board: result.board,
-      selectedCell: toCell,
+      selectedCell: null,
     };
 
     if (result.action === 'MERGE') {
@@ -200,7 +200,7 @@ export function createGameStore({ storage, initialMode = MODE_PREP, sharedBoard 
 
   // Chama ArenaScene ao receber BATTLE_END. Credita abates inéditos em qualquer resultado,
   // depois aplica piso de 10 em derrota e desbloqueia próxima fase em vitória.
-  function finishBattle({ outcome, killedSlotIds }) {
+  function finishBattle({ outcome, killedSlotIds, elapsedMs = null, alliesAlive = null, enemiesAlive = null }) {
     if (state.mode !== MODE_BATTLE) return { ok: false, reason: 'not_battle' };
 
     let next = { ...state, mode: MODE_RESULT, bossHp: null };
@@ -228,6 +228,9 @@ export function createGameStore({ storage, initialMode = MODE_PREP, sharedBoard 
       shells: next.shells,
       isChampion: outcome === 'WIN' && stageIdWon === 5,
       killedSlotIds: killedSlotIds || [],
+      elapsedMs,
+      alliesAlive,
+      enemiesAlive,
     };
     next.hasCompletedFirstBattle = true;
 

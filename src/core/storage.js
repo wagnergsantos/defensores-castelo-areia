@@ -202,10 +202,25 @@ export function createStorage(adapter = globalThis.localStorage) {
   return {
     load() {
       if (memoryFailed) {
+        const memRaw = memoryStore[STORAGE_KEY];
+        if (memRaw) {
+          try {
+            return sanitizeSave(JSON.parse(memRaw)).state;
+          } catch (e) {
+            return createDefaultSave();
+          }
+        }
         return createDefaultSave();
       }
       const raw = tryAdapter(() => adapter.getItem(STORAGE_KEY));
       if (raw === null) {
+        if (memoryFailed && memoryStore[STORAGE_KEY]) {
+          try {
+            return sanitizeSave(JSON.parse(memoryStore[STORAGE_KEY])).state;
+          } catch (e) {
+            return createDefaultSave();
+          }
+        }
         return createDefaultSave();
       }
       try {
@@ -216,12 +231,28 @@ export function createStorage(adapter = globalThis.localStorage) {
       }
     },
     save(state) {
-      const toSave = { ...state, updatedAt: new Date().toISOString() };
+      const toSave = {
+        schemaVersion: SCHEMA_VERSION,
+        updatedAt: new Date().toISOString(),
+        campaignSeed: state.campaignSeed,
+        unlockedStage: state.unlockedStage,
+        board: Array.isArray(state.board)
+          ? state.board.map((u) => ({ cell: u.cell, familyId: u.familyId, level: u.level }))
+          : [],
+        shells: state.shells,
+        paidKills: Array.isArray(state.paidKills) ? [...state.paidKills] : [],
+        stageCompositions: state.stageCompositions,
+        discoveredUnits: Array.isArray(state.discoveredUnits) ? [...state.discoveredUnits] : [],
+        muted: state.muted === true,
+      };
       if (memoryFailed) {
         memoryStore[STORAGE_KEY] = JSON.stringify(toSave);
         return;
       }
       tryAdapter(() => adapter.setItem(STORAGE_KEY, JSON.stringify(toSave)));
+      if (memoryFailed) {
+        memoryStore[STORAGE_KEY] = JSON.stringify(toSave);
+      }
     },
     clear() {
       if (memoryFailed) {

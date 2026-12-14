@@ -14,7 +14,7 @@ let onOpenAlbum
 let onCloseAlbum
 
 let elStage, elShells, elBossLabel, elBossBar, elBossWrap, elBossNum
-let elBtnFight, elBtnReset, elResetConfirm, elBtnResetConfirm, elBtnResetCancel
+let elBtnFight, elBtnReset, elResetModal, elBtnResetConfirm, elBtnResetCancel
 let elShopSiri, elShopGaivota, elShopPolvo
 let elSellWrap, elBtnSell, elSellValue
 let elModal, elModalTitle, elModalSub, elModalActions
@@ -22,8 +22,7 @@ let elCredits
 let elBtnAlbum, elBtnShare, elBtnMute
 let elOnboardingEl
 
-let selectedCell = null
-let resetFirstTapTime = 0
+let lastRenderedResultRef = null
 
 export function mountHUD(gameStore, { onOpenAlbum: oa, onCloseAlbum: oca } = {}) {
   store = gameStore
@@ -50,11 +49,6 @@ function buildDOM() {
     <div class="hud-row">
       <div class="stage-badge" id="stage-badge">Fase <span id="stage-num">1</span>/5</div>
       <div class="shells" id="shells">🐚 <span id="shells-num">40</span></div>
-      <div class="boss-hp-wrap" id="boss-wrap">
-        <div class="boss-hp-label" id="boss-label">Javali Colossal</div>
-        <div class="boss-hp-bar"><div class="boss-hp-fill" id="boss-fill" style="width:100%"></div></div>
-        <div id="boss-num" style="font-size:12px;font-weight:700;color:var(--text-h)"></div>
-      </div>
     </div>
     <div class="secondary-actions" id="secondary-actions">
       <button id="btn-reset" class="btn btn-ghost btn-sm">Recomeçar</button>
@@ -63,6 +57,20 @@ function buildDOM() {
       <button id="btn-mute" class="btn btn-ghost btn-sm" title="Mudo / Som">🔊 Som</button>
     </div>
   `
+
+  // Barra de HP do chefe como overlay no topo da arena (não empurra o HUD topo)
+  const arenaHost = document.getElementById('arena-host')
+  const bossOverlay = document.createElement('div')
+  bossOverlay.className = 'boss-hp-wrap'
+  bossOverlay.id = 'boss-wrap'
+  bossOverlay.innerHTML = `
+    <div class="boss-hp-header">
+      <span class="boss-hp-label" id="boss-label">Javali Colossal</span>
+      <span class="boss-hp-num" id="boss-num"></span>
+    </div>
+    <div class="boss-hp-bar"><div class="boss-hp-fill" id="boss-fill" style="width:100%"></div></div>
+  `
+  arenaHost.appendChild(bossOverlay)
 
   elStage = document.getElementById('stage-num')
   elShells = document.getElementById('shells-num')
@@ -75,14 +83,22 @@ function buildDOM() {
   elBtnShare = document.getElementById('btn-share')
   elBtnMute = document.getElementById('btn-mute')
 
-  // Recomeçar em 2 toques (confirmação de 3s)
-  elResetConfirm = document.createElement('div')
-  elResetConfirm.className = 'reset-confirm'
-  elResetConfirm.innerHTML = `
-    <button id="btn-reset-confirm" class="btn btn-reset-confirm">Confirmar Recomeçar</button>
-    <button id="btn-reset-cancel" class="btn btn-ghost btn-reset-cancel">Cancelar</button>
+  // Modal de confirmação de Recomeçar (2 toques sobre a tela de jogo)
+  const resetModal = document.createElement('div')
+  resetModal.className = 'modal'
+  resetModal.id = 'reset-modal'
+  resetModal.innerHTML = `
+    <div class="modal-card">
+      <h2 class="modal-title">Recomeçar partida?</h2>
+      <p class="modal-sub">Você volta para a Fase 1 com 40 conchas e novas fases sorteadas.</p>
+      <div class="modal-actions">
+        <button id="btn-reset-confirm" class="btn btn-danger">Confirmar Recomeçar</button>
+        <button id="btn-reset-cancel" class="btn btn-ghost">Cancelar</button>
+      </div>
+    </div>
   `
-  elBtnReset.after(elResetConfirm)
+  document.body.appendChild(resetModal)
+  elResetModal = resetModal
   elBtnResetConfirm = document.getElementById('btn-reset-confirm')
   elBtnResetCancel = document.getElementById('btn-reset-cancel')
 
@@ -133,14 +149,14 @@ function buildDOM() {
   elCredits.textContent = 'Criado por pai e filho • Créditos: filho (apenas apelido)'
   hudBottom.appendChild(elCredits)
 
-  // Onboarding sem texto (Etapa 2): mãozinha animada na Fase 1
+  // Onboarding sem texto (Etapa 2): mãozinha animada na Fase 1 (só em PREP)
   const elOnboarding = document.createElement('div')
   elOnboarding.className = 'onboarding'
   elOnboarding.id = 'onboarding'
   elOnboarding.innerHTML = `
-    <div class="hand">👋</div>
+    <div class="hand">👇</div>
   `
-  document.getElementById('app').appendChild(elOnboarding)
+  ;(document.getElementById('arena-host') || document.getElementById('game-area') || document.getElementById('app')).appendChild(elOnboarding)
   elOnboardingEl = elOnboarding
 }
 
@@ -160,33 +176,25 @@ function bindEvents() {
   elBtnSell.addEventListener('click', () => {
     const sellCell = store.getState().selectedCell
     if (sellCell === null) return
-    const res = store.sellUnit(sellCell)
-    if (res.ok) {
-      render(store.getState(), 'SELL')
-    }
+    store.sellUnit(sellCell)
   })
 
-  // Recomeçar (2 toques, janela de 3s)
+  // Recomeçar (2 toques via modal)
   elBtnReset.addEventListener('click', () => {
-    const now = Date.now()
-    if (now - resetFirstTapTime < 3000) {
-      store.resetProgress()
-      resetFirstTapTime = 0
-      elResetConfirm.classList.remove('visible')
-    } else {
-      resetFirstTapTime = now
-      elResetConfirm.classList.add('visible')
-      setTimeout(() => { elResetConfirm.classList.remove('visible'); resetFirstTapTime = 0 }, 3000)
-    }
+    if (store.getState().mode === 'BATTLE') return
+    elResetModal.classList.add('visible')
   })
   elBtnResetConfirm.addEventListener('click', () => {
+    elResetModal.classList.remove('visible')
     store.resetProgress()
-    resetFirstTapTime = 0
-    elResetConfirm.classList.remove('visible')
   })
   elBtnResetCancel.addEventListener('click', () => {
-    resetFirstTapTime = 0
-    elResetConfirm.classList.remove('visible')
+    elResetModal.classList.remove('visible')
+  })
+  elResetModal.addEventListener('click', (e) => {
+    if (e.target === elResetModal) {
+      elResetModal.classList.remove('visible')
+    }
   })
 
   // Álbum (desativado durante BATTLE)
@@ -260,10 +268,7 @@ function showToast(message) {
 }
 
 function onBuy(familyId) {
-  const res = store.buyUnit(familyId)
-  if (!res.ok) return
-  selectedCell = res.placedCell
-  render(store.getState(), 'BUY')
+  store.buyUnit(familyId)
 }
 
 function render(state, event) {
@@ -301,6 +306,9 @@ function render(state, event) {
 
   // Recomeçar desabilitado durante BATTLE
   elBtnReset.disabled = state.mode === 'BATTLE'
+  if (state.mode === 'BATTLE' && elResetModal) {
+    elResetModal.classList.remove('visible')
+  }
 
   // Álbum desativado durante batalha
   elBtnAlbum.disabled = state.mode === 'BATTLE'
@@ -323,13 +331,21 @@ function render(state, event) {
 
   // Resultado / Tela de Campeão
   if (state.lastResult) {
-    showResult(state.lastResult)
+    if (lastRenderedResultRef !== state.lastResult) {
+      lastRenderedResultRef = state.lastResult
+      showResult(state.lastResult)
+    }
   } else {
+    lastRenderedResultRef = null
     elModal.classList.remove('visible')
   }
 
-  // Onboarding sem texto (Fase 1): mãozinha até concluir o 1º combate da sessão
-  const showOnboarding = !state.hasCompletedFirstBattle && state.unlockedStage === 1 && state.paidKills.length === 0
+  // Onboarding sem texto (Fase 1): mãozinha apenas em PREP até concluir o 1º combate da sessão
+  const showOnboarding =
+    state.mode === 'PREP' &&
+    !state.hasCompletedFirstBattle &&
+    state.unlockedStage === 1 &&
+    state.paidKills.length === 0
   if (elOnboardingEl) {
     if (showOnboarding) elOnboardingEl.classList.add('visible')
     else elOnboardingEl.classList.remove('visible')

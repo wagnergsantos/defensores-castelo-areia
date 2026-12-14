@@ -4,10 +4,13 @@
 // durações, timeouts e calibração do Javali Colossal.
 // Executar: node scripts/balance.mjs
 
-import { runBattleToEnd, createBattleState } from '../src/core/sim.js'
-import { FIXED_STAGE_COMPOSITIONS } from '../src/data/stages.js'
-import { findBuyCell } from '../src/core/board.js'
-import { mulberry32 } from '../src/core/stageGenerator.js'
+import { runBattleToEnd } from '../src/core/sim.js'
+import { FIXED_STAGE_COMPOSITIONS, STAGE_META } from '../src/data/stages.js'
+import {
+  mulberry32,
+  listAllStageCompositions,
+  distributeStageRewards,
+} from '../src/core/stageGenerator.js'
 
 const STAGES = [1, 2, 3, 4, 5]
 const EXPECTED_BUDGET = { 1: 40, 2: 70, 3: 110, 4: 160, 5: 220 }
@@ -22,21 +25,22 @@ function randomFormation(rng, budget) {
   let spent = 0
   const cells = []
   for (let cell = 0; cell < 12; cell += 1) cells.push(cell)
-  // Embaralhar células
+  // Embaralhar células para variar posições reais no tabuleiro
   for (let i = cells.length - 1; i > 0; i -= 1) {
     const j = Math.floor(rng() * (i + 1))
     ;[cells[i], cells[j]] = [cells[j], cells[i]]
   }
 
   for (const cell of cells) {
+    const remaining = budget - spent
+    if (remaining < 10) break
+    const affordableLevels = LEVELS.filter((lvl) => [10, 20, 40][lvl - 1] <= remaining)
+    if (affordableLevels.length === 0) break
+
     const family = FAMILIES[Math.floor(rng() * FAMILIES.length)]
-    const level = LEVELS[Math.floor(rng() * LEVELS.length)]
+    const level = affordableLevels[Math.floor(rng() * affordableLevels.length)]
     const cost = [10, 20, 40][level - 1]
-    if (spent + cost > budget) continue
-    // Verificar se a célula é alocável para a família
-    const buyCell = findBuyCell(board, family)
-    if (buyCell === -1) continue
-    board.push({ cell: buyCell, familyId: family, level })
+    board.push({ cell, familyId: family, level })
     spent += cost
   }
   return board
@@ -133,6 +137,38 @@ async function main() {
   if (ceilingState.outcome === 'LOSS' && ceilingEnd.elapsedMs >= 45000) {
     console.log('  AVISO: timeout no cenário de teto — considerar reduzir HP do Javali')
     allOk = false
+  }
+
+  // Avaliação das composições geradas por stageGenerator.js
+  console.log('\n=== Composições geradas (stageGenerator.js) ===')
+  const SAMPLE_FORMATIONS = 25
+  for (const stageId of STAGES) {
+    const budget = EXPECTED_BUDGET[stageId]
+    const target = WIN_TARGETS[stageId]
+    const shellCap = STAGE_META[stageId].shellCap
+    const rawComps = listAllStageCompositions(stageId)
+    let outliers = 0
+
+    for (const comp of rawComps) {
+      const compWithRewards = distributeStageRewards(comp, shellCap)
+      const compEvents = []
+      for (let i = 0; i < SAMPLE_FORMATIONS; i += 1) {
+        const board = randomFormation(rng, budget)
+        const { events } = runBattleToEnd(board, stageId, compWithRewards)
+        compEvents.push(...events)
+      }
+      const s = summarize(compEvents, `F${stageId}`)
+      const outOfRange =
+        (target.min !== undefined && s.winRate < target.min) ||
+        (target.max !== undefined && s.winRate > target.max) ||
+        s.timeouts > 0
+      if (outOfRange) outliers += 1
+    }
+
+    console.log(
+      `Fase ${stageId}: ${rawComps.length} composições válidas, ` +
+        `${outliers} fora da meta (${SAMPLE_FORMATIONS} formações cada)`
+    )
   }
 
   console.log('\n=== Resultado ===')
