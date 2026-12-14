@@ -13,6 +13,13 @@ export const INITIAL_UNLOCKED_STAGE = 1;
 export const MAX_STAGE = 5;
 
 export function createDefaultSave() {
+  const stageCompositions = {};
+  for (let s = 1; s <= MAX_STAGE; s += 1) {
+    const key = String(s);
+    stageCompositions[key] = FIXED_STAGE_COMPOSITIONS[key]
+      ? [...FIXED_STAGE_COMPOSITIONS[key]]
+      : [];
+  }
   return {
     schemaVersion: SCHEMA_VERSION,
     updatedAt: new Date().toISOString(),
@@ -21,7 +28,7 @@ export function createDefaultSave() {
     board: [],
     shells: INITIAL_SHELLS,
     paidKills: [],
-    stageCompositions: { '1': [...FIXED_STAGE_COMPOSITIONS['1']] },
+    stageCompositions,
     discoveredUnits: [],
     muted: false,
   };

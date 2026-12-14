@@ -278,7 +278,7 @@ body {
   justify-content: center;
   pointer-events: none;
   z-index: 30;
-  background: rgba(255,255,255,0.55);
+  background: transparent;
 }
 .onboarding.visible { display: flex; flex-direction: column; gap: 10px; }
 .hand {

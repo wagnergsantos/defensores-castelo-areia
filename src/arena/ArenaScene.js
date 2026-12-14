@@ -30,6 +30,7 @@ export class ArenaScene extends Phaser.Scene {
 
     this.units = new Map() // id -> { sprite, hpBar, hpBg, data }
     this.enemySprites = new Map()
+    this.enemyHpBars = new Map() // slotId -> { hpBg, hpFill, sprite, displaySize }
 
     this.dragSourceId = null
     this.dragOffset = { x: 0, y: 0 }
@@ -74,6 +75,9 @@ export class ArenaScene extends Phaser.Scene {
 
     this.renderBoard(this.store.getState())
 
+    // Input de grid: clique em célula vazia move a unidade selecionada
+    this.setupGridInput()
+
     // Marcador de prontidão para testes de fumaça externos (navegador)
     try {
       window.__dca_arena_ready = true
@@ -110,7 +114,9 @@ export class ArenaScene extends Phaser.Scene {
   renderBoard(state) {
     this.clearUnits()
 
-    const board = state.board || []
+    const board = (state.mode === 'VIEW_SHARED' && state.sharedBoard)
+      ? state.sharedBoard
+      : (state.board || [])
     const mode = state.mode
 
     // Defensores
@@ -192,6 +198,30 @@ export class ArenaScene extends Phaser.Scene {
     sprite.setDepth(10)
     sprite.setData('slotId', slot.slotId)
     this.enemySprites.set(slot.slotId, sprite)
+
+    // Barra de HP do inimigo
+    const displaySize = slot.enemyId === 'javali' ? 184 : 80
+    const hpBg = this.add.rectangle(x, y - displaySize / 2 - 8, displaySize, 6, 0x000000, 0.4)
+    hpBg.setDepth(11)
+    const hpFill = this.add.rectangle(x - displaySize / 2, y - displaySize / 2 - 8, displaySize, 6, 0xd9534f)
+    hpFill.setOrigin(0, 0.5)
+    hpFill.setDepth(11)
+    this.enemyHpBars.set(slot.slotId, { hpBg, hpFill, sprite, displaySize })
+  }
+
+  // Busca uma unidade renderizada por id (aliado) ou slotId (inimigo)
+  getUnitEntry(targetId) {
+    // Aliados: this.units keyado por id (simId) ou cell
+    const byId = this.units.get(targetId)
+    if (byId) return { entry: byId, kind: 'ally' }
+    // Aliados também podem estar keyados por cell
+    for (const entry of this.units.values()) {
+      if (entry.data && entry.data.cell === targetId) return { entry, kind: 'ally' }
+    }
+    // Inimigos
+    const enemyEntry = this.enemyHpBars.get(targetId)
+    if (enemyEntry) return { entry: enemyEntry, kind: 'enemy' }
+    return null
   }
 
   setupUnitInput(sprite, cell) {
@@ -200,17 +230,16 @@ export class ArenaScene extends Phaser.Scene {
     // Drag
     this.input.setDraggable(sprite)
 
-    this.input.on(Phaser.Input.Events.GAMEOBJECT_DRAG_START, (pointer, gameObject) => {
+    sprite.on(Phaser.Input.Events.GAMEOBJECT_DRAG_START, (pointer) => {
       if (this.store.getState().mode !== 'PREP') return
-      if (gameObject !== sprite) return
       this.isDragging = true
       this.dragSourceId = cell
       this.dragOffset = { x: pointer.x - sprite.x, y: pointer.y - sprite.y }
       sprite.setDepth(100)
     })
 
-    this.input.on(Phaser.Input.Events.GAMEOBJECT_DRAG, (pointer, gameObject, dragX, dragY) => {
-      if (!this.isDragging || gameObject !== sprite) return
+    sprite.on(Phaser.Input.Events.GAMEOBJECT_DRAG, (pointer, _gameObject, dragX, dragY) => {
+      if (!this.isDragging) return
       // Offset vertical para toque (dedo não cobre o sprite)
       const targetY = pointer.wasTouch ? dragY + DRAG_OFFSET_Y : dragY
       const nx = Phaser.Math.Clamp(dragX, GRID_X, GRID_X + 4 * CELL_W - 1)
@@ -219,22 +248,23 @@ export class ArenaScene extends Phaser.Scene {
       sprite.y = ny
     })
 
-    this.input.on(Phaser.Input.Events.GAMEOBJECT_DRAG_END, (pointer, gameObject) => {
-      if (!this.isDragging || gameObject !== sprite) return
+    sprite.on(Phaser.Input.Events.GAMEOBJECT_DRAG_END, () => {
+      if (!this.isDragging) return
       this.isDragging = false
       const targetCell = this.posToCell(sprite.x, sprite.y)
       this.store.moveOrMergeOrSwap(this.dragSourceId, targetCell)
       sprite.setDepth(10)
-      sprite.x = this.cellToPos(this.cellToGridFromCell(this.dragSourceId).col, this.cellToGridFromCell(this.dragSourceId).row).x
-      sprite.y = this.cellToPos(this.cellToGridFromCell(this.dragSourceId).col, this.cellToGridFromCell(this.dragSourceId).row).y
+      const grid = this.cellToGridFromCell(this.dragSourceId)
+      const pos = this.cellToPos(grid.col, grid.row)
+      sprite.x = pos.x
+      sprite.y = pos.y
       this.dragSourceId = null
     })
 
-    // Tap curto: seleção
+    // Tap curto: seleção / mover / fundir
     sprite.on(Phaser.Input.Events.GAMEOBJECT_POINTER_DOWN, (pointer) => {
       if (this.store.getState().mode !== 'PREP') return
       if (this.isDragging) return
-      this.tapSelectCell = cell
       this.handleTap(cell)
     })
 
@@ -252,6 +282,20 @@ export class ArenaScene extends Phaser.Scene {
         }
         this.dragSourceId = null
       }
+    })
+  }
+
+  // Clique em célula vazia do grid aliado: move a unidade selecionada para lá
+  setupGridInput() {
+    this.input.on(Phaser.Input.Events.POINTER_DOWN, (pointer) => {
+      if (this.store.getState().mode !== 'PREP') return
+      if (this.store.getState().selectedCell === null) return
+      // Ignorar se clicou em um sprite (já tratado por setupUnitInput)
+      const cell = this.posToCell(pointer.x, pointer.y)
+      if (cell === -1) return
+      const unitAt = this.store.getState().board.find((u) => u.cell === cell)
+      if (unitAt) return // célula ocupada: não move
+      this.store.moveOrMergeOrSwap(this.store.getState().selectedCell, cell)
     })
   }
 
@@ -338,20 +382,9 @@ export class ArenaScene extends Phaser.Scene {
     const mode = state.mode
     if (mode === 'BATTLE') return // o sim controla via CASTLE_STATE
     let castleState = 'intact'
-    if (state.board.length === 0) castleState = 'intact'
-    this.updateCastleVisualByState({ mode, board: state.board })
-  }
-
-  updateCastleVisualByState(state) {
-    let castleState = 'intact'
-    if (state.mode === 'RESULT') {
+    if (mode === 'RESULT') {
       const r = state.lastResult
-      if (r && r.outcome === 'LOSS') castleState = 'collapsed'
-      else castleState = 'intact'
-    } else if (state.board.length <= 4) {
-      castleState = 'cracked' // metade do time caída (aprox.)
-    } else {
-      castleState = 'intact'
+      castleState = (r && r.outcome === 'LOSS') ? 'collapsed' : 'intact'
     }
     this.setCastleState(castleState)
   }
@@ -380,6 +413,9 @@ export class ArenaScene extends Phaser.Scene {
         break
       case 'BATTLE_END':
         this.handleBattleEnd(state)
+        break
+      case 'SELECT':
+        this.updateMergeRings(state)
         break
       case 'PREP':
         this.renderBoard(state)
@@ -463,18 +499,60 @@ export class ArenaScene extends Phaser.Scene {
       sprite.destroy()
     }
     this.enemySprites.clear()
+    for (const bar of this.enemyHpBars.values()) {
+      bar.hpBg.destroy()
+      bar.hpFill.destroy()
+    }
+    this.enemyHpBars.clear()
   }
 
   update(time, delta) {
     if (!this.simState) return
 
-    this.accumulator += delta * this.speedMultiplier
+    this.accumulator += delta
     const stepMs = TICK_MS / this.speedMultiplier
 
     while (this.accumulator >= stepMs && !this.simState.outcome) {
       this.accumulator -= stepMs
       const events = stepBattle(this.simState)
       this.processEvents(events)
+    }
+
+    // Sincronizar posições dos sprites e barras de HP com o simState (aliados e inimigos)
+    for (const e of this.simState.entities) {
+      if (e.team === 'ally') {
+        const entry = this.units.get(e.id)
+        if (entry && entry.sprite) {
+          const px = e.x * CELL_W + GRID_X + CELL_W / 2
+          const py = e.y * CELL_H + GRID_Y + CELL_H / 2
+          entry.sprite.x = px
+          entry.sprite.y = py
+          if (entry.hpBg) {
+            entry.hpBg.x = px
+            entry.hpBg.y = py - entry.sprite.displayHeight / 2 - 8
+          }
+          if (entry.hpFill) {
+            entry.hpFill.x = px - entry.sprite.displayWidth / 2
+            entry.hpFill.y = py - entry.sprite.displayHeight / 2 - 8
+          }
+          if (entry.stars) {
+            entry.stars.x = px
+            entry.stars.y = py + entry.sprite.displayHeight / 2 + 6
+          }
+        }
+      } else {
+        const bar = this.enemyHpBars.get(e.slotId)
+        if (bar) {
+          const px = e.x * CELL_W + GRID_X + CELL_W / 2
+          const py = e.y * CELL_H + GRID_Y + CELL_H / 2
+          bar.sprite.x = px
+          bar.sprite.y = py
+          bar.hpBg.x = px
+          bar.hpBg.y = py - bar.displaySize / 2 - 8
+          bar.hpFill.x = px - bar.displaySize / 2
+          bar.hpFill.y = py - bar.displaySize / 2 - 8
+        }
+      }
     }
 
     // Sincronizar tweens time scale
@@ -521,8 +599,8 @@ export class ArenaScene extends Phaser.Scene {
   }
 
   onAttack(ev) {
-    const attackerEntry = this.units.get(ev.attackerId)
-    const targetEntry = this.units.get(ev.targetId)
+    const attackerEntry = this.getUnitEntry(ev.attackerId)
+    const targetEntry = this.getUnitEntry(ev.targetId)
     if (!attackerEntry || !targetEntry) return
 
     const fromX = attackerEntry.sprite.x
@@ -584,12 +662,15 @@ export class ArenaScene extends Phaser.Scene {
   }
 
   onAOE(ev) {
+    // ev.center vem em coordenadas de grid (0..4, 0..6); converter para pixels
+    const cx = ev.center.x * CELL_W + GRID_X + CELL_W / 2
+    const cy = ev.center.y * CELL_H + GRID_Y + CELL_H / 2
     // Efeito expansivo no chão no raio da AoE
-    const circle = this.add.circle(ev.center.x, ev.center.y, 2, 0xffffff, 0.6)
+    const circle = this.add.circle(cx, cy, 2, 0xffffff, 0.6)
     circle.setDepth(8)
     this.tweens.add({
       targets: circle,
-      radius: ev.radius * 100, // casas → px (escala aproximada)
+      radius: ev.radius * CELL_W, // casas → px
       alpha: 0,
       duration: 400,
       onComplete: () => circle.destroy(),
@@ -597,8 +678,9 @@ export class ArenaScene extends Phaser.Scene {
   }
 
   onKill(ev) {
-    const entry = this.units.get(ev.targetId)
-    if (!entry) return
+    const found = this.getUnitEntry(ev.targetId)
+    if (!found) return
+    const entry = found.entry
 
     // Tween curto de morte/fade-out (~120ms) antes de destroy
     this.tweens.add({
@@ -611,15 +693,21 @@ export class ArenaScene extends Phaser.Scene {
         entry.sprite.destroy()
         entry.hpBg.destroy()
         entry.hpFill.destroy()
-        this.units.delete(ev.targetId)
+        if (found.kind === 'ally') {
+          this.units.delete(ev.targetId)
+        } else {
+          this.enemyHpBars.delete(ev.targetId)
+          this.enemySprites.delete(ev.targetId)
+        }
       },
     })
   }
 
   onDamage(ev) {
-    // Atualizar barra de HP da unidade alvo
-    const entry = this.units.get(ev.targetId)
-    if (!entry) return
+    // Atualizar barra de HP da unidade alvo (aliado ou inimigo)
+    const found = this.getUnitEntry(ev.targetId)
+    if (!found) return
+    const entry = found.entry
 
     const pct = ev.maxHp > 0 ? Math.max(0, ev.remainingHp / ev.maxHp) : 0
     entry.hpFill.width = entry.sprite.displayWidth * pct

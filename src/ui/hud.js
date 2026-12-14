@@ -2,7 +2,7 @@
 // Etapa 2: importa share.js para Compartilhar; album.js é controlado via callbacks do main.js.
 
 import { getStage } from '../data/stages.js'
-import { BUY_COST } from '../data/units.js'
+import { BUY_COST, getUnitSellValue } from '../data/units.js'
 import { encodeSharedArmy } from '../core/share.js'
 
 const FAMILY_LABELS = { siri: 'Siri', gaivota: 'Gaivota', polvo: 'Lula' }
@@ -139,7 +139,6 @@ function buildDOM() {
   elOnboarding.id = 'onboarding'
   elOnboarding.innerHTML = `
     <div class="hand">👋</div>
-    <p>Compre • Funda pares iguais • Lute</p>
   `
   document.getElementById('app').appendChild(elOnboarding)
   elOnboardingEl = elOnboarding
@@ -159,10 +158,10 @@ function bindEvents() {
 
   // Vender
   elBtnSell.addEventListener('click', () => {
-    if (selectedCell === null) return
-    const res = store.sellUnit(selectedCell)
+    const sellCell = store.getState().selectedCell
+    if (sellCell === null) return
+    const res = store.sellUnit(sellCell)
     if (res.ok) {
-      selectedCell = null
       render(store.getState(), 'SELL')
     }
   })
@@ -285,16 +284,16 @@ function render(state, event) {
     b.disabled = !(inPrep && state.shells >= BUY_COST && state.board.length < 12)
   })
 
-  // Botão Vender contextual
-  if (selectedCell !== null && inPrep) {
-    const unit = state.board.find((u) => u.cell === selectedCell)
+  // Botão Vender contextual (usa state.selectedCell, a fonte da verdade)
+  const sellCell = state.selectedCell
+  if (sellCell !== null && inPrep) {
+    const unit = state.board.find((u) => u.cell === sellCell)
     if (unit) {
-      const sellValue = Math.round((BUY_COST * [1, 2.2, 4.8][unit.level - 1]) * 0.5)
+      const sellValue = getUnitSellValue(unit.level)
       elSellValue.textContent = sellValue
       elSellWrap.classList.add('visible')
     } else {
       elSellWrap.classList.remove('visible')
-      selectedCell = null
     }
   } else {
     elSellWrap.classList.remove('visible')
@@ -355,7 +354,7 @@ function showResult(result) {
   elModalActions.innerHTML = ''
   const btnContinue = document.createElement('button')
   btnContinue.className = 'btn btn-primary btn-fight'
-  btnContinue.textContent = result.isChampion ? 'Recomeçar' : 'Continuar'
+  btnContinue.textContent = result.isChampion ? 'Jogar Novamente' : 'Continuar'
   btnContinue.addEventListener('click', () => {
     elModal.classList.remove('visible')
     store.retryOrContinue()
@@ -365,7 +364,7 @@ function showResult(result) {
   if (result.isChampion) {
     const btnReset = document.createElement('button')
     btnReset.className = 'btn btn-ghost'
-    btnReset.textContent = 'Recomeçar'
+    btnReset.textContent = 'Recomeçar do Zero'
     btnReset.addEventListener('click', () => {
       elModal.classList.remove('visible')
       store.resetProgress()

@@ -198,16 +198,17 @@ export function createGameStore({ storage, initialMode = MODE_PREP, sharedBoard 
     emit(EVENT_BOSS_HP, state);
   }
 
-  // Chama ArenaScene ao receber BATTLE_END. Na derrota, credita abates inéditos primeiro, depois piso de 10.
+  // Chama ArenaScene ao receber BATTLE_END. Credita abates inéditos em qualquer resultado,
+  // depois aplica piso de 10 em derrota e desbloqueia próxima fase em vitória.
   function finishBattle({ outcome, killedSlotIds }) {
     if (state.mode !== MODE_BATTLE) return { ok: false, reason: 'not_battle' };
 
     let next = { ...state, mode: MODE_RESULT, bossHp: null };
 
-    // Na derrota: creditar abates inéditos de killedSlotIds primeiro, depois aplicar piso
-    if (outcome === 'LOSS' && killedSlotIds && killedSlotIds.length > 0) {
+    // Creditar abates inéditos de killedSlotIds (vitória ou derrota), antes de aplicar outcome
+    if (killedSlotIds && killedSlotIds.length > 0) {
       for (const slotId of killedSlotIds) {
-        // Buscar reward da composição da fase atual
+        // Buscar reward da composição da fase atual (antes de desbloquear próxima)
         const composition = next.stageCompositions[String(next.unlockedStage)] || [];
         const slot = composition.find((s) => s.slotId === slotId);
         if (slot && !next.paidKills.includes(slotId)) {
@@ -218,13 +219,14 @@ export function createGameStore({ storage, initialMode = MODE_PREP, sharedBoard 
     }
 
     // Aplicar resultado pós-batalha (WIN desbloqueia fase; LOSS garante piso de 10)
+    const stageIdWon = next.unlockedStage; // fase que foi disputada (antes de possível desbloqueio)
     next = applyPostBattleOutcome(next, outcome);
 
     next.lastResult = {
       outcome,
-      stageId: next.unlockedStage,
+      stageId: stageIdWon,
       shells: next.shells,
-      isChampion: outcome === 'WIN' && next.unlockedStage === 5,
+      isChampion: outcome === 'WIN' && stageIdWon === 5,
       killedSlotIds: killedSlotIds || [],
     };
     next.hasCompletedFirstBattle = true;

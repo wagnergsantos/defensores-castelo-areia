@@ -15,8 +15,10 @@ export function createArena(store) {
     parent: 'arena-host',
     width: LOGICAL_WIDTH,
     height: LOGICAL_HEIGHT,
-    mode: Phaser.Scale.FIT,
-    autoCenter: Phaser.Scale.CENTER_BOTH,
+    scale: {
+      mode: Phaser.Scale.FIT,
+      autoCenter: Phaser.Scale.CENTER_BOTH,
+    },
     backgroundColor: '#bde0fe',
     physics: undefined, // sem motor de física
     input: {

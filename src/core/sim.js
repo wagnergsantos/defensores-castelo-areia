@@ -415,6 +415,18 @@ export function stepBattle(simState) {
           });
         }
       }
+      // Evento de área da pisada para feedback visual
+      events.push({
+        type: 'AOE',
+        tick: simState.tick,
+        attackerId: attacker.id,
+        attackerKind: attacker.enemyId,
+        attackerLevel: attacker.level,
+        center: { x: stompCenterX, y: stompCenterY },
+        radius: 1.5,
+        special: 'javali_stomp',
+      });
+
       events.push({
         type: 'ATTACK',
         tick: simState.tick,
@@ -511,9 +523,25 @@ export function stepBattle(simState) {
     }
   }
 
-  // Processar mortes restantes (unidades que morreram por dano acumulado neste tick mas já estavam atacando?)
-  // Já tratado acima no loop de attackers. Agora checar condições de fim de batalha.
+  // Processar mortes por dano acumulado neste tick (AoE splash) que não foram o alvo principal de nenhum ataque
+  for (const u of aliveAtStart) {
+    if (u.alive && u.hp <= 0) {
+      u.alive = false;
+      events.push({
+        type: 'KILL',
+        tick: simState.tick,
+        targetId: u.id,
+        team: u.team,
+        slotId: u.slotId || null,
+        enemyId: u.enemyId || null,
+      });
+      if (u.team === 'enemy') {
+        simState.killedSlotIds.push(u.slotId);
+      }
+    }
+  }
 
+  // Checar condições de fim de batalha
   const enemiesAlive = aliveAtStart.filter((e) => e.team === 'enemy' && e.alive);
   const alliesAlive = aliveAtStart.filter((e) => e.team === 'ally' && e.alive);
 

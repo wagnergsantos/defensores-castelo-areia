@@ -29,7 +29,6 @@ function randomFormation(rng, budget) {
   }
 
   for (const cell of cells) {
-    if (spent >= 10) break // não comprar mais do que o orçamento permite de forma simples
     const family = FAMILIES[Math.floor(rng() * FAMILIES.length)]
     const level = LEVELS[Math.floor(rng() * LEVELS.length)]
     const cost = [10, 20, 40][level - 1]
