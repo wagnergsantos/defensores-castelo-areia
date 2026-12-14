@@ -14,9 +14,9 @@ const LEGEND_ALLIES = [
 ]
 
 const LEGEND_ENEMIES = [
-  { code: 'CO', name: 'Cobra Malandra', fill: '#7c3aed' },
+  { code: 'CO', name: 'Cobra Malandra', fill: '#1e7a46' },
   { code: 'AR', name: 'Árvore Malvada', fill: '#65a30d' },
-  { code: 'CR', name: 'Coruja Sombria', fill: '#4c1d95' },
+  { code: 'CR', name: 'Coruja Sombria', fill: '#2b2f36' },
   { code: 'TA', name: 'Tatu-bola', fill: '#92400e' },
   { code: 'JA', name: 'Javali Colossal', fill: '#be185d' },
   { code: 'JR', name: 'Javali Rei', fill: '#881337' },

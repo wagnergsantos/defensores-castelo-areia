@@ -147,5 +147,17 @@ export const VALID_DISCOVERED_KEYS = (() => {
 
 // Chaves de textura dos inimigos e do castelo (para referência no BootScene)
 export const ENEMY_TEXTURE_KEYS = { cobra: 'cobra', arvore: 'arvore', coruja: 'coruja', tatu: 'tatu', javali: 'javali', javali_rei: 'javali_rei' };
+
+// Sprites finais já validados dos inimigos. Chave de textura -> caminho em
+// public/. Inimigo fora deste mapa usa o badge programático do BootScene
+// como fallback. Comuns em 256x256; bosses (javali e javali_rei) em 512x512.
+export const ENEMY_SPRITES = {
+  cobra: 'assets/sprites/cobra.webp',
+  arvore: 'assets/sprites/arvore.webp',
+  coruja: 'assets/sprites/coruja.webp',
+  tatu: 'assets/sprites/tatu.webp',
+  javali: 'assets/sprites/javali.webp',
+  javali_rei: 'assets/sprites/javali-rei.webp',
+};
 export const CASTLE_TEXTURE_KEYS = { intact: 'castle_intact', cracked: 'castle_cracked', collapsed: 'castle_collapsed' };
 export const BEACH_BG_TEXTURE_KEY = 'beach_bg';

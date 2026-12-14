@@ -11,6 +11,7 @@ import {
   DEFENDER_SPRITES,
   FAMILY_COLORS,
   ENEMY_TEXTURE_KEYS,
+  ENEMY_SPRITES,
   CASTLE_TEXTURE_KEYS,
 } from '../data/units.js'
 import { FIXED_STAGE_COMPOSITIONS } from '../data/stages.js'
@@ -115,6 +116,7 @@ export function mountAlbum(store, onClose) {
         name: ENEMY_NAMES[enemyId] || enemyId,
         quote: ENEMY_QUOTES[enemyId] || '',
         texture: key,
+        sprite: ENEMY_SPRITES[key] || null,
         color: '',
         unlocked,
         stars: enemyStars,
