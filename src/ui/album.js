@@ -31,7 +31,7 @@ const ENEMY_QUOTES = {
   coruja: 'Mira a retaguarda. Cuidado com os atiradores.',
   tatu: 'Armadura pesada reduz o dano recebido.',
   javali: 'Chefão da praia. Pisada levanta areia.',
-  javali_rei: 'Rei da floresta. Pisada colossal treme a praia toda.',
+  javali_rei: 'Rei da floresta de jaqueta de espinhos. Pisada colossal treme a praia toda.',
 }
 
 const ENEMY_STAGES = {
