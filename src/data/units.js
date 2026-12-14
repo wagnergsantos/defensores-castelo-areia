@@ -1,0 +1,117 @@
+// Defensores do Castelo de Areia — Tabela de dados de unidades (JS puro, sem DOM/Phaser)
+// Etapa 1: valores provisórios, calibrar no simulador Node.
+
+export const LEVEL_MULTIPLIERS = [1.0, 2.2, 4.8]; // índice 0 = nível 1
+
+export const BUY_COST = 10;
+export const INITIAL_SHELLS = 40;
+export const DEFEAT_FLOOR_SHELLS = 10;
+export const PREP_MIN_SHELLS = 10;
+
+export const DEFENDER_FAMILIES = ['siri', 'gaivota', 'polvo'];
+
+export const FAMILY_COLORS = {
+  siri: 'vermelho',
+  gaivota: 'branco e azul',
+  polvo: 'roxo',
+};
+
+// Linha prioritária relativa ao lado aliado (0 = frente/row 3, 1 = meio/row 4, 2 = fundo/row 5)
+export const PRIORITY_ALLY_ROW = {
+  siri: 0,
+  gaivota: 1,
+  polvo: 2,
+};
+
+// Nomes de exibição por nível (valores iniciais, podem mudar após validação com a criança)
+export const DEFENDER_NAMES = {
+  siri: { 1: 'Siri', 2: 'Caranguejo-Aranha', 3: 'Caranguejo Colossal' },
+  gaivota: { 1: 'Gaivota', 2: 'Albatroz', 3: 'Pássaro da Tempestade' },
+  polvo: { 1: 'Lula', 2: 'Polvo', 3: 'Kraken' },
+};
+
+// Frases engraçadas para o Álbum da Praia (Etapa 2)
+export const DEFENDER_QUOTES = {
+  siri: { 1: 'Siri: pinças afiadas, coração de concha.', 2: 'Caranguejo-Aranha: oito pernas, zero piedade.', 3: 'Caranguejo Colossal: o peso da praia nas costas.' },
+  gaivota: { 1: 'Gaivota: rouba seu lanche e seu coração.', 2: 'Albatroz: as asas longas, a brisa leve.', 3: 'Pássaro da Tempestade: o trovão voa baixo.' },
+  polvo: { 1: 'Lula: tinta na areia, mistério no mar.', 2: 'Polvo: oito braços, muitos abraços.', 3: 'Kraken: o fundo do oceano veio à tona.' },
+};
+
+// Atributos base por família (Nv1). HP e dano escalam por nível com LEVEL_MULTIPLIERS.
+export const DEFENDER_BASE_STATS = {
+  siri: { hp: 120, damage: 8, attackIntervalMs: 1000, range: 0.8, speed: 1.2, aoeRadius: 0, ranged: false },
+  gaivota: { hp: 60, damage: 7, attackIntervalMs: 1200, range: 2.0, speed: 1.0, aoeRadius: 1.2, ranged: true },
+  polvo: { hp: 50, damage: 13, attackIntervalMs: 1200, range: 5.0, speed: 0.8, aoeRadius: 0, ranged: true },
+};
+
+// Escala visual por nível (multiplicador sobre o tamanho base ~92 px em Nv2)
+export const DEFENDER_SCALE = { 1: 0.85, 2: 1.0, 3: 1.25 };
+
+// Chaves de textura: uma por evolução (9 defensores)
+export function defenderTextureKey(familyId, level) {
+  return `${familyId}_${level}`;
+}
+
+export function getDefenderStats(familyId, level) {
+  const base = DEFENDER_BASE_STATS[familyId];
+  const mult = LEVEL_MULTIPLIERS[level - 1] || 1.0;
+  return {
+    familyId,
+    level,
+    hp: Math.round(base.hp * mult),
+    damage: Math.round(base.damage * mult),
+    attackIntervalMs: base.attackIntervalMs,
+    range: base.range,
+    speed: base.speed,
+    aoeRadius: base.aoeRadius,
+    ranged: base.ranged,
+    name: DEFENDER_NAMES[familyId][level] || familyId,
+    color: FAMILY_COLORS[familyId],
+    textureKey: defenderTextureKey(familyId, level),
+    scale: DEFENDER_SCALE[level] || 1.0,
+    investedCost: getUnitInvestedCost(level),
+    sellValue: getUnitSellValue(level),
+  };
+}
+
+const INVESTED_COST_BY_LEVEL = [10, 20, 40]; // Nv1, Nv2, Nv3 (design fixo)
+
+export function getUnitInvestedCost(level) {
+  return INVESTED_COST_BY_LEVEL[level - 1] || BUY_COST;
+}
+
+export function getUnitSellValue(level) {
+  return Math.round(getUnitInvestedCost(level) * 0.5);
+}
+
+// Inimigos (atributos provisórios, calibrar no simulador)
+// ranged: gaivota, polvo e coruja são true; siri, cobra, arvore, tatu e javali são false.
+export const ENEMIES = {
+  cobra: { hp: 50, damage: 6, attackIntervalMs: 800, range: 0.8, speed: 2.0, ranged: false, armor: 0 },
+  arvore: { hp: 160, damage: 8, attackIntervalMs: 1400, range: 0.8, speed: 0.7, ranged: false, armor: 0 },
+  coruja: { hp: 70, damage: 9, attackIntervalMs: 1200, range: 3.0, speed: 1.2, ranged: true, armor: 0, fallbackDamage: 7 },
+  tatu: { hp: 120, damage: 10, attackIntervalMs: 1200, range: 0.8, speed: 1.0, ranged: false, armor: 4 },
+  javali: { hp: 2000, damage: 60, attackIntervalMs: 1500, range: 1.2, speed: 0.6, ranged: false, armor: 0, scale: 2.0,
+    stomp: { primaryDamage: 60, splashDamage: 40, radius: 1.5, firstAttack: 1, everyAttacks: 3 } },
+};
+
+export function getEnemyStats(enemyId, overrides = {}) {
+  const base = ENEMIES[enemyId];
+  if (!base) return null;
+  return { ...base, ...overrides };
+}
+
+export const VALID_DISCOVERED_KEYS = (() => {
+  const keys = [];
+  for (const familyId of DEFENDER_FAMILIES) {
+    for (let level = 1; level <= 3; level += 1) {
+      keys.push(`${familyId}:${level}`);
+    }
+  }
+  return keys;
+})();
+
+// Chaves de textura dos inimigos e do castelo (para referência no BootScene)
+export const ENEMY_TEXTURE_KEYS = { cobra: 'cobra', arvore: 'arvore', coruja: 'coruja', tatu: 'tatu', javali: 'javali' };
+export const CASTLE_TEXTURE_KEYS = { intact: 'castle_intact', cracked: 'castle_cracked', collapsed: 'castle_collapsed' };
+export const BEACH_BG_TEXTURE_KEY = 'beach_bg';

@@ -1,60 +1,120 @@
+// Defensores do Castelo de Areia — Entrypoint de bootstrap (Etapa 1 + Etapa 2).
+// Carrega save síncrono, cria o GameStore, monta hud.js, álbum, debug e inicia a arena Phaser.
+
 import './style.css'
-import heroImg from './assets/hero.png'
-import javascriptLogo from './assets/javascript.svg'
-import viteLogo from './assets/vite.svg'
-import { setupCounter } from './counter.js'
 
-document.querySelector('#app').innerHTML = `
-<section id="center">
-  <div class="hero">
-    <img src="${heroImg}" class="base" width="170" height="179">
-    <img src="${javascriptLogo}" class="framework" alt="JavaScript logo"/>
-    <img src="${viteLogo}" class="vite" alt="Vite logo" />
-  </div>
-  <div>
-    <h1>Get started</h1>
-    <p>Edit <code>src/main.js</code> and save to test <code>HMR</code></p>
-  </div>
-  <button id="counter" type="button" class="counter"></button>
-</section>
+import { createStorage } from './core/storage.js'
+import { createGameStore } from './core/store.js'
+import { parseSharedArmy } from './core/share.js'
+import { mountHUD } from './ui/hud.js'
+import { mountAlbum } from './ui/album.js'
+import { mountDebugBar } from './ui/debugBar.js'
+import { createArena } from './arena/createArena.js'
 
-<div class="ticks"></div>
+const storage = createStorage()
+const saved = storage.load()
 
-<section id="next-steps">
-  <div id="docs">
-    <svg class="icon" role="presentation" aria-hidden="true"><use href="/icons.svg#documentation-icon"></use></svg>
-    <h2>Documentation</h2>
-    <p>Your questions, answered</p>
-    <ul>
-      <li>
-        <a href="https://vite.dev/" target="_blank">
-          <img class="logo" src="${viteLogo}" alt="" />
-          Explore Vite
-        </a>
-      </li>
-      <li>
-        <a href="https://developer.mozilla.org/en-US/docs/Web/JavaScript" target="_blank">
-          <img class="button-icon" src="${javascriptLogo}" alt="">
-          Learn more
-        </a>
-      </li>
-    </ul>
-  </div>
-  <div id="social">
-    <svg class="icon" role="presentation" aria-hidden="true"><use href="/icons.svg#social-icon"></use></svg>
-    <h2>Connect with us</h2>
-    <p>Join the Vite community</p>
-    <ul>
-      <li><a href="https://github.com/vitejs/vite" target="_blank"><svg class="button-icon" role="presentation" aria-hidden="true"><use href="/icons.svg#github-icon"></use></svg>GitHub</a></li>
-      <li><a href="https://chat.vite.dev/" target="_blank"><svg class="button-icon" role="presentation" aria-hidden="true"><use href="/icons.svg#discord-icon"></use></svg>Discord</a></li>
-      <li><a href="https://x.com/vite_js" target="_blank"><svg class="button-icon" role="presentation" aria-hidden="true"><use href="/icons.svg#x-icon"></use></svg>X.com</a></li>
-      <li><a href="https://bsky.app/profile/vite.dev" target="_blank"><svg class="button-icon" role="presentation" aria-hidden="true"><use href="/icons.svg#bluesky-icon"></use></svg>Bluesky</a></li>
-    </ul>
-  </div>
-</section>
+// Precedência de URL: #exercito=... resolve o estado base (VIEW_SHARED ou PREP);
+// se ?vitrine=1 coexistir, o Álbum abre como overlay por cima.
+const hash = window.location.hash || ''
+const vitrine = window.location.search.includes('vitrine=1')
+const debug = window.location.search.includes('debug=1')
 
-<div class="ticks"></div>
-<section id="spacer"></section>
-`
+let sharedBoard = null
+let initialMode = 'PREP'
 
-setupCounter(document.querySelector('#counter'))
+const hashMatch = hash.match(/#exercito=([^&]*)/)
+let parsedValidHash = false
+if (hashMatch) {
+  const parsed = parseSharedArmy(hashMatch[1])
+  if (parsed.ok) {
+    parsedValidHash = true
+    sharedBoard = parsed.board
+    initialMode = 'VIEW_SHARED'
+  } else {
+    // Payload inválido: descartar a hash com aviso seguro (feito na UI/hud via toast)
+    window.history.replaceState(null, '', window.location.pathname + window.location.search)
+  }
+}
+
+const store = createGameStore({ storage, initialMode, sharedBoard, debugEnabled: debug })
+
+// Expor store globalmente para depuração de console (útil em mobile)
+;(window)._dcaStore = store
+
+// Álbum da Praia (?vitrine=1) e botão Álbum no HUD
+let album
+function openAlbum() {
+  if (!album) album = mountAlbum(store, () => { albumOpen = false })
+  album.open()
+  albumOpen = true
+}
+function closeAlbum() {
+  if (album) { album.close(); albumOpen = false }
+}
+let albumOpen = false
+
+// Banner de visualização compartilhada (#exercito=...)
+let sharedBanner
+function showSharedBanner() {
+  if (sharedBanner) return
+  const el = document.createElement('div')
+  el.className = 'shared-banner visible'
+  el.setAttribute('aria-label', 'Exército compartilhado — modo somente visualização')
+  el.innerHTML = `
+    <span>Exército compartilhado (somente visualização)</span>
+    <button id="btn-shared-play" class="btn btn-sm btn-primary">Jogar</button>
+  `
+  // Inserir logo abaixo do HUD topo
+  const hudTop = document.getElementById('hud-top')
+  hudTop.parentNode.insertBefore(el, hudTop.nextSibling)
+  sharedBanner = el
+  document.getElementById('btn-shared-play').addEventListener('click', () => {
+    store.exitSharedView()
+    window.history.replaceState(null, '', window.location.pathname + window.location.search)
+    // Após sair do modo compartilhado, voltar ao PREP normal do próprio save
+    window.location.reload()
+  })
+}
+function hideSharedBanner() {
+  if (sharedBanner) { sharedBanner.remove(); sharedBanner = null }
+}
+
+// Barra de depuração (?debug=1)
+mountDebugBar(store)
+
+mountHUD(store, { onOpenAlbum: openAlbum, onCloseAlbum: closeAlbum })
+createArena(store)
+
+// Se VIEW_SHARED, exibir banner compartilhado
+if (initialMode === 'VIEW_SHARED') {
+  showSharedBanner()
+}
+
+// Se ?vitrine=1 no boot com VIEW_SHARED, abrir álbum por cima; se só ?vitrine=1, abrir álbum em PREP
+if (vitrine) {
+  // defer para garantir que o HUD esteja montado
+  setTimeout(() => openAlbum(), 0)
+}
+
+// Payload de hash inválida: aviso discreto (toast) já feito via history.replaceState acima.
+// Exibir toast de hash inválida se houver #exercito= mas parsing falhou.
+if (hashMatch && !parsedValidHash) {
+  setTimeout(() => {
+    const t = document.createElement('div')
+    t.id = 'dca-toast'
+    t.className = 'toast show'
+    t.textContent = 'Código de exército inválido. Iniciando normalmente.'
+    document.body.appendChild(t)
+    setTimeout(() => t.remove(), 2500)
+  }, 100)
+}
+
+// Listener de hashchange ignorado durante BATTLE
+window.addEventListener('hashchange', () => {
+  if (store.getState().mode === 'BATTLE') return
+  // Reavaliar apenas se não estiver em álbum
+  if (!albumOpen) {
+    window.location.reload()
+  }
+})

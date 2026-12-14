@@ -1,0 +1,227 @@
+// Defensores do Castelo de Areia — Persistência síncrona e validação cirúrgica (JS puro, sem DOM/Phaser).
+// Interface: load(): SaveState, save(state): void, clear(): void sobre localStorage (chave dca_save_v1).
+// Encapsulado em try/catch com fallback em memória para modo privado/cota esgotada.
+
+import { FIXED_STAGE_COMPOSITIONS } from '../data/stages.js';
+import { isValidStageCompositionShape } from '../data/stages.js';
+import { VALID_DISCOVERED_KEYS } from '../data/units.js';
+
+export const STORAGE_KEY = 'dca_save_v1';
+export const SCHEMA_VERSION = 1;
+export const INITIAL_SHELLS = 40;
+export const INITIAL_UNLOCKED_STAGE = 1;
+export const MAX_STAGE = 5;
+
+export function createDefaultSave() {
+  return {
+    schemaVersion: SCHEMA_VERSION,
+    updatedAt: new Date().toISOString(),
+    campaignSeed: Date.now() % 1000000,
+    unlockedStage: INITIAL_UNLOCKED_STAGE,
+    board: [],
+    shells: INITIAL_SHELLS,
+    paidKills: [],
+    stageCompositions: { '1': [...FIXED_STAGE_COMPOSITIONS['1']] },
+    discoveredUnits: [],
+    muted: false,
+  };
+}
+
+function isIntegerIn(value, min, max) {
+  return Number.isInteger(value) && value >= min && value <= max;
+}
+
+function isValidEnemySlot(slot) {
+  return (
+    slot &&
+    typeof slot.slotId === 'string' &&
+    slot.slotId.length > 0 &&
+    typeof slot.enemyId === 'string' &&
+    isIntegerIn(slot.col, 0, 3) &&
+    isIntegerIn(slot.row, 0, 2) &&
+    isIntegerIn(slot.reward, 0, 1000)
+  );
+}
+
+function sanitizeStageCompositions(raw) {
+  const result = {};
+  let anyDiscarded = false;
+
+  for (let stageId = 1; stageId <= MAX_STAGE; stageId += 1) {
+    const key = String(stageId);
+    const rawStage = raw && raw[key];
+    const fixed = FIXED_STAGE_COMPOSITIONS[key];
+
+    if (!Array.isArray(rawStage) || rawStage.length === 0) {
+      result[key] = fixed ? [...fixed] : [];
+      anyDiscarded = true;
+      continue;
+    }
+
+    const seenCells = new Set();
+    let rewardSum = 0;
+    let valid = true;
+
+    for (const slot of rawStage) {
+      if (!isValidEnemySlot(slot)) {
+        valid = false;
+        break;
+      }
+      const cellKey = `${slot.col},${slot.row}`;
+      if (seenCells.has(cellKey)) {
+        valid = false;
+        break;
+      }
+      seenCells.add(cellKey);
+      rewardSum += slot.reward;
+    }
+
+    const metaShellCap = { '1': 30, '2': 40, '3': 50, '4': 60, '5': 0 }[key];
+    if (valid && rewardSum !== metaShellCap) valid = false;
+
+    if (valid) {
+      result[key] = rawStage.map((s) => ({ ...s }));
+    } else {
+      result[key] = fixed ? [...fixed] : [];
+      anyDiscarded = true;
+    }
+  }
+
+  return { result, anyDiscarded };
+}
+
+export function sanitizeSave(raw) {
+  let discardedAnything = false;
+
+  // 1. JSON inválido ou schemaVersion !== 1 → estado padrão limpo
+  if (!raw || typeof raw !== 'object' || raw.schemaVersion !== SCHEMA_VERSION) {
+    return { state: createDefaultSave(), discardedAnything: true };
+  }
+
+  const state = { ...createDefaultSave() };
+
+  // 2. unlockedStage: inteiro clamped 1..5 (preservado mesmo se board for descartado)
+  if (isIntegerIn(raw.unlockedStage, 1, MAX_STAGE)) {
+    state.unlockedStage = raw.unlockedStage;
+  } else {
+    discardedAnything = true;
+  }
+
+  // 3. campaignSeed: inteiro não negativo válido
+  if (isIntegerIn(raw.campaignSeed, 0, Number.MAX_SAFE_INTEGER)) {
+    state.campaignSeed = raw.campaignSeed;
+  } else {
+    state.campaignSeed = Date.now() % 1000000;
+    discardedAnything = true;
+  }
+
+  // 4. stageCompositions: validação campo a campo; fase inválida → composição fixa correspondente
+  const compResult = sanitizeStageCompositions(raw.stageCompositions);
+  state.stageCompositions = compResult.result;
+  if (compResult.anyDiscarded) discardedAnything = true;
+
+  // 5. board: mantém apenas entradas válidas (cell 0..11 sem duplicata, familyId válido, level 1..3)
+  const validBoard = [];
+  const seenCells = new Set();
+  if (Array.isArray(raw.board)) {
+    for (const entry of raw.board) {
+      if (
+        entry &&
+        isIntegerIn(entry.cell, 0, 11) &&
+        !seenCells.has(entry.cell) &&
+        VALID_DISCOVERED_KEYS.includes(`${entry.familyId}:${entry.level}`)
+      ) {
+        seenCells.add(entry.cell);
+        validBoard.push({ cell: entry.cell, familyId: entry.familyId, level: entry.level });
+      } else {
+        discardedAnything = true;
+      }
+    }
+  } else {
+    discardedAnything = true;
+  }
+  state.board = validBoard;
+
+  // 6. paidKills: apenas strings que correspondam a slotId existente nas stageCompositions efetivas
+  const allSlotIds = new Set();
+  for (const key of Object.keys(state.stageCompositions)) {
+    for (const slot of state.stageCompositions[key]) {
+      allSlotIds.add(slot.slotId);
+    }
+  }
+  if (Array.isArray(raw.paidKills)) {
+    state.paidKills = raw.paidKills.filter((k) => typeof k === 'string' && allSlotIds.has(k));
+  } else {
+    state.paidKills = [];
+    discardedAnything = true;
+  }
+
+  // 7. discoveredUnits: apenas chaves válidas "familyId:level"
+  if (Array.isArray(raw.discoveredUnits)) {
+    state.discoveredUnits = raw.discoveredUnits.filter((k) => typeof k === 'string' && VALID_DISCOVERED_KEYS.includes(k));
+  } else {
+    state.discoveredUnits = [];
+    discardedAnything = true;
+  }
+
+  // 8. shells: inteiro >= 0 (fallback 0); muted: booleano (fallback false)
+  state.shells = isIntegerIn(raw.shells, 0, Number.MAX_SAFE_INTEGER) ? raw.shells : 0;
+  if (!(isIntegerIn(raw.shells, 0, Number.MAX_SAFE_INTEGER))) discardedAnything = true;
+  state.muted = raw.muted === true || raw.muted === 'true' ? true : false;
+
+  // 9. Trava anti-soft-lock: somente se descartou algo corrompido E board vazio E shells < 40 → shells = 40.
+  // Save válido com tabuleiro vazio NÃO recebe complemento.
+  if (discardedAnything && state.board.length === 0 && state.shells < INITIAL_SHELLS) {
+    state.shells = INITIAL_SHELLS;
+  }
+
+  state.updatedAt = new Date().toISOString();
+  return { state, discardedAnything };
+}
+
+export function createStorage(adapter = globalThis.localStorage) {
+  let memoryStore = {};
+  let memoryFailed = false;
+
+  function tryAdapter(fn) {
+    try {
+      return fn();
+    } catch (e) {
+      memoryFailed = true;
+      return null;
+    }
+  }
+
+  return {
+    load() {
+      if (memoryFailed) {
+        return createDefaultSave();
+      }
+      const raw = tryAdapter(() => adapter.getItem(STORAGE_KEY));
+      if (raw === null) {
+        return createDefaultSave();
+      }
+      try {
+        const parsed = JSON.parse(raw);
+        return sanitizeSave(parsed).state;
+      } catch (e) {
+        return createDefaultSave();
+      }
+    },
+    save(state) {
+      const toSave = { ...state, updatedAt: new Date().toISOString() };
+      if (memoryFailed) {
+        memoryStore[STORAGE_KEY] = JSON.stringify(toSave);
+        return;
+      }
+      tryAdapter(() => adapter.setItem(STORAGE_KEY, JSON.stringify(toSave)));
+    },
+    clear() {
+      if (memoryFailed) {
+        memoryStore = {};
+        return;
+      }
+      tryAdapter(() => adapter.removeItem(STORAGE_KEY));
+    },
+  };
+}

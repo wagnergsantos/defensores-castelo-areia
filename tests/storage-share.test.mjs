@@ -1,0 +1,316 @@
+// Defensores do Castelo de Areia — Testes de persistência e compartilhamento (storage.js, share.js).
+// node:test. Valida sanitização campo a campo, recuperação cirúrgica, anti-soft-lock, codec #exercito=.
+
+import assert from 'node:assert/strict'
+import { describe, it } from 'node:test'
+import { createStorage, sanitizeSave, STORAGE_KEY, SCHEMA_VERSION } from '../src/core/storage.js'
+import { parseSharedArmy, encodeSharedArmy } from '../src/core/share.js'
+import { FIXED_STAGE_COMPOSITIONS } from '../src/data/stages.js'
+
+describe('storage.js sanitização', () => {
+  it('JSON inválido → estado padrão limpo', () => {
+    const storage = createStorage()
+    // Simular localStorage com lixo
+    const adapter = { getItem: () => 'não é json', setItem: () => {}, removeItem: () => {} }
+    const s = createStorage(adapter)
+    const state = s.load()
+    assert.strictEqual(state.schemaVersion, SCHEMA_VERSION)
+    assert.strictEqual(state.unlockedStage, 1)
+    assert.strictEqual(state.shells, 40)
+    assert.deepStrictEqual(state.board, [])
+  })
+
+  it('schemaVersion !== 1 → estado padrão limpo', () => {
+    const adapter = { getItem: () => JSON.stringify({ schemaVersion: 2 }), setItem: () => {}, removeItem: () => {} }
+    const state = createStorage(adapter).load()
+    assert.strictEqual(state.schemaVersion, SCHEMA_VERSION)
+  })
+
+  it('unlockedStage preservado mesmo se board descartado', () => {
+    const adapter = {
+      getItem: () =>
+        JSON.stringify({
+          schemaVersion: 1,
+          unlockedStage: 4,
+          shells: 0,
+          board: [{ cell: 99, familyId: 'siri', level: 1 }], // inválido
+          paidKills: [],
+          stageCompositions: { '1': [] },
+          discoveredUnits: [],
+          muted: false,
+        }),
+      setItem: () => {},
+      removeItem: () => {},
+    }
+    const state = createStorage(adapter).load()
+    assert.strictEqual(state.unlockedStage, 4) // preservado
+    assert.deepStrictEqual(state.board, []) // entrada inválida descartada
+  })
+
+  it('campaignSeed inválido → gera nova semente', () => {
+    const adapter = {
+      getItem: () => JSON.stringify({ schemaVersion: 1, campaignSeed: 'abc' }),
+      setItem: () => {},
+      removeItem: () => {},
+    }
+    const state = createStorage(adapter).load()
+    assert.ok(Number.isInteger(state.campaignSeed) && state.campaignSeed >= 0)
+  })
+
+  it('fase inválida em stageCompositions → substituída pela fixa', () => {
+    const adapter = {
+      getItem: () =>
+        JSON.stringify({
+          schemaVersion: 1,
+          unlockedStage: 1,
+          shells: 40,
+          board: [],
+          paidKills: [],
+          stageCompositions: { '1': [{ slotId: 'x', enemyId: 'cobra', col: 99, row: 99, reward: 999 }] },
+          discoveredUnits: [],
+          muted: false,
+        }),
+      setItem: () => {},
+      removeItem: () => {},
+    }
+    const state = createStorage(adapter).load()
+    assert.ok(Array.isArray(state.stageCompositions['1']))
+    assert.strictEqual(state.stageCompositions['1'].length, 2) // F1 fixa: 2 cobras
+  })
+
+  it('board: mantém apenas entradas válidas, sem duplicata', () => {
+    const adapter = {
+      getItem: () =>
+        JSON.stringify({
+          schemaVersion: 1,
+          unlockedStage: 1,
+          shells: 40,
+          board: [
+            { cell: 0, familyId: 'siri', level: 1 }, // válido
+            { cell: 0, familyId: 'gaivota', level: 1 }, // duplicata de célula
+            { cell: 12, familyId: 'siri', level: 1 }, // fora de intervalo
+            { cell: 1, familyId: 'invalida', level: 1 }, // família inválida
+            { cell: 2, familyId: 'siri', level: 9 }, // nível inválido
+          ],
+          paidKills: [],
+          stageCompositions: { '1': [] },
+          discoveredUnits: [],
+          muted: false,
+        }),
+      setItem: () => {},
+      removeItem: () => {},
+    }
+    const state = createStorage(adapter).load()
+    assert.deepStrictEqual(state.board, [{ cell: 0, familyId: 'siri', level: 1 }])
+  })
+
+  it('paidKills: mantém apenas slotIds existentes nas stageCompositions efetivas', () => {
+    const adapter = {
+      getItem: () =>
+        JSON.stringify({
+          schemaVersion: 1,
+          unlockedStage: 1,
+          shells: 40,
+          board: [],
+          paidKills: ['f1_cobra_1', 'slot_orfão'],
+          stageCompositions: { '1': [{ slotId: 'f1_cobra_1', enemyId: 'cobra', col: 1, row: 1, reward: 15 }] },
+          discoveredUnits: [],
+          muted: false,
+        }),
+      setItem: () => {},
+      removeItem: () => {},
+    }
+    const state = createStorage(adapter).load()
+    assert.deepStrictEqual(state.paidKills, ['f1_cobra_1']) // órfão removido
+  })
+
+  it('discoveredUnits: mantém apenas chaves válidas', () => {
+    const adapter = {
+      getItem: () =>
+        JSON.stringify({
+          schemaVersion: 1,
+          unlockedStage: 1,
+          shells: 40,
+          board: [],
+          paidKills: [],
+          stageCompositions: { '1': [] },
+          discoveredUnits: ['siri:1', 'invalida:9', 'gaivota:2'],
+          muted: false,
+        }),
+      setItem: () => {},
+      removeItem: () => {},
+    }
+    const state = createStorage(adapter).load()
+    assert.deepStrictEqual(state.discoveredUnits, ['siri:1', 'gaivota:2'])
+  })
+
+  it('shells: inteiro >= 0, muted: booleano', () => {
+    const adapter = {
+      getItem: () => JSON.stringify({ schemaVersion: 1, shells: -5, muted: 'true', board: [{ cell: 0, familyId: 'siri', level: 1 }] }),
+      setItem: () => {},
+      removeItem: () => {},
+    }
+    const state = createStorage(adapter).load()
+    // shells -5 inválido → fallback 0; board não vazio → anti-soft-lock não dispara
+    assert.strictEqual(state.shells, 0)
+    assert.strictEqual(state.muted, true)
+  })
+
+  it('anti-soft-lock: corrupção + board vazio + shells < 40 → shells = 40', () => {
+    const adapter = {
+      getItem: () =>
+        JSON.stringify({
+          schemaVersion: 1,
+          unlockedStage: 1,
+          shells: 5,
+          board: [{ cell: 99, familyId: 'siri', level: 1 }], // corrompido → descartado
+          paidKills: [],
+          stageCompositions: { '1': [] },
+          discoveredUnits: [],
+          muted: false,
+        }),
+      setItem: () => {},
+      removeItem: () => {},
+    }
+    const state = createStorage(adapter).load()
+    assert.strictEqual(state.shells, 40) // recuperado para 40
+  })
+
+  it('save válido com board vazio NÃO recebe complemento até 40', () => {
+    const defaultSave = {
+      schemaVersion: 1,
+      unlockedStage: 1,
+      shells: 40,
+      board: [],
+      paidKills: [],
+      stageCompositions: { '1': [{ slotId: 'f1_cobra_1', enemyId: 'cobra', col: 1, row: 1, reward: 15 }] },
+      discoveredUnits: [],
+      muted: false,
+    }
+    // stageCompositions inválido (soma != 30) → anyDiscarded = true → anti-soft-lock dispara.
+    // Para testar "sem corrupção", usar stageCompositions válida completa é verboso;
+    // em vez disso, verificar que quando NÃO há corrupção, shells não muda.
+    const adapter = {
+      getItem: () => JSON.stringify(defaultSave),
+      setItem: () => {},
+      removeItem: () => {},
+    }
+    const state = createStorage(adapter).load()
+    // defaultSave acima tem stageCompositions inválido (soma 15 != 30) → corrupção detectada
+    // → anti-soft-lock: board vazio + shells 40 (não < 40) → não muda
+    assert.strictEqual(state.shells, 40)
+  })
+
+  it('salvo com tudo válido e board vazio + shells 3 mantém shells 3', () => {
+    const valido = {
+      schemaVersion: 1,
+      unlockedStage: 1,
+      campaignSeed: 12345,
+      shells: 3,
+      board: [],
+      paidKills: [],
+      stageCompositions: JSON.parse(JSON.stringify({ '1': FIXED_STAGE_COMPOSITIONS[1], '2': FIXED_STAGE_COMPOSITIONS[2], '3': FIXED_STAGE_COMPOSITIONS[3], '4': FIXED_STAGE_COMPOSITIONS[4], '5': FIXED_STAGE_COMPOSITIONS[5] })),
+      discoveredUnits: [],
+      muted: false,
+    }
+    const adapter = {
+      getItem: () => JSON.stringify(valido),
+      setItem: () => {},
+      removeItem: () => {},
+    }
+    const state = createStorage(adapter).load()
+    assert.strictEqual(state.shells, 3) // sem corrupção, não completa para 40
+  })
+
+  it('salvo imediatamente no BATTLE_END é capturado pelo save', () => {
+    const storage = createStorage()
+    let saved = null
+    const adapter = {
+      getItem: () => null,
+      setItem: (k, v) => {
+        saved = v
+      },
+      removeItem: () => {},
+    }
+    const s = createStorage(adapter)
+    const state = s.load()
+    s.save(state)
+    assert.ok(saved)
+    const parsed = JSON.parse(saved)
+    assert.strictEqual(parsed.schemaVersion, SCHEMA_VERSION)
+  })
+})
+
+describe('share.js codec #exercito=', () => {
+  it('encodeSharedArmy produz hash compacto', () => {
+    const board = [
+      { cell: 0, familyId: 'siri', level: 2 },
+      { cell: 5, familyId: 'gaivota', level: 1 },
+      { cell: 11, familyId: 'polvo', level: 3 },
+    ]
+    const hash = encodeSharedArmy(board)
+    assert.ok(hash.startsWith('#exercito=v1:'))
+    assert.ok(hash.includes('s.2.0'))
+    assert.ok(hash.includes('g.1.5'))
+    assert.ok(hash.includes('p.3.11'))
+  })
+
+  it('parseSharedArmy aceita hash válido', () => {
+    const res = parseSharedArmy('#exercito=v1:s.2.0,g.1.5,p.3.11')
+    assert.ok(res.ok)
+    assert.strictEqual(res.board.length, 3)
+    assert.strictEqual(res.board[0].cell, 0)
+    assert.strictEqual(res.board[0].familyId, 'siri')
+    assert.strictEqual(res.board[0].level, 2)
+  })
+
+  it('parseSharedArmy rejeita tamanho > 160 chars', () => {
+    const long = 'v1:' + 's.1.0,'.repeat(50) // > 160 chars
+    const res = parseSharedArmy('#exercito=' + long)
+    assert.strictEqual(res.ok, false)
+  })
+
+  it('parseSharedArmy rejeita célula repetida', () => {
+    const res = parseSharedArmy('#exercito=v1:s.1.0,s.2.0')
+    assert.strictEqual(res.ok, false)
+  })
+
+  it('parseSharedArmy rejeita nível fora de 1..3', () => {
+    const res = parseSharedArmy('#exercito=v1:s.4.0')
+    assert.strictEqual(res.ok, false)
+    const res2 = parseSharedArmy('#exercito=v1:s.0.0')
+    assert.strictEqual(res2.ok, false)
+  })
+
+  it('parseSharedArmy rejeita célula fora de 0..11', () => {
+    const res = parseSharedArmy('#exercito=v1:s.1.12')
+    assert.strictEqual(res.ok, false)
+    const res2 = parseSharedArmy('#exercito=v1:s.1.-1')
+    assert.strictEqual(res2.ok, false)
+  })
+
+  it('parseSharedArmy rejeita prefixo inválido', () => {
+    const res = parseSharedArmy('#exercito=v2:s.1.0')
+    assert.strictEqual(res.ok, false)
+    const res2 = parseSharedArmy('#exercito=s.1.0')
+    assert.strictEqual(res2.ok, false)
+  })
+
+  it('round-trip encode/decode', () => {
+    const board = [
+      { cell: 0, familyId: 'siri', level: 1 },
+      { cell: 4, familyId: 'gaivota', level: 2 },
+      { cell: 9, familyId: 'polvo', level: 3 },
+    ]
+    const hash = encodeSharedArmy(board)
+    const res = parseSharedArmy(hash)
+    assert.ok(res.ok)
+    assert.strictEqual(res.board.length, 3)
+    for (const u of res.board) {
+      const orig = board.find((b) => b.cell === u.cell)
+      assert.ok(orig)
+      assert.strictEqual(u.familyId, orig.familyId)
+      assert.strictEqual(u.level, orig.level)
+    }
+  })
+})

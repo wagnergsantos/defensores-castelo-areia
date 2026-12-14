@@ -1,13 +1,27 @@
 <!doctype html>
-<html lang="en">
+<html lang="pt-BR">
   <head>
     <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="theme-color" content="#f0c27b" />
+    <title>Defensores do Castelo de Areia</title>
+    <meta name="description" content="Jogo de merge auto-battler em retrato 9:16. Recrute defensores, funda pares e defenda o castelo de areia até o chefão Javali Colossal." />
+    <!-- Open Graph (Etapa 2) -->
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="Defensores do Castelo de Areia" />
+    <meta property="og:description" content="Recrute defensores, funda pares e defenda o castelo de areia até o chefão Javali Colossal. Jogue direto no navegador, sem cadastro." />
+    <meta property="og:image" content="/og-cover.webp" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>defensores-castelo-areia</title>
+    <link rel="stylesheet" href="/src/style.css" />
+    <script type="module" src="/src/main.js"></script>
   </head>
   <body>
-    <div id="app"></div>
-    <script type="module" src="/src/main.js"></script>
+    <div id="app">
+      <header id="hud-top"></header>
+      <div id="arena-host"></div>
+      <footer id="hud-bottom"></footer>
+    </div>
   </body>
 </html>

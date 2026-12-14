@@ -1,296 +1,413 @@
+/* Defensores do Castelo de Areia — UI HTML/CSS, layout retrato 9:16 */
+
 :root {
-  --text: #6b6375;
-  --text-h: #08060d;
-  --bg: #fff;
-  --border: #e5e4e7;
-  --code-bg: #f4f3ec;
-  --accent: #aa3bff;
-  --accent-bg: rgba(170, 59, 255, 0.1);
-  --accent-border: rgba(170, 59, 255, 0.5);
-  --social-bg: rgba(244, 243, 236, 0.5);
-  --shadow:
-    rgba(0, 0, 0, 0.1) 0 10px 15px -3px, rgba(0, 0, 0, 0.05) 0 4px 6px -2px;
+  --bg: #f7e7d2;
+  --panel: #ffffff;
+  --text: #4a3a2e;
+  --text-h: #2d221a;
+  --accent: #e8833a;
+  --accent-hover: #d96b22;
+  --gold: #f4c542;
+  --green: #6abf69;
+  --red: #d9534f;
+  --border: #e3c9a8;
+  --shadow: rgba(0, 0, 0, 0.12) 0 8px 24px -4px;
+  --font: system-ui, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
 
-  --sans: system-ui, 'Segoe UI', Roboto, sans-serif;
-  --heading: system-ui, 'Segoe UI', Roboto, sans-serif;
-  --mono: ui-monospace, Consolas, monospace;
-
-  font: 18px/145% var(--sans);
-  letter-spacing: 0.18px;
-  color-scheme: light dark;
+  font: 16px/1.5 var(--font);
   color: var(--text);
   background: var(--bg);
-  font-synthesis: none;
-  text-rendering: optimizeLegibility;
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
-
-  @media (max-width: 1024px) {
-    font-size: 16px;
-  }
+  color-scheme: light;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --text: #9ca3af;
-    --text-h: #f3f4f6;
-    --bg: #16171d;
-    --border: #2e303a;
-    --code-bg: #1f2028;
-    --accent: #c084fc;
-    --accent-bg: rgba(192, 132, 252, 0.15);
-    --accent-border: rgba(192, 132, 252, 0.5);
-    --social-bg: rgba(47, 48, 58, 0.5);
-    --shadow:
-      rgba(0, 0, 0, 0.4) 0 10px 15px -3px, rgba(0, 0, 0, 0.25) 0 4px 6px -2px;
-  }
-
-  #social .button-icon {
-    filter: invert(1) brightness(2);
-  }
-}
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; width: 100%; height: 100%; }
 
 body {
-  margin: 0;
+  height: 100dvh;
+  overflow: hidden;
+  background: #e8d3b0;
+  /* Moldura de praia no desktop */
+  background-image:
+    radial-gradient(circle at 50% 0%, #f0c27b 0%, transparent 55%),
+    radial-gradient(circle at 50% 100%, #d4a373 0%, transparent 55%);
+  background-repeat: no-repeat;
 }
 
-h1,
-h2 {
-  font-family: var(--heading);
-  font-weight: 500;
-  color: var(--text-h);
-}
-
-h1 {
-  font-size: 56px;
-  letter-spacing: -1.68px;
-  margin: 32px 0;
-  @media (max-width: 1024px) {
-    font-size: 36px;
-    margin: 20px 0;
-  }
-}
-h2 {
-  font-size: 24px;
-  line-height: 118%;
-  letter-spacing: -0.24px;
-  margin: 0 0 8px;
-  @media (max-width: 1024px) {
-    font-size: 20px;
-  }
-}
-p {
-  margin: 0;
-}
-
-code,
-.counter {
-  font-family: var(--mono);
-  display: inline-flex;
-  border-radius: 4px;
-  color: var(--text-h);
-}
-
-code {
-  font-size: 15px;
-  line-height: 135%;
-  padding: 4px 8px;
-  background: var(--code-bg);
-}
-
-.counter {
-  font-size: 16px;
-  padding: 5px 10px;
-  border-radius: 5px;
-  color: var(--accent);
-  background: var(--accent-bg);
-  border: 2px solid transparent;
-  transition: border-color 0.3s;
-  margin-bottom: 24px;
-
-  &:hover {
-    border-color: var(--accent-border);
-  }
-  &:focus-visible {
-    outline: 2px solid var(--accent);
-    outline-offset: 2px;
-  }
-}
-
-.hero {
-  position: relative;
-
-  .base,
-  .framework,
-  .vite {
-    inset-inline: 0;
-    margin: 0 auto;
-  }
-
-  .base {
-    width: 170px;
-    position: relative;
-    z-index: 0;
-  }
-
-  .framework,
-  .vite {
-    position: absolute;
-  }
-
-  .framework {
-    z-index: 1;
-    top: 34px;
-    height: 28px;
-    transform: perspective(2000px) rotateZ(300deg) rotateX(44deg) rotateY(39deg)
-      scale(1.4);
-  }
-
-  .vite {
-    z-index: 0;
-    top: 107px;
-    height: 26px;
-    width: auto;
-    transform: perspective(2000px) rotateZ(300deg) rotateX(40deg) rotateY(39deg)
-      scale(0.8);
-  }
-}
-
+/* Coluna central do jogo: 9:16, centralizada no desktop, full em mobile */
 #app {
-  width: 1126px;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  width: 100%;
   max-width: 100%;
+  position: relative;
+}
+
+/* Área de jogo travada em aspect-ratio 9:16 com safe areas */
+#game-area {
+  aspect-ratio: 9 / 16;
+  width: 100%;
+  max-width: 420px;
   margin: 0 auto;
-  text-align: center;
-  border-inline: 1px solid var(--border);
-  min-height: 100svh;
+  position: relative;
+  background: #ffffff;
+  border: 6px solid #c8a473;
+  border-radius: 16px;
+  box-shadow: var(--shadow);
+  overflow: hidden;
+}
+
+/* Contêiner da arena: altura flexível, sem padding, sem override de canvas */
+#arena-host {
+  width: 100%;
+  height: 100%;
+  position: relative;
+  background: #bde0fe;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* HUD topo */
+#hud-top {
   display: flex;
   flex-direction: column;
-  box-sizing: border-box;
+  gap: 8px;
+  padding: 12px 16px 4px;
+  background: var(--panel);
+  border-bottom: 2px solid var(--border);
 }
 
-#center {
+.hud-row {
   display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.stage-badge {
+  font-weight: 700;
+  font-size: 18px;
+  color: var(--text-h);
+}
+
+.shells {
+  font-weight: 700;
+  font-size: 18px;
+  color: var(--accent);
+  background: #fff7e3;
+  padding: 4px 10px;
+  border-radius: 20px;
+  border: 1px solid var(--border);
+}
+
+.boss-hp-wrap {
+  display: none;
   flex-direction: column;
-  gap: 25px;
-  place-content: center;
-  place-items: center;
-  flex-grow: 1;
-
-  @media (max-width: 1024px) {
-    padding: 32px 20px 24px;
-    gap: 18px;
-  }
+  align-items: center;
+  gap: 4px;
+  margin-top: 6px;
+}
+.boss-hp-wrap.visible { display: flex; }
+.boss-hp-label { font-size: 12px; font-weight: 700; color: var(--text-h); text-transform: uppercase; letter-spacing: 0.5px; }
+.boss-hp-bar {
+  width: 100%;
+  max-width: 220px;
+  height: 10px;
+  background: #e3d4c0;
+  border-radius: 6px;
+  overflow: hidden;
+  border: 1px solid var(--border);
+}
+.boss-hp-fill {
+  height: 100%;
+  width: 100%;
+  background: var(--red);
+  transition: width 0.2s ease;
 }
 
-#next-steps {
-  display: flex;
-  border-top: 1px solid var(--border);
-  text-align: left;
-
-  & > div {
-    flex: 1 1 0;
-    padding: 32px;
-    @media (max-width: 1024px) {
-      padding: 24px 20px;
-    }
-  }
-
-  .icon {
-    margin-bottom: 16px;
-    width: 22px;
-    height: 22px;
-  }
-
-  @media (max-width: 1024px) {
-    flex-direction: column;
-    text-align: center;
-  }
-}
-
-#docs {
-  border-right: 1px solid var(--border);
-
-  @media (max-width: 1024px) {
-    border-right: none;
-    border-bottom: 1px solid var(--border);
-  }
-}
-
-#next-steps ul {
-  list-style: none;
-  padding: 0;
+.secondary-actions {
   display: flex;
   gap: 8px;
-  margin: 32px 0 0;
+  margin-top: 6px;
+  flex-wrap: wrap;
+}
+.btn {
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+  border: none;
+  border-radius: 10px;
+  padding: 8px 14px;
+  transition: transform 0.05s, opacity 0.2s;
+  touch-action: manipulation;
+}
+.btn:active { transform: scale(0.96); }
+.btn:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+.btn-primary { background: var(--accent); color: #fff; }
+.btn-primary:not(:disabled):hover { background: var(--accent-hover); }
+.btn-ghost { background: var(--panel); color: var(--text-h); border: 1px solid var(--border); }
+.btn-ghost:not(:disabled):hover { background: #f2e8d8; }
+.btn-danger { background: var(--red); color: #fff; }
+.btn-sm { padding: 6px 12px; font-size: 14px; }
 
-  .logo {
-    height: 18px;
-  }
+/* Arena centro (já definido via #arena-host) */
 
-  a {
-    color: var(--text-h);
-    font-size: 16px;
-    border-radius: 6px;
-    background: var(--social-bg);
-    display: flex;
-    padding: 6px 12px;
-    align-items: center;
-    gap: 8px;
-    text-decoration: none;
-    transition: box-shadow 0.3s;
-
-    &:hover {
-      box-shadow: var(--shadow);
-    }
-    .button-icon {
-      height: 18px;
-      width: 18px;
-    }
-  }
-
-  @media (max-width: 1024px) {
-    margin-top: 20px;
-    flex-wrap: wrap;
-    justify-content: center;
-
-    li {
-      flex: 1 1 calc(50% - 8px);
-    }
-
-    a {
-      width: 100%;
-      justify-content: center;
-      box-sizing: border-box;
-    }
-  }
+/* HUD bottom: loja e ação */
+#hud-bottom {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 8px 16px 16px;
+  background: var(--panel);
+  border-top: 2px solid var(--border);
 }
 
-#spacer {
-  height: 88px;
-  border-top: 1px solid var(--border);
-  @media (max-width: 1024px) {
-    height: 48px;
-  }
+.shop-row {
+  display: flex;
+  gap: 8px;
+  justify-content: center;
+  flex-wrap: wrap;
 }
+.shop-btn {
+  flex: 1;
+  min-width: 90px;
+  background: #fff;
+  color: var(--text-h);
+  border: 2px solid var(--border);
+  border-radius: 12px;
+  padding: 10px 8px;
+  font-weight: 700;
+  font-size: 14px;
+}
+.shop-btn:not(:disabled):hover { background: #f7efe4; border-color: var(--accent); }
+.shop-btn:disabled { opacity: 0.55; cursor: not-allowed; }
+.shop-cost { font-size: 12px; opacity: 0.8; display: block; margin-top: 2px; }
 
-.ticks {
-  position: relative;
+.fight-row {
+  display: flex;
+  justify-content: center;
+  gap: 10px;
+}
+.btn-fight {
+  background: var(--green);
+  color: #fff;
+  min-width: 140px;
+  padding: 12px 16px;
+  font-size: 16px;
+}
+.btn-fight:not(:disabled):hover { background: #5aa859; }
+.btn-fight:disabled { opacity: 0.55; }
+
+/* Botão contextual Vender (+X) — altura fixa reservada para não redimensionar a arena */
+.sell-wrap {
+  display: flex;
+  justify-content: center;
+  margin-top: 6px;
+  height: 40px;
+  visibility: hidden;
+}
+.sell-wrap.visible { visibility: visible; }
+.btn-sell {
+  background: var(--red);
+  color: #fff;
+  min-width: 150px;
+  padding: 8px 14px;
+  font-weight: 700;
+}
+.btn-sell:not(:disabled):hover { background: #c4433f; }
+
+/* Recomeçar em 2 toques (confirmação de 3s) */
+.reset-confirm {
+  display: none;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 8px;
+}
+.reset-confirm.visible { display: flex; }
+.btn-reset-confirm { background: var(--red); color: #fff; padding: 6px 14px; font-size: 14px; }
+.btn-reset-cancel { background: #e3d4c0; color: var(--text-h); padding: 6px 14px; font-size: 14px; }
+
+/* Modal de resultado / Tela de Campeão */
+.modal {
+  display: none;
+  position: fixed;
+  inset: 0;
+  background: rgba(45, 34, 26, 0.55);
+  backdrop-filter: blur(4px);
+  z-index: 50;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  touch-action: none;
+}
+.modal.visible { display: flex; }
+.modal-card {
+  background: var(--panel);
+  border-radius: 20px;
+  padding: 28px 24px;
+  text-align: center;
+  max-width: 320px;
   width: 100%;
-
-  &::before,
-  &::after {
-    content: '';
-    position: absolute;
-    top: -4.5px;
-    border: 5px solid transparent;
-  }
-
-  &::before {
-    left: 0;
-    border-left-color: var(--border);
-  }
-  &::after {
-    right: 0;
-    border-right-color: var(--border);
-  }
+  box-shadow: var(--shadow);
+  border: 3px solid var(--border);
 }
+.modal-title { font-size: 26px; font-weight: 800; color: var(--text-h); margin: 0 0 8px; line-height: 1.2; }
+.modal-sub { font-size: 15px; color: var(--text); margin: 0 0 18px; }
+.modal-actions { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
+
+.champion { border-color: var(--gold); background: #fffdf3; }
+.champion .modal-title { color: #8a5a00; }
+
+/* Créditos rodapé */
+.credits {
+  font-size: 12px;
+  color: #8a735e;
+  text-align: center;
+  margin-top: 8px;
+}
+
+/* Onboarding: mãozinha (Etapa 2) */
+.onboarding {
+  display: none;
+  position: absolute;
+  inset: 0;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+  z-index: 30;
+  background: rgba(255,255,255,0.55);
+}
+.onboarding.visible { display: flex; flex-direction: column; gap: 10px; }
+.hand {
+  font-size: 42px;
+  animation: tap 1.6s ease-in-out infinite;
+}
+@keyframes tap {
+  0%, 100% { transform: translateY(0) rotate(-8deg); }
+  50% { transform: translateY(14px) rotate(8deg); }
+}
+.onboarding p { margin: 0; font-weight: 700; color: var(--text-h); font-size: 14px; }
+
+/* Barra debug (Etapa 2) */
+.debug-bar {
+  display: none;
+  gap: 6px;
+  justify-content: center;
+  padding: 6px 10px;
+  background: #333;
+  color: #fff;
+  font-size: 12px;
+  font-family: ui-monospace, monospace;
+}
+.debug-bar.visible { display: flex; }
+.debug-bar .btn { font-size: 12px; padding: 4px 8px; }
+
+/* Álbum / banner compartilhado (Etapa 2) */
+.shared-banner {
+  display: none;
+  gap: 8px;
+  justify-content: center;
+  padding: 6px 10px;
+  background: #fff9c4;
+  color: #7a5c00;
+  font-size: 13px;
+  font-weight: 700;
+}
+.shared-banner.visible { display: flex; }
+
+/* Álbum da Praia */
+.album-modal .album-card { max-width: 340px; }
+.album-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  gap: 14px;
+  margin-top: 12px;
+}
+.album-item {
+  background: var(--panel);
+  border: 2px solid var(--border);
+  border-radius: 14px;
+  padding: 10px 8px 12px;
+  text-align: center;
+  position: relative;
+}
+.album-item-locked {
+  opacity: 0.55;
+  filter: grayscale(0.6);
+}
+.album-thumb {
+  width: 100%;
+  aspect-ratio: 1;
+  border-radius: 10px;
+  margin-bottom: 8px;
+  background: #e3d4c0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 34px;
+}
+.album-stars {
+  position: absolute;
+  top: 6px;
+  left: 6px;
+  font-size: 12px;
+  color: #f4c542;
+  text-shadow: 0 0 4px #000;
+}
+.album-name {
+  font-weight: 800;
+  color: var(--text-h);
+  font-size: 14px;
+  margin-bottom: 4px;
+}
+.album-quote {
+  font-size: 12px;
+  color: #6b5b4e;
+  line-height: 1.35;
+}
+.album-lock {
+  position: absolute;
+  inset: 0;
+  background: rgba(20, 15, 10, 0.55);
+  border-radius: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 34px;
+  color: #000;
+}
+
+/* Regras anti-gesto: sem scroll/zoom/seleção acidental no jogo */
+#game-area, #arena-host, #hud-top, #hud-bottom {
+  touch-action: none;
+  overscroll-behavior: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+}
+
+/* Desktop: centralizar a área 9:16 com moldura de praia */
+@media (min-width: 769px) {
+  body { background: #e8d3b0; }
+  #game-area { max-width: 420px; }
+}
+
+/* Toast */
+.toast {
+  position: fixed;
+  bottom: 24px;
+  left: 50%;
+  transform: translateX(-50%) translateY(120px);
+  background: var(--text-h);
+  color: #fff;
+  padding: 10px 16px;
+  border-radius: 10px;
+  font-size: 14px;
+  z-index: 60;
+  transition: transform 0.25s;
+  pointer-events: none;
+}
+.toast.show { transform: translateX(-50%) translateY(0); }

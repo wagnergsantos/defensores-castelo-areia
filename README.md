@@ -16,16 +16,32 @@ npm install
 npm run dev      # servidor de desenvolvimento
 npm run build    # build de produção em dist/
 npm run preview  # prévia do build de produção
+npm test         # testes unitários (node:test)
+npm run balance  # runner CLI de balanceamento
 ```
 
 ## Estrutura do repositório
 
 - [`docs/designs/defensores-do-castelo-de-areia.md`](./docs/designs/defensores-do-castelo-de-areia.md) — documento de design da V1
-- `src/` — código-fonte da aplicação
-- `public/` — arquivos estáticos públicos
-- `.agents/skills/` e `skills-lock.json` — skills oficiais do Phaser 4 (`phaser.io`) configuradas para desenvolvimento assistido
+- `src/data/` — tabelas de balanceamento (units, stages, recipes)
+- `src/core/` — camada de domínio (board, economy, sim, storage, store, share, stageGenerator)
+- `src/arena/` — renderer Phaser 4.3 (createArena, BootScene, ArenaScene)
+- `src/ui/` — controladores de UI (hud, album, debugBar)
+- `scripts/` — balance.mjs (runner de balanceamento Node)
+- `tests/` — testes unitários (node:test)
+- `public/` — arquivos estáticos públicos (sprites WebP, áudio, OG)
+- `.agents/skills/` e `skills-lock.json` — skills oficiais do Phaser 4
 
 ## Etapas planejadas (V1)
 
-- **Etapa 1:** tabuleiro 4×6, compra, fusão, simulação pura (`sim.js`), 5 fases (até o Javali Colossal), salvamento local e publicação.
-- **Etapa 2:** fases variadas por nível de poder, Álbum da Praia (`?vitrine=1`), compartilhamento (`#exercito=...`), onboarding sem texto, SFX com botão de mudo e castelo em 3 estados.
+- **Etapa 1 (obrigatória):** tabuleiro 4×6, compra, fusão, simulação pura (`sim.js`), 5 fases fixas (até o Javali Colossal), salvamento cirúrgico local, Recomeçar em 2 toques, validador Node, publicação estática.
+- **Etapa 2:** fases variadas por nível de poder (`stageGenerator.js`), Álbum da Praia (`?vitrine=1`), compartilhamento (`#exercito=...`), onboarding sem texto, SFX com botão de mudo, castelo em 3 estados, Open Graph, modo `?debug=1`.
+
+## Testes
+
+```powershell
+npm test          # todos os testes unitários
+npm run balance   # balanceamento de combate (100 formações por fase)
+```
+
+**Cobertura atual:** `sim.js` (combate), `board.js` (tabuleiro/fusão), `economy.js` (conchas/recompensas), `store.js` (máquina de estados), `storage.js` (persistência cirúrgica), `share.js` (codec `#exercito=`), `stageGenerator.js` (sorteio de fases).
