@@ -560,18 +560,135 @@ body {
   border: 1px solid #333;
 }
 
-/* Álbum / banner compartilhado (Etapa 2) */
-.shared-banner {
-  display: none;
-  gap: 8px;
-  justify-content: center;
-  padding: 6px 10px;
-  background: #fff9c4;
-  color: #7a5c00;
+/* Modal de exército compartilhado (#exercito=...) */
+.shared-modal {
+  z-index: 48;
+  background: #e8d3b0;
+  background-image:
+    radial-gradient(circle at 50% 0%, #f0c27b 0%, transparent 55%),
+    radial-gradient(circle at 50% 100%, #d4a373 0%, transparent 55%);
+  background-repeat: no-repeat;
+  backdrop-filter: none;
+  padding: 16px;
+  touch-action: pan-y;
+}
+.shared-modal-card {
+  background: var(--panel);
+  border: 3px solid var(--border);
+  border-radius: 20px;
+  box-shadow: var(--shadow);
+  width: 100%;
+  max-width: 440px;
+  max-height: 92dvh;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  padding: 18px 16px 16px;
+}
+.shared-modal-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+}
+.shared-modal-header .modal-title {
+  margin: 0;
+  font-size: 20px;
+  text-align: left;
+}
+.shared-modal-sub {
+  margin: 2px 0 0;
   font-size: 13px;
   font-weight: 700;
+  color: #7a6450;
 }
-.shared-banner.visible { display: flex; }
+.shared-close-btn {
+  flex-shrink: 0;
+  font-size: 18px;
+}
+.shared-board-scene {
+  margin: 12px 0 14px;
+  background: #f3dfb9;
+  border: 2px solid #c8a473;
+  border-radius: 14px;
+  overflow: hidden;
+  padding-top: 8px;
+}
+.shared-board-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 1.5px;
+  margin: 0 8px;
+  background: rgba(140, 109, 70, 0.58);
+  border: 2px solid rgba(140, 109, 70, 0.8);
+}
+.shared-cell {
+  aspect-ratio: 170 / 138;
+  background: #f5e6c8;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 4px 3px 3px;
+  min-width: 0;
+  overflow: hidden;
+}
+.shared-unit {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+}
+.shared-unit-svg {
+  display: block;
+  height: auto;
+  max-height: 78%;
+  aspect-ratio: 1;
+  filter: drop-shadow(0 1px 2px rgba(45, 34, 26, 0.24));
+}
+.shared-unit-level-1 .shared-unit-svg { width: 52%; }
+.shared-unit-level-2 .shared-unit-svg { width: 60%; }
+.shared-unit-level-3 .shared-unit-svg { width: 68%; }
+.shared-unit-stars {
+  font-size: clamp(9px, 2.6vw, 12px);
+  line-height: 1;
+  color: #f4c542;
+  text-shadow:
+    -1px -1px 0 #000,
+     1px -1px 0 #000,
+    -1px  1px 0 #000,
+     1px  1px 0 #000;
+}
+.shared-castle-strip {
+  display: flex;
+  justify-content: center;
+  padding: 6px 0 2px;
+}
+.shared-castle-svg {
+  width: clamp(78px, 24%, 108px);
+  height: auto;
+  display: block;
+}
+.shared-sea-strip {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+}
+.shared-sea-strip .sea-wet { height: 5px; background: #e2c799; }
+.shared-sea-strip .sea-foam { height: 3px; background: #eef8fc; }
+.shared-sea-strip .sea-shallow { height: 7px; background: #7ec8e3; }
+.shared-sea-strip .sea-deep { height: 6px; background: #5ab2d6; }
+.shared-modal-actions {
+  display: flex;
+  justify-content: center;
+}
+.btn-shared-dismiss {
+  width: 100%;
+  min-height: 44px;
+  font-size: 15px;
+  border-radius: 12px;
+}
 
 /* Álbum da Praia */
 .album-modal {

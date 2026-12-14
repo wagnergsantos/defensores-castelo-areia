@@ -7,6 +7,7 @@
 
 import Phaser from 'phaser'
 import {
+  DEFENDER_BADGES,
   defenderTextureKey,
   ENEMY_TEXTURE_KEYS,
   CASTLE_TEXTURE_KEYS,
@@ -18,15 +19,9 @@ const LEVELS = [1, 2, 3]
 
 const CREATURE_BADGES = {
   // Defensores (borda branca)
-  siri_1: { code: 'S1', label: 'Siri', fill: '#e85d5d', isEnemy: false },
-  siri_2: { code: 'S2', label: 'Carang.', fill: '#d94848', isEnemy: false },
-  siri_3: { code: 'S3', label: 'Colossal', fill: '#b83232', isEnemy: false },
-  gaivota_1: { code: 'G1', label: 'Gaivota', fill: '#7ab3ff', isEnemy: false },
-  gaivota_2: { code: 'G2', label: 'Albatroz', fill: '#4d94ff', isEnemy: false },
-  gaivota_3: { code: 'G3', label: 'Tempest.', fill: '#2563eb', isEnemy: false },
-  polvo_1: { code: 'L1', label: 'Lula', fill: '#b36bff', isEnemy: false },
-  polvo_2: { code: 'P2', label: 'Polvo', fill: '#9333ea', isEnemy: false },
-  polvo_3: { code: 'K3', label: 'Kraken', fill: '#6b21a8', isEnemy: false },
+  ...Object.fromEntries(
+    Object.entries(DEFENDER_BADGES).map(([key, meta]) => [key, { ...meta, isEnemy: false }])
+  ),
   // Inimigos (borda escura)
   cobra: { code: 'CO', label: 'Cobra', fill: '#7c3aed', isEnemy: true },
   arvore: { code: 'AR', label: 'Árvore', fill: '#65a30d', isEnemy: true },

@@ -151,9 +151,12 @@ export class ArenaScene extends Phaser.Scene {
   renderBoard(state) {
     this.clearUnits()
 
-    const board = (state.mode === 'VIEW_SHARED' && state.sharedBoard)
-      ? state.sharedBoard
-      : (state.board || [])
+    if (state.mode === 'VIEW_SHARED') {
+      this.updateCastleVisual(state)
+      return
+    }
+
+    const board = state.board || []
     const mode = state.mode
 
     // Defensores
@@ -165,7 +168,7 @@ export class ArenaScene extends Phaser.Scene {
     }
 
     // Inimigos da fase atual (somente leitura para planejamento, linhas 0..2)
-    if (mode === 'PREP' || mode === 'VIEW_SHARED' || mode === 'RESULT') {
+    if (mode === 'PREP' || mode === 'RESULT') {
       const composition = this.getCurrentComposition(state)
       const stageMeta = STAGE_META[String(state.unlockedStage)] || { enemyStars: 1 }
       for (const slot of composition) {

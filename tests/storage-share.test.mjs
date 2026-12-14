@@ -7,6 +7,7 @@ import { createStorage, sanitizeSave, STORAGE_KEY, SCHEMA_VERSION } from '../src
 import { createGameStore } from '../src/core/store.js'
 import { parseSharedArmy, encodeSharedArmy } from '../src/core/share.js'
 import { FIXED_STAGE_COMPOSITIONS, MAX_STAGE } from '../src/data/stages.js'
+import { DEFENDER_FAMILIES, DEFENDER_BADGES, defenderTextureKey } from '../src/data/units.js'
 
 describe('storage.js sanitização', () => {
   it('JSON inválido → estado padrão limpo', () => {
@@ -367,6 +368,19 @@ describe('share.js codec #exercito=', () => {
       assert.ok(orig)
       assert.strictEqual(u.familyId, orig.familyId)
       assert.strictEqual(u.level, orig.level)
+    }
+  })
+
+  it('DEFENDER_BADGES cobre todas as famílias e níveis 1..3', () => {
+    for (const familyId of DEFENDER_FAMILIES) {
+      for (let level = 1; level <= 3; level += 1) {
+        const key = defenderTextureKey(familyId, level)
+        const badge = DEFENDER_BADGES[key]
+        assert.ok(badge, `Falta badge para ${key}`)
+        assert.ok(typeof badge.code === 'string' && badge.code.length > 0)
+        assert.ok(typeof badge.label === 'string' && badge.label.length > 0)
+        assert.match(badge.fill, /^#[0-9a-f]{6}$/i)
+      }
     }
   })
 })

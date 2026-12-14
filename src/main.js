@@ -11,6 +11,7 @@ import { MAX_STAGE } from './data/stages.js'
 import { mountHUD } from './ui/hud.js'
 import { mountAlbum } from './ui/album.js'
 import { mountDebugBar } from './ui/debugBar.js'
+import { mountSharedArmyModal } from './ui/sharedArmyModal.js'
 import { createArena } from './arena/createArena.js'
 
 const storage = createStorage()
@@ -84,30 +85,15 @@ function closeAlbum() {
 }
 let albumOpen = false
 
-// Banner de visualização compartilhada (#exercito=...)
-let sharedBanner
-function showSharedBanner() {
-  if (sharedBanner) return
-  const el = document.createElement('div')
-  el.className = 'shared-banner visible'
-  el.setAttribute('aria-label', 'Exército compartilhado — modo somente visualização')
-  el.innerHTML = `
-    <span>Exército compartilhado (somente visualização)</span>
-    <button id="btn-shared-play" class="btn btn-sm btn-primary">Jogar</button>
-  `
-  // Inserir logo abaixo do HUD topo
-  const hudTop = document.getElementById('hud-top')
-  hudTop.parentNode.insertBefore(el, hudTop.nextSibling)
-  sharedBanner = el
-  document.getElementById('btn-shared-play').addEventListener('click', () => {
-    store.exitSharedView()
-    window.history.replaceState(null, '', window.location.pathname + window.location.search)
-    // Após sair do modo compartilhado, voltar ao PREP normal do próprio save
-    window.location.reload()
-  })
-}
-function hideSharedBanner() {
-  if (sharedBanner) { sharedBanner.remove(); sharedBanner = null }
+// Modal de visualização compartilhada (#exercito=...)
+let sharedArmyModal = null
+function handleExitSharedView() {
+  if (sharedArmyModal) {
+    sharedArmyModal.destroy()
+    sharedArmyModal = null
+  }
+  window.history.replaceState(null, '', window.location.pathname + window.location.search)
+  store.exitSharedView()
 }
 
 // Barra de depuração (?debug=1)
@@ -116,13 +102,17 @@ mountDebugBar(store, { matchLog })
 mountHUD(store, { onOpenAlbum: openAlbum, onCloseAlbum: closeAlbum })
 createArena(store)
 
-// Se VIEW_SHARED, exibir banner compartilhado
-if (initialMode === 'VIEW_SHARED') {
-  showSharedBanner()
+// Se VIEW_SHARED, exibir modal somente com a formação compartilhada
+if (initialMode === 'VIEW_SHARED' && sharedBoard) {
+  sharedArmyModal = mountSharedArmyModal(sharedBoard, { onClose: handleExitSharedView })
+  sharedArmyModal.open()
 }
 
 store.subscribe((_state, event) => {
-  if (event === 'RESET') hideSharedBanner()
+  if (event === 'RESET' && sharedArmyModal) {
+    sharedArmyModal.destroy()
+    sharedArmyModal = null
+  }
 })
 
 // Se ?vitrine=1 no boot com VIEW_SHARED, abrir álbum por cima; se só ?vitrine=1, abrir álbum em PREP

@@ -47,6 +47,19 @@ export const DEFENDER_BASE_STATS = {
 // Escala visual por nível (multiplicador sobre o tamanho base ~92 px em Nv2)
 export const DEFENDER_SCALE = { 1: 0.85, 2: 1.0, 3: 1.25 };
 
+// Metadados visuais dos badges de defensores (BootScene + modal de exército compartilhado)
+export const DEFENDER_BADGES = {
+  siri_1: { code: 'S1', label: 'Siri', fill: '#e85d5d' },
+  siri_2: { code: 'S2', label: 'Carang.', fill: '#d94848' },
+  siri_3: { code: 'S3', label: 'Colossal', fill: '#b83232' },
+  gaivota_1: { code: 'G1', label: 'Gaivota', fill: '#7ab3ff' },
+  gaivota_2: { code: 'G2', label: 'Albatroz', fill: '#4d94ff' },
+  gaivota_3: { code: 'G3', label: 'Tempest.', fill: '#2563eb' },
+  polvo_1: { code: 'L1', label: 'Lula', fill: '#b36bff' },
+  polvo_2: { code: 'P2', label: 'Polvo', fill: '#9333ea' },
+  polvo_3: { code: 'K3', label: 'Kraken', fill: '#6b21a8' },
+};
+
 // Chaves de textura: uma por evolução (9 defensores)
 export function defenderTextureKey(familyId, level) {
   return `${familyId}_${level}`;
