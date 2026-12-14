@@ -1,13 +1,13 @@
 // Defensores do Castelo de Areia — BootScene (Phaser 4.3).
-// Gera todas as texturas programaticamente com Graphics.generateTexture(),
-// sem depender de arquivos WebP externos. Isso elimina problemas de
-// decodificação WebP em navegadores e MIME types no servidor.
-// As cores/formas são placeholders; substituir pelos sprites finais após
-// validação com a criança (Open Question do design).
+// Carrega os sprites finais já validados (DEFENDER_SPRITES) e gera
+// programaticamente, com Graphics.generateTexture(), as texturas das
+// criaturas que ainda não têm sprite (badges placeholder) e o cenário.
+// Se um arquivo de sprite falhar ao carregar, o badge entra como fallback.
 
 import Phaser from 'phaser'
 import {
   DEFENDER_BADGES,
+  DEFENDER_SPRITES,
   defenderTextureKey,
   ENEMY_TEXTURE_KEYS,
   CASTLE_TEXTURE_KEYS,
@@ -32,6 +32,17 @@ const CREATURE_BADGES = {
 }
 
 export class BootScene extends Phaser.Scene {
+  preload() {
+    const base = import.meta.env.BASE_URL || '/'
+    for (const [key, path] of Object.entries(DEFENDER_SPRITES)) {
+      this.load.image(key, `${base}${path}`)
+    }
+    // Falha de carregamento não quebra o jogo: create() gera o badge fallback.
+    this.load.on('loaderror', (file) => {
+      console.warn(`[BootScene] sprite não carregou, usando badge: ${file.key}`)
+    })
+  }
+
   create() {
     const expectedKeys = []
 
@@ -55,9 +66,11 @@ export class BootScene extends Phaser.Scene {
       expectedKeys.push(key)
     }
 
-    // Gerar textura para cada chave esperada
+    // Gerar textura para cada chave que ainda não veio de um sprite
     for (const key of expectedKeys) {
-      this.generateFallbackTexture(key)
+      if (!this.textures.exists(key)) {
+        this.generateFallbackTexture(key)
+      }
     }
 
     this.scene.start('ArenaScene')
