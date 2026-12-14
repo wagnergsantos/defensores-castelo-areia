@@ -1,6 +1,6 @@
 # Defensores do Castelo de Areia
 
-Jogo web 2D no gênero *merge auto-battler* com visual cartoon de praia, criado por pai e filho. O jogador compra defensores com conchas, funde pares iguais no tabuleiro **4×6 (4×3 por equipe)** e enfrenta **5 fases** até o chefão **Tubarão Gigante**.
+Jogo web 2D no gênero *merge auto-battler* com visual cartoon de praia, criado por pai e filho. O jogador compra defensores com conchas, funde pares iguais no tabuleiro **4×6 (4×3 por equipe)** e enfrenta **5 fases** até o chefão **Javali Colossal**.
 
 ## Stack
 
@@ -27,5 +27,5 @@ npm run preview  # prévia do build de produção
 
 ## Etapas planejadas (V1)
 
-- **Etapa 1:** tabuleiro 4×6, compra, fusão, simulação pura (`sim.js`), 5 fases (até o Tubarão Gigante), salvamento local e publicação.
-- **Etapa 2:** Álbum da Praia (`?vitrine=1`), compartilhamento (`#exercito=...`), onboarding sem texto, SFX com botão de mudo e castelo em 3 estados.
+- **Etapa 1:** tabuleiro 4×6, compra, fusão, simulação pura (`sim.js`), 5 fases (até o Javali Colossal), salvamento local e publicação.
+- **Etapa 2:** fases variadas por nível de poder, Álbum da Praia (`?vitrine=1`), compartilhamento (`#exercito=...`), onboarding sem texto, SFX com botão de mudo e castelo em 3 estados.
