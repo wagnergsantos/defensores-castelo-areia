@@ -61,7 +61,7 @@ export class ArenaScene extends Phaser.Scene {
     // Castelo de areia (estado intacto por padrão)
     this.castleSprite = this.add.image(this.scale.width / 2, this.scale.height - 60, CASTLE_TEXTURE_KEYS.intact)
     this.castleSprite.setDisplaySize(220, 160)
-    this.updateCastleVisual('intact')
+    // Estado inicial do castelo definido por renderBoard() → updateCastleVisualByState()
 
     // Subscribe a eventos de áudio da store (BUY, MERGE, BATTLE_END)
     // (SFX só na Etapa 2; aqui a estrutura está preparada)
