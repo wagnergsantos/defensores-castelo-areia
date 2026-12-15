@@ -39,9 +39,14 @@ export class BootScene extends Phaser.Scene {
     for (const [key, path] of Object.entries({ ...DEFENDER_SPRITES, ...ENEMY_SPRITES, ...CASTLE_SPRITES })) {
       this.load.image(key, `${base}${path}`)
     }
+    // SFX sintetizados (buy, merge, hit, win, lose). O Phaser escolhe o
+    // primeiro formato suportado pelo navegador; se falhar, playSfx ignora.
+    for (const sfx of ['buy', 'merge', 'hit', 'win', 'lose']) {
+      this.load.audio(`sfx_${sfx}`, [`${base}assets/audio/${sfx}.mp3`, `${base}assets/audio/${sfx}.m4a`])
+    }
     // Falha de carregamento não quebra o jogo: create() gera o badge fallback.
     this.load.on('loaderror', (file) => {
-      console.warn(`[BootScene] sprite não carregou, usando badge: ${file.key}`)
+      console.warn(`[BootScene] asset não carregou, usando fallback: ${file.key}`)
     })
   }
 
