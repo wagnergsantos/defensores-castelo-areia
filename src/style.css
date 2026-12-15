@@ -621,7 +621,10 @@ body {
 }
 .shared-board-scene {
   margin: 12px 0 14px;
-  background: #f3dfb9;
+  background-color: #f3dfb9;
+  background-size: cover;
+  background-position: center bottom;
+  background-repeat: no-repeat;
   border: 2px solid #c8a473;
   border-radius: 14px;
   overflow: hidden;
@@ -630,20 +633,27 @@ body {
 .shared-board-grid {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 1.5px;
+  gap: 0;
   margin: 0 8px;
-  background: rgba(140, 109, 70, 0.58);
-  border: 2px solid rgba(140, 109, 70, 0.8);
+  border: 2px solid rgba(140, 109, 70, 0.85);
 }
 .shared-cell {
   aspect-ratio: 170 / 138;
-  background: #f5e6c8;
+  background: rgba(255, 255, 255, 0.22);
+  border-right: 1.5px solid rgba(140, 109, 70, 0.65);
+  border-bottom: 1.5px solid rgba(140, 109, 70, 0.65);
   display: flex;
   align-items: center;
   justify-content: center;
   padding: 4px 3px 3px;
   min-width: 0;
   overflow: hidden;
+}
+.shared-cell:nth-child(4n) {
+  border-right: none;
+}
+.shared-cell:nth-child(n+9) {
+  border-bottom: none;
 }
 .shared-unit {
   width: 100%;
@@ -689,7 +699,7 @@ body {
 .shared-castle-strip {
   display: flex;
   justify-content: center;
-  padding: 6px 0 2px;
+  padding: 6px 0 0;
 }
 .shared-castle-svg {
   width: clamp(78px, 24%, 108px);
@@ -703,8 +713,11 @@ body {
 }
 .shared-sea-strip .sea-wet { height: 5px; background: #e2c799; }
 .shared-sea-strip .sea-foam { height: 3px; background: #eef8fc; }
-.shared-sea-strip .sea-shallow { height: 7px; background: #7ec8e3; }
-.shared-sea-strip .sea-deep { height: 6px; background: #5ab2d6; }
+.shared-sea-strip .sea-shallow { height: 8px; background: #7ec8e3; }
+.shared-sea-strip .sea-deep { height: 8px; background: #5ab2d6; }
+.shared-board-scene.has-beach-bg .shared-sea-strip > div {
+  background: transparent;
+}
 .shared-modal-actions {
   display: flex;
   justify-content: center;

@@ -1,7 +1,14 @@
 // Defensores do Castelo de Areia — Modal de Exército Compartilhado (#exercito=...).
 // Exibe somente a formação 4×3 recebida + castelo e faixa do mar, ocultando o restante do tabuleiro.
 
-import { DEFENDER_BADGES, DEFENDER_NAMES, DEFENDER_SPRITES, defenderTextureKey, CASTLE_SPRITES } from '../data/units.js'
+import {
+  DEFENDER_BADGES,
+  DEFENDER_NAMES,
+  DEFENDER_SPRITES,
+  defenderTextureKey,
+  CASTLE_SPRITES,
+  BEACH_BG_SPRITE,
+} from '../data/units.js'
 
 const CELL_COUNT = 12
 
@@ -167,6 +174,19 @@ export function mountSharedArmyModal(sharedBoard = [], { onClose } = {}) {
   scene.className = 'shared-board-scene'
   scene.setAttribute('role', 'region')
   scene.setAttribute('aria-label', 'Formação compartilhada do exército')
+
+  const beachBgUrl = `${import.meta.env.BASE_URL}${BEACH_BG_SPRITE}`
+  scene.style.backgroundImage = `url("${beachBgUrl}")`
+  const bgProbe = new Image()
+  bgProbe.onload = () => {
+    if (bgProbe.naturalWidth > 0) {
+      scene.classList.add('has-beach-bg')
+    }
+  }
+  bgProbe.src = beachBgUrl
+  if (bgProbe.complete && bgProbe.naturalWidth > 0) {
+    scene.classList.add('has-beach-bg')
+  }
 
   const grid = document.createElement('div')
   grid.className = 'shared-board-grid'
