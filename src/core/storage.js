@@ -31,6 +31,8 @@ export function createDefaultSave() {
     stageCompositions,
     discoveredUnits: [],
     muted: false,
+    musicVolume: 0.35,
+    sfxVolume: 1,
   };
 }
 
@@ -176,6 +178,11 @@ export function sanitizeSave(raw) {
   state.shells = isIntegerIn(raw.shells, 0, Number.MAX_SAFE_INTEGER) ? raw.shells : 0;
   if (!(isIntegerIn(raw.shells, 0, Number.MAX_SAFE_INTEGER))) discardedAnything = true;
   state.muted = raw.muted === true || raw.muted === 'true' ? true : false;
+  // Volumes 0..1 (fallback: música 0.35, efeitos 1)
+  const clampVolume = (v, fallback) =>
+    typeof v === 'number' && Number.isFinite(v) ? Math.min(1, Math.max(0, v)) : fallback;
+  state.musicVolume = clampVolume(raw.musicVolume, 0.35);
+  state.sfxVolume = clampVolume(raw.sfxVolume, 1);
 
   // 9. Trava anti-soft-lock: somente se descartou algo corrompido E board vazio E shells < 40 → shells = 40.
   // Save válido com tabuleiro vazio NÃO recebe complemento.
@@ -245,6 +252,8 @@ export function createStorage(adapter = globalThis.localStorage) {
         stageCompositions: state.stageCompositions,
         discoveredUnits: Array.isArray(state.discoveredUnits) ? [...state.discoveredUnits] : [],
         muted: state.muted === true,
+        musicVolume: state.musicVolume,
+        sfxVolume: state.sfxVolume,
       };
       if (memoryFailed) {
         memoryStore[STORAGE_KEY] = JSON.stringify(toSave);

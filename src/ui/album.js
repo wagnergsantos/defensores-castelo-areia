@@ -57,7 +57,7 @@ export function mountAlbum(store, onClose) {
       </div>
       <p id="album-sub" class="modal-sub" style="margin-bottom:16px">Conheça as criaturas da areia.</p>
       <div id="album-grid" class="album-grid"></div>
-      <p class="credits album-credits">Criado por pai e filhos • Créditos: IsaqueTan</p>
+      <p class="credits album-credits">Criado por pai e filhos • Créditos: IsaqueTan • Música: “Winning the Match”, de DontCallMeTwinky (CC0)</p>
     </div>
   `
   document.body.appendChild(modal)

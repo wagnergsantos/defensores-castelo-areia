@@ -76,6 +76,7 @@ export class ArenaScene extends Phaser.Scene {
     this.castleSprite.setDepth(3)
 
     this.sound.setMute(this.store.getState().muted)
+    this.startMusic()
     this.syncPauseState(this.store.getState().paused)
 
     // Threshold de drag para separar toque curto de arraste
@@ -505,6 +506,9 @@ export class ArenaScene extends Phaser.Scene {
       case 'MUTE':
         this.sound.setMute(state.muted)
         break
+      case 'VOLUME':
+        if (this.music) this.music.setVolume(state.musicVolume)
+        break
       case 'PAUSE':
         this.syncPauseState(state.paused)
         break
@@ -908,7 +912,26 @@ export class ArenaScene extends Phaser.Scene {
   playSfx(key) {
     if (!this.sfxEnabled || this.sound.locked) return
     if (this.cache.audio.exists(key)) {
-      this.sound.play(key)
+      this.sound.play(key, { volume: this.store.getState().sfxVolume })
+    }
+  }
+
+  // Música de fundo em loop. Navegadores só liberam áudio após o primeiro
+  // toque/clique: se estiver travado, espera o desbloqueio do Phaser.
+  startMusic() {
+    if (this.music || !this.cache.audio.exists('musica')) return
+    const play = () => {
+      if (this.music) return
+      this.music = this.sound.add('musica', {
+        loop: true,
+        volume: this.store.getState().musicVolume,
+      })
+      this.music.play()
+    }
+    if (this.sound.locked) {
+      this.sound.once(Phaser.Sound.Events.UNLOCKED, play)
+    } else {
+      play()
     }
   }
 }

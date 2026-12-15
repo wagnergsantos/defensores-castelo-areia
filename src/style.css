@@ -855,3 +855,27 @@ body {
   pointer-events: none;
 }
 .toast.show { transform: translateX(-50%) translateY(0); }
+
+/* Sliders de volume no menu (música e efeitos separados) */
+.menu-volume {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 46px;
+  padding: 10px 14px;
+  background: var(--surface);
+  border: 2px solid var(--border);
+  border-radius: 12px;
+  cursor: pointer;
+}
+.menu-volume-label {
+  font-weight: 700;
+  min-width: 58px;
+}
+.menu-volume input[type='range'] {
+  flex: 1;
+  min-width: 0;
+  accent-color: var(--accent);
+  height: 28px;
+  cursor: pointer;
+}

@@ -230,6 +230,25 @@ describe('GameStore', () => {
     assert.strictEqual(r2.muted, false)
   })
 
+  it('setVolume ajusta música e efeitos separadamente, com clamp e persistência', () => {
+    const storage = makeStorage()
+    const store = createGameStore({ storage })
+    assert.strictEqual(store.getState().musicVolume, 0.35)
+    assert.strictEqual(store.getState().sfxVolume, 1)
+    store.setVolume('music', 0.6)
+    store.setVolume('sfx', 0.2)
+    assert.strictEqual(store.getState().musicVolume, 0.6)
+    assert.strictEqual(store.getState().sfxVolume, 0.2)
+    store.setVolume('music', 5)
+    assert.strictEqual(store.getState().musicVolume, 1)
+    store.setVolume('sfx', -1)
+    assert.strictEqual(store.getState().sfxVolume, 0)
+    assert.strictEqual(store.setVolume('outro', 0.5).ok, false)
+    const recarregado = createGameStore({ storage })
+    assert.strictEqual(recarregado.getState().musicVolume, 1)
+    assert.strictEqual(recarregado.getState().sfxVolume, 0)
+  })
+
   it('setBossHp atualiza bossHp no estado', () => {
     const storage = makeStorage()
     const store = createGameStore({ storage })
