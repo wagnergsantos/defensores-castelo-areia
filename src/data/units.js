@@ -162,7 +162,7 @@ export const ENEMY_SPRITES = {
 export const CASTLE_TEXTURE_KEYS = { intact: 'castle_intact', cracked: 'castle_cracked', collapsed: 'castle_collapsed' };
 
 // Sprites finais do castelo nos 3 estados (512x340 transparentes, proporção do
-// display 184x116 na arena, alinhados pela base). Chave de textura -> caminho
+// display 276x174 na arena, alinhados pela base). Chave de textura -> caminho
 // em public/. Se um arquivo falhar, o BootScene desenha o castelo programático.
 export const CASTLE_SPRITES = {
   castle_intact: 'assets/sprites/castelo-intacto.webp',
