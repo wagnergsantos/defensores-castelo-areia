@@ -2,11 +2,10 @@
 // Etapa 2: importa share.js para Compartilhar; album.js é controlado via callbacks do main.js.
 
 import { MAX_STAGE } from '../data/stages.js'
-import { BUY_COST, getUnitSellValue } from '../data/units.js'
+import { BUY_COST, getUnitSellValue, DEFENDER_SPRITES, defenderTextureKey } from '../data/units.js'
 import { encodeSharedArmy } from '../core/share.js'
 
 const FAMILY_LABELS = { siri: 'Siri', gaivota: 'Gaivota', polvo: 'Lula' }
-const FAMILY_EMOJI = { siri: '🦀', gaivota: '🐦', polvo: '🦑' }
 
 let store
 let unsub
@@ -40,6 +39,16 @@ export function mountHUD(gameStore, { onOpenAlbum: oa, onCloseAlbum: oca } = {})
   })
 
   render(store.getState(), 'INIT')
+}
+
+// Botão da loja com a miniatura do sprite de nível 1 (o que a compra entrega).
+// Se a imagem falhar, o nome + custo continuam identificando o botão.
+function shopButton(family) {
+  const sprite = DEFENDER_SPRITES[defenderTextureKey(family, 1)]
+  const icon = sprite
+    ? `<img class="shop-icon" src="${import.meta.env.BASE_URL}${sprite}" alt="" aria-hidden="true" loading="lazy" onerror="this.remove()" />`
+    : ''
+  return `<button id="shop-${family}" class="shop-btn" type="button" aria-label="Comprar ${FAMILY_LABELS[family]} por ${BUY_COST} conchas">${icon}<span class="shop-text"><span class="shop-name">${FAMILY_LABELS[family]}</span><span class="shop-cost">🐚 ${BUY_COST}</span></span></button>`
 }
 
 function buildDOM() {
@@ -138,9 +147,9 @@ function buildDOM() {
   // HUD bottom: loja compacta + ação única (Lutar + Vender lado a lado)
   hudBottom.innerHTML = `
     <div class="shop-row" id="shop-row">
-      <button id="shop-siri" class="shop-btn" type="button"><span class="shop-name">${FAMILY_EMOJI.siri} ${FAMILY_LABELS.siri}</span><span class="shop-cost">🐚 ${BUY_COST}</span></button>
-      <button id="shop-gaivota" class="shop-btn" type="button"><span class="shop-name">${FAMILY_EMOJI.gaivota} ${FAMILY_LABELS.gaivota}</span><span class="shop-cost">🐚 ${BUY_COST}</span></button>
-      <button id="shop-polvo" class="shop-btn" type="button"><span class="shop-name">${FAMILY_EMOJI.polvo} ${FAMILY_LABELS.polvo}</span><span class="shop-cost">🐚 ${BUY_COST}</span></button>
+      ${shopButton('siri')}
+      ${shopButton('gaivota')}
+      ${shopButton('polvo')}
     </div>
     <div class="action-row">
       <button id="btn-fight" class="btn btn-fight btn-primary" type="button">⚔️ Lutar</button>
