@@ -68,9 +68,11 @@ export class ArenaScene extends Phaser.Scene {
     this.gridGraphics.setDepth(2)
     this.drawGrid()
 
-    // Castelo de areia (estado intacto por padrão) entre o fim do grid e a linha do mar
-    this.castleSprite = this.add.image(this.scale.width / 2, 852, CASTLE_TEXTURE_KEYS.intact)
-    this.castleSprite.setDisplaySize(184, 116)
+    // Castelo de areia (estado intacto por padrão), 50% maior que a faixa
+    // original: base ancorada na linha do mar (y=910) e topo invadindo a
+    // última linha do grid, atrás dos defensores (depth 3 < 10).
+    this.castleSprite = this.add.image(this.scale.width / 2, 823, CASTLE_TEXTURE_KEYS.intact)
+    this.castleSprite.setDisplaySize(276, 174)
     this.castleSprite.setDepth(3)
 
     this.sound.setMute(this.store.getState().muted)
