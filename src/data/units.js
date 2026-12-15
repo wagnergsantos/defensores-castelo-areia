@@ -160,4 +160,13 @@ export const ENEMY_SPRITES = {
   javali_rei: 'assets/sprites/javali-rei.webp',
 };
 export const CASTLE_TEXTURE_KEYS = { intact: 'castle_intact', cracked: 'castle_cracked', collapsed: 'castle_collapsed' };
+
+// Sprites finais do castelo nos 3 estados (512x340 transparentes, proporção do
+// display 184x116 na arena, alinhados pela base). Chave de textura -> caminho
+// em public/. Se um arquivo falhar, o BootScene desenha o castelo programático.
+export const CASTLE_SPRITES = {
+  castle_intact: 'assets/sprites/castelo-intacto.webp',
+  castle_cracked: 'assets/sprites/castelo-rachado.webp',
+  castle_collapsed: 'assets/sprites/castelo-desmoronado.webp',
+};
 export const BEACH_BG_TEXTURE_KEY = 'beach_bg';

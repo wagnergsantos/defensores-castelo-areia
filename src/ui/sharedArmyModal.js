@@ -1,7 +1,7 @@
 // Defensores do Castelo de Areia — Modal de Exército Compartilhado (#exercito=...).
 // Exibe somente a formação 4×3 recebida + castelo e faixa do mar, ocultando o restante do tabuleiro.
 
-import { DEFENDER_BADGES, DEFENDER_NAMES, DEFENDER_SPRITES, defenderTextureKey } from '../data/units.js'
+import { DEFENDER_BADGES, DEFENDER_NAMES, DEFENDER_SPRITES, defenderTextureKey, CASTLE_SPRITES } from '../data/units.js'
 
 const CELL_COUNT = 12
 
@@ -13,42 +13,15 @@ function createSvgEl(tag, attrs = {}) {
   return el
 }
 
-function buildCastleSvg() {
-  const svg = createSvgEl('svg', {
-    class: 'shared-castle-svg',
-    viewBox: '0 0 180 120',
-    'aria-hidden': 'true',
-  })
-
-  const shapes = [
-    // Base do castelo de areia
-    { tag: 'rect', attrs: { x: 34, y: 42, width: 112, height: 66, rx: 8, fill: '#d9b38c' } },
-    // Torres laterais e central
-    { tag: 'rect', attrs: { x: 24, y: 24, width: 30, height: 84, rx: 6, fill: '#cfa376' } },
-    { tag: 'rect', attrs: { x: 126, y: 24, width: 30, height: 84, rx: 6, fill: '#cfa376' } },
-    { tag: 'rect', attrs: { x: 68, y: 14, width: 44, height: 42, rx: 6, fill: '#cfa376' } },
-    // Ameias
-    { tag: 'rect', attrs: { x: 26, y: 18, width: 10, height: 8, fill: '#e5c49f' } },
-    { tag: 'rect', attrs: { x: 42, y: 18, width: 10, height: 8, fill: '#e5c49f' } },
-    { tag: 'rect', attrs: { x: 72, y: 8, width: 10, height: 8, fill: '#e5c49f' } },
-    { tag: 'rect', attrs: { x: 98, y: 8, width: 10, height: 8, fill: '#e5c49f' } },
-    { tag: 'rect', attrs: { x: 128, y: 18, width: 10, height: 8, fill: '#e5c49f' } },
-    { tag: 'rect', attrs: { x: 144, y: 18, width: 10, height: 8, fill: '#e5c49f' } },
-    // Portão em arco
-    {
-      tag: 'path',
-      attrs: {
-        d: 'M76 108 V82 A14 14 0 0 1 104 82 V108 Z',
-        fill: '#7a5634',
-      },
-    },
-  ]
-
-  for (const s of shapes) {
-    svg.appendChild(createSvgEl(s.tag, s.attrs))
-  }
-
-  return svg
+function buildCastleImg() {
+  const img = document.createElement('img')
+  img.className = 'shared-castle-svg'
+  img.src = `${import.meta.env.BASE_URL}${CASTLE_SPRITES.castle_intact}`
+  img.alt = ''
+  img.setAttribute('aria-hidden', 'true')
+  img.loading = 'lazy'
+  img.onerror = () => img.remove()
+  return img
 }
 
 function buildUnitBadgeSvg(badge, fullName, starsText, level) {
@@ -212,7 +185,7 @@ export function mountSharedArmyModal(sharedBoard = [], { onClose } = {}) {
 
   const castleStrip = document.createElement('div')
   castleStrip.className = 'shared-castle-strip'
-  castleStrip.appendChild(buildCastleSvg())
+  castleStrip.appendChild(buildCastleImg())
 
   const seaStrip = document.createElement('div')
   seaStrip.className = 'shared-sea-strip'

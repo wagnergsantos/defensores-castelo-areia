@@ -13,6 +13,7 @@ import {
   ENEMY_TEXTURE_KEYS,
   ENEMY_SPRITES,
   CASTLE_TEXTURE_KEYS,
+  CASTLE_SPRITES,
 } from '../data/units.js'
 import { FIXED_STAGE_COMPOSITIONS } from '../data/stages.js'
 
@@ -131,6 +132,7 @@ export function mountAlbum(store, onClose) {
         name: { intact: 'Castelo de Areia', cracked: 'Castelo Rachado', collapsed: 'Castelo Desmoronado' }[stateKey] || stateKey,
         quote: 'O castelo reflete o estado da batalha.',
         texture: key,
+        sprite: CASTLE_SPRITES[key] || null,
         color: '',
         unlocked: true,
         stars: 0,
@@ -143,7 +145,7 @@ export function mountAlbum(store, onClose) {
       card.className = `album-item${entry.unlocked ? '' : ' album-item-locked'}`
       card.innerHTML = `
         <div class="album-thumb" style="background:${entry.color ? colorToCss(entry.color) : '#e3d4c0'}" title="${entry.name}">
-          ${entry.sprite && entry.unlocked ? `<img class="album-sprite" src="${import.meta.env.BASE_URL}${entry.sprite}" alt="${escapeHtml(entry.name)}" loading="lazy" onerror="this.remove()" />` : entry.kind === 'castle' ? buildCastleThumbSvg(entry.key) : ''}
+          ${entry.sprite && entry.unlocked ? `<img class="album-sprite" src="${import.meta.env.BASE_URL}${entry.sprite}" alt="${escapeHtml(entry.name)}" loading="lazy" onerror="this.remove()" />` : ''}
           ${entry.stars > 0 ? `<div class="album-stars">★${'★'.repeat(entry.stars - 1)}</div>` : ''}
         </div>
         <div class="album-info">
@@ -183,40 +185,6 @@ function colorToCss(color) {
   return map[color] || '#cccccc'
 }
 
-function buildCastleThumbSvg(stateKey) {
-  if (stateKey === 'collapsed') {
-    return `
-      <svg class="album-castle-svg" viewBox="0 0 180 120" aria-hidden="true">
-        <rect x="24" y="72" width="132" height="36" rx="12" fill="#b99164" />
-        <rect x="36" y="58" width="36" height="28" rx="6" fill="#9e744a" />
-        <rect x="88" y="64" width="48" height="26" rx="6" fill="#9e744a" />
-        <circle cx="74" cy="86" r="8" fill="#7a5634" />
-        <circle cx="116" cy="90" r="7" fill="#7a5634" />
-      </svg>
-    `
-  }
-
-  const cracks = stateKey === 'cracked'
-    ? `<path d="M46 36 L62 58 L52 82 M118 44 L104 66 L120 92" fill="none" stroke="#5c3d24" stroke-width="4" stroke-opacity="0.95" stroke-linecap="round" stroke-linejoin="round" />`
-    : ''
-
-  return `
-    <svg class="album-castle-svg" viewBox="0 0 180 120" aria-hidden="true">
-      <rect x="34" y="42" width="112" height="66" rx="8" fill="#d9b38c" />
-      <rect x="24" y="24" width="30" height="84" rx="6" fill="#cfa376" />
-      <rect x="126" y="24" width="30" height="84" rx="6" fill="#cfa376" />
-      <rect x="68" y="14" width="44" height="42" rx="6" fill="#cfa376" />
-      <rect x="26" y="18" width="10" height="8" fill="#e5c49f" />
-      <rect x="42" y="18" width="10" height="8" fill="#e5c49f" />
-      <rect x="72" y="8" width="10" height="8" fill="#e5c49f" />
-      <rect x="98" y="8" width="10" height="8" fill="#e5c49f" />
-      <rect x="128" y="18" width="10" height="8" fill="#e5c49f" />
-      <rect x="144" y="18" width="10" height="8" fill="#e5c49f" />
-      <path d="M76 108 V82 A14 14 0 0 1 104 82 V108 Z" fill="#7a5634" />
-      ${cracks}
-    </svg>
-  `
-}
 
 function escapeHtml(text) {
   const div = document.createElement('div')
