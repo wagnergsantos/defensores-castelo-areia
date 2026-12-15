@@ -14,6 +14,7 @@ import {
   CASTLE_TEXTURE_KEYS,
   CASTLE_SPRITES,
   BEACH_BG_TEXTURE_KEY,
+  BEACH_BG_SPRITE,
 } from '../data/units.js'
 
 const FAMILIES = ['siri', 'gaivota', 'polvo']
@@ -39,6 +40,7 @@ export class BootScene extends Phaser.Scene {
     for (const [key, path] of Object.entries({ ...DEFENDER_SPRITES, ...ENEMY_SPRITES, ...CASTLE_SPRITES })) {
       this.load.image(key, `${base}${path}`)
     }
+    this.load.image(BEACH_BG_TEXTURE_KEY, `${base}${BEACH_BG_SPRITE}`)
     // SFX sintetizados (buy, merge, hit, win, lose). O Phaser escolhe o
     // primeiro formato suportado pelo navegador; se falhar, playSfx ignora.
     for (const sfx of ['buy', 'merge', 'hit', 'win', 'lose']) {
