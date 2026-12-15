@@ -771,11 +771,6 @@ body {
   object-fit: contain;
   pointer-events: none;
 }
-.album-castle-svg {
-  width: 86%;
-  height: auto;
-  pointer-events: none;
-}
 .album-stars {
   position: absolute;
   top: 6px;

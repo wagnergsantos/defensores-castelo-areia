@@ -1,5 +1,5 @@
 // Defensores do Castelo de Areia — BootScene (Phaser 4.3).
-// Carrega os sprites finais já validados (DEFENDER_SPRITES e ENEMY_SPRITES) e gera
+// Carrega os sprites finais já validados (defensores, inimigos e castelo) e gera
 // programaticamente, com Graphics.generateTexture(), as texturas das
 // criaturas que ainda não têm sprite (badges placeholder) e o cenário.
 // Se um arquivo de sprite falhar ao carregar, o badge entra como fallback.
@@ -12,6 +12,7 @@ import {
   ENEMY_TEXTURE_KEYS,
   ENEMY_SPRITES,
   CASTLE_TEXTURE_KEYS,
+  CASTLE_SPRITES,
   BEACH_BG_TEXTURE_KEY,
 } from '../data/units.js'
 
@@ -35,7 +36,7 @@ const CREATURE_BADGES = {
 export class BootScene extends Phaser.Scene {
   preload() {
     const base = import.meta.env.BASE_URL || '/'
-    for (const [key, path] of Object.entries({ ...DEFENDER_SPRITES, ...ENEMY_SPRITES })) {
+    for (const [key, path] of Object.entries({ ...DEFENDER_SPRITES, ...ENEMY_SPRITES, ...CASTLE_SPRITES })) {
       this.load.image(key, `${base}${path}`)
     }
     // Falha de carregamento não quebra o jogo: create() gera o badge fallback.
