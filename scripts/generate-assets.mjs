@@ -211,7 +211,7 @@ function main() {
   // Fundo da praia — 256×256
   writeWebP('praia-bg', 256, 256, 'beach_bg')
 
-  // Open Graph cover: arte final em public/og-cover.jpg (1200×630) — não gerar placeholder.
+  // Open Graph cover: arte final em public/og-cover-v3.jpg (1200×630) — não gerar placeholder.
 
   console.log('\nAssets WebP gerados. São placeholders de cor sólida; substituir pelos sprites finais.')
 }

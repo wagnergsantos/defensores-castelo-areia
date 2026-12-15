@@ -1,7 +1,7 @@
 // Defensores do Castelo de Areia — Modal de Exército Compartilhado (#exercito=...).
 // Exibe somente a formação 4×3 recebida + castelo e faixa do mar, ocultando o restante do tabuleiro.
 
-import { DEFENDER_BADGES, DEFENDER_NAMES, defenderTextureKey } from '../data/units.js'
+import { DEFENDER_BADGES, DEFENDER_NAMES, DEFENDER_SPRITES, defenderTextureKey } from '../data/units.js'
 
 const CELL_COUNT = 12
 
@@ -51,20 +51,12 @@ function buildCastleSvg() {
   return svg
 }
 
-function buildUnitNode(unit) {
-  const key = defenderTextureKey(unit.familyId, unit.level)
-  const badge = DEFENDER_BADGES[key] || { code: '?', label: unit.familyId, fill: '#cccccc' }
-  const fullName = (DEFENDER_NAMES[unit.familyId] && DEFENDER_NAMES[unit.familyId][unit.level]) || badge.label
-  const starsText = '★'.repeat(unit.level)
-
-  const unitEl = document.createElement('div')
-  unitEl.className = `shared-unit shared-unit-level-${unit.level}`
-
+function buildUnitBadgeSvg(badge, fullName, starsText, level) {
   const svg = createSvgEl('svg', {
     class: 'shared-unit-svg',
     viewBox: '0 0 128 128',
     role: 'img',
-    'aria-label': `${fullName}, nível ${unit.level}`,
+    'aria-label': `${fullName}, nível ${level}`,
   })
 
   const titleEl = createSvgEl('title')
@@ -115,12 +107,43 @@ function buildUnitNode(unit) {
   labelText.textContent = badge.label
   svg.appendChild(labelText)
 
+  return svg
+}
+
+function buildUnitNode(unit) {
+  const key = defenderTextureKey(unit.familyId, unit.level)
+  const badge = DEFENDER_BADGES[key] || { code: '?', label: unit.familyId, fill: '#cccccc' }
+  const fullName = (DEFENDER_NAMES[unit.familyId] && DEFENDER_NAMES[unit.familyId][unit.level]) || badge.label
+  const starsText = '★'.repeat(unit.level)
+
+  const unitEl = document.createElement('div')
+  unitEl.className = `shared-unit shared-unit-level-${unit.level}`
+
+  const spritePath = DEFENDER_SPRITES[key]
+  if (spritePath) {
+    const img = document.createElement('img')
+    img.className = 'shared-unit-sprite'
+    img.src = `${import.meta.env.BASE_URL}${spritePath}`
+    img.alt = `${fullName}, nível ${unit.level}`
+    img.title = `${fullName} (${starsText})`
+    img.loading = 'lazy'
+    img.addEventListener(
+      'error',
+      () => {
+        img.replaceWith(buildUnitBadgeSvg(badge, fullName, starsText, unit.level))
+      },
+      { once: true }
+    )
+    unitEl.appendChild(img)
+  } else {
+    unitEl.appendChild(buildUnitBadgeSvg(badge, fullName, starsText, unit.level))
+  }
+
   const starsEl = document.createElement('div')
   starsEl.className = 'shared-unit-stars'
   starsEl.setAttribute('aria-hidden', 'true')
   starsEl.textContent = starsText
 
-  unitEl.appendChild(svg)
   unitEl.appendChild(starsEl)
   return unitEl
 }

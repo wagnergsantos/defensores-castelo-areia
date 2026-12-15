@@ -650,6 +650,18 @@ body {
 .shared-unit-level-1 .shared-unit-svg { width: 52%; }
 .shared-unit-level-2 .shared-unit-svg { width: 60%; }
 .shared-unit-level-3 .shared-unit-svg { width: 68%; }
+.shared-unit-sprite {
+  display: block;
+  height: auto;
+  max-height: 82%;
+  aspect-ratio: 1;
+  object-fit: contain;
+  pointer-events: none;
+  filter: drop-shadow(0 1px 2px rgba(45, 34, 26, 0.24));
+}
+.shared-unit-level-1 .shared-unit-sprite { width: 68%; }
+.shared-unit-level-2 .shared-unit-sprite { width: 78%; }
+.shared-unit-level-3 .shared-unit-sprite { width: 88%; }
 .shared-unit-stars {
   font-size: clamp(9px, 2.6vw, 12px);
   line-height: 1;
@@ -757,6 +769,11 @@ body {
   width: 92%;
   height: 92%;
   object-fit: contain;
+  pointer-events: none;
+}
+.album-castle-svg {
+  width: 86%;
+  height: auto;
   pointer-events: none;
 }
 .album-stars {
