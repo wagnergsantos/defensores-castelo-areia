@@ -29,6 +29,7 @@ export const EVENT_PREP = 'PREP';
 export const EVENT_ALBUM = 'ALBUM';
 export const EVENT_SHARED_VIEW = 'SHARED_VIEW';
 export const EVENT_MUTE = 'MUTE';
+export const EVENT_VOLUME = 'VOLUME';
 export const EVENT_PAUSE = 'PAUSE';
 export const EVENT_RESET = 'RESET';
 export const EVENT_DEBUG = 'DEBUG';
@@ -72,6 +73,8 @@ export function createGameStore({
     campaignSeed: saved.campaignSeed,
     discoveredUnits: saved.discoveredUnits ? [...saved.discoveredUnits] : [],
     muted: saved.muted === true,
+    musicVolume: saved.musicVolume ?? 0.35,
+    sfxVolume: saved.sfxVolume ?? 1,
     paused: false,
     selectedCell: null,
     albumOpen: false,
@@ -96,7 +99,7 @@ export function createGameStore({
       }
     }
     // Persistência controlada: salvar imediatamente em BATTLE_END, PREP e após ações de preparo
-    const persistEvents = [EVENT_BATTLE_END, EVENT_PREP, EVENT_BUY, EVENT_MERGE, EVENT_MOVE, EVENT_SWAP, EVENT_SELL, EVENT_MUTE, EVENT_RESET];
+    const persistEvents = [EVENT_BATTLE_END, EVENT_PREP, EVENT_BUY, EVENT_MERGE, EVENT_MOVE, EVENT_SWAP, EVENT_SELL, EVENT_MUTE, EVENT_VOLUME, EVENT_RESET];
     if (persistEvents.includes(event) && state.mode !== MODE_VIEW_SHARED) {
       store.save(getState());
     }
@@ -113,6 +116,8 @@ export function createGameStore({
       campaignSeed: state.campaignSeed,
       discoveredUnits: [...state.discoveredUnits],
       muted: state.muted,
+      musicVolume: state.musicVolume,
+      sfxVolume: state.sfxVolume,
       paused: state.paused,
       selectedCell: state.selectedCell,
       albumOpen: state.albumOpen,
@@ -300,6 +305,14 @@ export function createGameStore({
     return { ok: true, muted: state.muted };
   }
 
+  function setVolume(kind, value) {
+    if (kind !== 'music' && kind !== 'sfx') return { ok: false, reason: 'invalid_kind' };
+    const volume = Math.min(1, Math.max(0, Number(value) || 0));
+    state = kind === 'music' ? { ...state, musicVolume: volume } : { ...state, sfxVolume: volume };
+    emit(EVENT_VOLUME, state);
+    return { ok: true, kind, volume };
+  }
+
   function setPaused(paused) {
     const next = Boolean(paused);
     if (state.paused === next) return { ok: true, paused: state.paused };
@@ -326,6 +339,8 @@ export function createGameStore({
       campaignSeed,
       discoveredUnits: [],
       muted: state.muted,
+      musicVolume: state.musicVolume,
+      sfxVolume: state.sfxVolume,
       paused: false,
       selectedCell: null,
       albumOpen: false,
@@ -394,6 +409,7 @@ export function createGameStore({
     finishBattle,
     retryOrContinue,
     toggleMute,
+    setVolume,
     setPaused,
     resetProgress,
     openAlbum,

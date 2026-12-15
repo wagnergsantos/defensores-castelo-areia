@@ -18,7 +18,7 @@ let elBtnReset, elResetLabel, elResetHint
 let elShopSiri, elShopGaivota, elShopPolvo
 let elBtnSell, elSellValue
 let elModal, elModalTitle, elModalSub, elModalActions
-let elBtnAlbum, elBtnShare, elBtnMute, elMuteIcon, elMuteLabel
+let elBtnAlbum, elBtnShare, elBtnMute, elMuteIcon, elMuteLabel, elMusicVolume, elSfxVolume
 let elOnboardingEl
 
 let lastRenderedResultRef = null
@@ -121,6 +121,16 @@ function buildDOM() {
           <span id="mute-icon" class="menu-item-icon" aria-hidden="true">🔊</span>
           <span id="mute-label" class="menu-item-text">Som: ligado</span>
         </button>
+        <label class="menu-volume">
+          <span class="menu-item-icon" aria-hidden="true">🎵</span>
+          <span class="menu-volume-label">Música</span>
+          <input id="music-volume" type="range" min="0" max="100" step="1" aria-label="Volume da música" />
+        </label>
+        <label class="menu-volume">
+          <span class="menu-item-icon" aria-hidden="true">🔔</span>
+          <span class="menu-volume-label">Efeitos</span>
+          <input id="sfx-volume" type="range" min="0" max="100" step="1" aria-label="Volume dos efeitos" />
+        </label>
         <hr class="menu-divider" />
         <button id="btn-reset" class="btn menu-item menu-item-danger" type="button">
           <span class="menu-item-icon" aria-hidden="true">↺</span>
@@ -140,6 +150,9 @@ function buildDOM() {
   elBtnMute = document.getElementById('btn-mute')
   elMuteIcon = document.getElementById('mute-icon')
   elMuteLabel = document.getElementById('mute-label')
+  elMusicVolume = document.getElementById('music-volume')
+  elSfxVolume = document.getElementById('sfx-volume')
+  syncVolumeSliders()
   elBtnReset = document.getElementById('btn-reset')
   elResetLabel = document.getElementById('reset-label')
   elResetHint = document.getElementById('reset-hint')
@@ -206,6 +219,8 @@ function disarmReset() {
 
 function openMenu() {
   disarmReset()
+  syncVolumeSliders()
+  updateMuteIcon()
   if (elMenuModal) elMenuModal.classList.add('visible')
   store.setPaused(true)
 }
@@ -287,6 +302,17 @@ function bindEvents() {
     store.toggleMute()
     updateMuteIcon()
   })
+
+  // Volumes separados: música de fundo e efeitos
+  elMusicVolume.addEventListener('input', () => store.setVolume('music', elMusicVolume.value / 100))
+  elSfxVolume.addEventListener('input', () => store.setVolume('sfx', elSfxVolume.value / 100))
+}
+
+function syncVolumeSliders() {
+  if (!elMusicVolume || !elSfxVolume) return
+  const state = store.getState()
+  elMusicVolume.value = Math.round((state.musicVolume ?? 0.35) * 100)
+  elSfxVolume.value = Math.round((state.sfxVolume ?? 1) * 100)
 }
 
 function updateMuteIcon() {
