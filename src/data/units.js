@@ -170,3 +170,8 @@ export const CASTLE_SPRITES = {
   castle_collapsed: 'assets/sprites/castelo-desmoronado.webp',
 };
 export const BEACH_BG_TEXTURE_KEY = 'beach_bg';
+
+// Fundo da praia da arena (720x960, medidas lógicas do canvas): floresta no
+// topo, areia limpa no centro para o grid, mar na faixa de baixo. Se o
+// arquivo falhar, o BootScene desenha o fundo programático como fallback.
+export const BEACH_BG_SPRITE = 'assets/sprites/praia-bg.webp';
