@@ -6,13 +6,35 @@ const PREFIX = 'v1:'
 const TOKEN_REGEX = /^[sgp]\.[1-3]\.(1[01]|[0-9])$/
 const FAMILY_BY_LETTER = { s: 'siri', g: 'gaivota', p: 'polvo' }
 
-export function encodeSharedArmy(board) {
+// Nickname encoding: base64url-safe, max 20 chars → ~27 chars encoded
+function encodeNickname(nickname) {
+  if (!nickname || !nickname.trim()) return ''
+  const clean = nickname.trim().slice(0, 20)
+  return btoa(clean).replace(/\+/g, '-').replace(/\//g, '_').replace(/=/g, '')
+}
+
+function decodeNickname(encoded) {
+  if (!encoded) return ''
+  try {
+    const padded = encoded.replace(/-/g, '+').replace(/_/g, '/')
+    return atob(padded)
+  } catch {
+    return ''
+  }
+}
+
+export function encodeSharedArmy(board, nickname = '') {
   if (!board || board.length === 0) return '#exercito=v1:'
   const tokens = board.map((u) => {
     const letter = Object.entries(FAMILY_BY_LETTER).find(([, f]) => f === u.familyId)
     return `${letter[0]}.${u.level}.${u.cell}`
   })
-  return `#exercito=${PREFIX}${tokens.join(',')}`
+  let hash = `#exercito=${PREFIX}${tokens.join(',')}`
+  const nickEnc = encodeNickname(nickname)
+  if (nickEnc) {
+    hash += `|n.${nickEnc}`
+  }
+  return hash
 }
 
 export function parseSharedArmy(hash) {
@@ -26,7 +48,9 @@ export function parseSharedArmy(hash) {
   const payload = body.slice(PREFIX.length)
   if (payload.length === 0) return { ok: false, reason: 'empty' }
 
-  const tokens = payload.split(',')
+  // Split by | to separate units from nickname
+  const [unitsPart, ...nickParts] = payload.split('|')
+  const tokens = unitsPart.split(',')
   if (tokens.length < 1 || tokens.length > 12) return { ok: false, reason: 'token_count' }
 
   const board = []
@@ -45,5 +69,14 @@ export function parseSharedArmy(hash) {
     board.push({ cell, familyId, level })
   }
 
-  return { ok: true, board }
+  // Parse nickname if present
+  let nickname = ''
+  if (nickParts.length > 0) {
+    const nickToken = nickParts[0]
+    if (nickToken.startsWith('n.')) {
+      nickname = decodeNickname(nickToken.slice(2))
+    }
+  }
+
+  return { ok: true, board, nickname }
 }

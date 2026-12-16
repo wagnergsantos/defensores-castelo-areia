@@ -35,10 +35,12 @@ let initialMode = 'PREP'
 
 const hashMatch = hash.match(/#exercito=([^&]*)/)
 let parsedValidHash = false
+let sharedNickname = ''
 if (hashMatch) {
   const parsed = parseSharedArmy(hashMatch[1])
   if (parsed.ok) {
     parsedValidHash = true
+    sharedNickname = parsed.nickname || ''
     if (debug) {
       debugBoard = parsed.board
     } else {
@@ -104,7 +106,7 @@ createArena(store)
 
 // Se VIEW_SHARED, exibir modal somente com a formação compartilhada
 if (initialMode === 'VIEW_SHARED' && sharedBoard) {
-  sharedArmyModal = mountSharedArmyModal(sharedBoard, { onClose: handleExitSharedView })
+  sharedArmyModal = mountSharedArmyModal(sharedBoard, { onClose: handleExitSharedView, childNickname: sharedNickname })
   sharedArmyModal.open()
 }
 

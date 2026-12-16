@@ -10,6 +10,9 @@ import {
   BEACH_BG_SPRITE,
 } from '../data/units.js'
 
+// Import store to get childNickname - we'll receive it as parameter
+// but we need to accept it from the caller
+
 const CELL_COUNT = 12
 
 function createSvgEl(tag, attrs = {}) {
@@ -128,11 +131,13 @@ function buildUnitNode(unit) {
   return unitEl
 }
 
-export function mountSharedArmyModal(sharedBoard = [], { onClose } = {}) {
+export function mountSharedArmyModal(sharedBoard = [], { onClose, childNickname } = {}) {
   const board = Array.isArray(sharedBoard) ? sharedBoard : []
   const unitCount = board.length
   const totalStars = board.reduce((acc, u) => acc + u.level, 0)
   const summaryText = `Somente visualização • ${unitCount} ${unitCount === 1 ? 'defensor' : 'defensores'} • ${totalStars} ★`
+  const displayName = (childNickname && childNickname.trim()) ? childNickname.trim() : 'Defensor'
+  const titleText = `Exército do ${displayName}`
 
   const modal = document.createElement('div')
   modal.id = 'shared-army-modal'
@@ -151,7 +156,7 @@ export function mountSharedArmyModal(sharedBoard = [], { onClose } = {}) {
   const title = document.createElement('h2')
   title.id = 'shared-army-title'
   title.className = 'modal-title'
-  title.textContent = 'Exército Compartilhado'
+  title.textContent = titleText
 
   const sub = document.createElement('p')
   sub.className = 'shared-modal-sub'

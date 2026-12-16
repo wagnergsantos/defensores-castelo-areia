@@ -2,6 +2,11 @@
 
 Jogo web 2D no gênero *merge auto-battler* com visual cartoon de praia, criado por pai e filho. O jogador compra defensores com conchas, funde pares iguais no tabuleiro **4×6 (4×3 por equipe)** e enfrenta **5 fases** até o chefão **Javali Colossal**.
 
+## Status
+
+- ✅ **V1 (Etapa 1):** núcleo jogável completo e publicável. Inclui: tabuleiro 4×6, compra/fusão/simulação determinística, 5 fases fixas persistidas em `stageCompositions`, salvamento cirúrgico local, recomeço em 2 toques, validador Node com 100 formações balanceadas, balanceamento validado, build `< 3 MB`, deploy estático Cloudflare Pages. **Versão jogável agora.**
+- 🚧 **V2 (Etapa 2):** infraestrutura implementada no código (`stageGenerator.js`, `share.js`, `album.js`, `debugBar.js`, SFX framework, `?debug=1`, onboarding hand). Pending: polimento final — frases engraçadas por criatura, validação de apelido nos créditos, ativação/balanceamento das fases sorteadas, assets de áudio.
+
 ## Stack
 
 - **Build / Bundler:** Vite 8 (JavaScript vanilla)
@@ -35,6 +40,7 @@ npm run balance  # runner CLI de balanceamento
 ## Etapas planejadas (V1)
 
 - **Etapa 1 (obrigatória):** tabuleiro 4×6, compra, fusão, simulação pura (`sim.js`), 5 fases fixas (até o Javali Colossal), salvamento cirúrgico local, Recomeçar em 2 toques, validador Node, publicação estática.
+- **Etapa 1‑2 (total):** 10 fases (as 5 fixas de Etapa 1 + 5 fases geradas por `stageGenerator.js` com regras de poder/posição/recompensa), desbloqueio progressivo a partir da Fase 1.
 - **Etapa 2:** fases variadas por nível de poder (`stageGenerator.js`), Álbum da Praia (`?vitrine=1`), compartilhamento (`#exercito=...`), onboarding sem texto, SFX com botão de mudo, castelo em 3 estados, Open Graph, modo `?debug=1`.
 
 ## Testes

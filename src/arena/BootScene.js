@@ -46,8 +46,8 @@ export class BootScene extends Phaser.Scene {
     for (const sfx of ['buy', 'merge', 'hit', 'win', 'lose']) {
       this.load.audio(`sfx_${sfx}`, [`${base}assets/audio/${sfx}.mp3`, `${base}assets/audio/${sfx}.m4a`])
     }
-    // Música de fundo em loop ("Winning the Match", DontCallMeTwinky, CC0)
-    this.load.audio('musica', [`${base}assets/audio/musica.mp3`, `${base}assets/audio/musica.m4a`])
+    // Música de fundo em loop ("Winning the Match", DontCallMeTwinky, CC0) — AAC (.m4a)
+    this.load.audio('musica', [`${base}assets/audio/musica.m4a`])
     // Falha de carregamento não quebra o jogo: create() gera o badge fallback.
     this.load.on('loaderror', (file) => {
       console.warn(`[BootScene] asset não carregou, usando fallback: ${file.key}`)

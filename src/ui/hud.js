@@ -19,6 +19,7 @@ let elShopSiri, elShopGaivota, elShopPolvo
 let elBtnSell, elSellValue
 let elModal, elModalTitle, elModalSub, elModalActions
 let elBtnAlbum, elBtnShare, elBtnMute, elMuteIcon, elMuteLabel, elMusicVolume, elSfxVolume
+let elNicknameInput
 let elOnboardingEl
 
 let lastRenderedResultRef = null
@@ -132,6 +133,11 @@ function buildDOM() {
           <input id="sfx-volume" type="range" min="0" max="100" step="1" aria-label="Volume dos efeitos" />
         </label>
         <hr class="menu-divider" />
+        <div class="menu-nickname">
+          <label for="nickname-input" class="menu-item-label">Seu nome no exército:</label>
+          <input id="nickname-input" type="text" maxlength="20" placeholder="Ex.: Leo" aria-label="Apelido para o exército" />
+        </div>
+        <hr class="menu-divider" />
         <button id="btn-reset" class="btn menu-item menu-item-danger" type="button">
           <span class="menu-item-icon" aria-hidden="true">↺</span>
           <span class="menu-item-body">
@@ -156,6 +162,13 @@ function buildDOM() {
   elBtnReset = document.getElementById('btn-reset')
   elResetLabel = document.getElementById('reset-label')
   elResetHint = document.getElementById('reset-hint')
+  elNicknameInput = document.getElementById('nickname-input')
+
+  // Initialize nickname input
+  const state = store.getState()
+  if (elNicknameInput) {
+    elNicknameInput.value = state.childNickname || ''
+  }
 
   // HUD bottom: loja compacta + ação única (Lutar + Vender lado a lado)
   hudBottom.innerHTML = `
@@ -306,6 +319,26 @@ function bindEvents() {
   // Volumes separados: música de fundo e efeitos
   elMusicVolume.addEventListener('input', () => store.setVolume('music', elMusicVolume.value / 100))
   elSfxVolume.addEventListener('input', () => store.setVolume('sfx', elSfxVolume.value / 100))
+
+  // Apelido do exército
+  let nicknameSaveTimer = null
+  elNicknameInput.addEventListener('input', () => {
+    const value = elNicknameInput.value.trim().slice(0, 20)
+    store.setChildNickname(value)
+    // Visual feedback: toast on save (debounced)
+    if (nicknameSaveTimer) clearTimeout(nicknameSaveTimer)
+    nicknameSaveTimer = setTimeout(() => {
+      if (value) showToast(`Nome salvo: ${value}`)
+    }, 500)
+  })
+  // Also show on blur for immediate feedback
+  elNicknameInput.addEventListener('blur', () => {
+    const value = elNicknameInput.value.trim().slice(0, 20)
+    if (value && nicknameSaveTimer) {
+      clearTimeout(nicknameSaveTimer)
+      showToast(`Nome salvo: ${value}`)
+    }
+  })
 }
 
 function syncVolumeSliders() {
@@ -313,6 +346,9 @@ function syncVolumeSliders() {
   const state = store.getState()
   elMusicVolume.value = Math.round((state.musicVolume ?? 0.35) * 100)
   elSfxVolume.value = Math.round((state.sfxVolume ?? 1) * 100)
+  if (elNicknameInput) {
+    elNicknameInput.value = state.childNickname || ''
+  }
 }
 
 function updateMuteIcon() {
@@ -325,7 +361,7 @@ function updateMuteIcon() {
 function onShare() {
   const state = store.getState()
   if (state.board.length === 0) return
-  const hash = encodeSharedArmy(state.board)
+  const hash = encodeSharedArmy(state.board, state.childNickname)
   const url = `${window.location.origin}${window.location.pathname}${hash}`
   const shareData = {
     title: 'Meu exército — Defensores do Castelo de Areia',

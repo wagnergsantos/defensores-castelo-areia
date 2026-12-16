@@ -57,13 +57,14 @@ export function mountAlbum(store, onClose) {
       </div>
       <p id="album-sub" class="modal-sub" style="margin-bottom:16px">Conheça as criaturas da areia.</p>
       <div id="album-grid" class="album-grid"></div>
-      <p class="credits album-credits">Criado por pai e filhos • Créditos: IsaqueTan • Música: “Winning the Match”, de DontCallMeTwinky (CC0)</p>
+      <p class="credits album-credits" id="album-credits"></p>
     </div>
   `
   document.body.appendChild(modal)
 
   const elClose = document.getElementById('album-close')
   const elGrid = document.getElementById('album-grid')
+  const elCredits = document.getElementById('album-credits')
 
   const closeAlbumModal = () => {
     modal.classList.remove('visible')
@@ -137,6 +138,12 @@ export function mountAlbum(store, onClose) {
         unlocked: true,
         stars: 0,
       })
+    }
+
+    // Update credits with childNickname
+    if (elCredits) {
+      const nickname = store.getState().childNickname || 'Defensor'
+      elCredits.textContent = `Criado por pai e filhos • Créditos: ${nickname} • Música: “Winning the Match”, de DontCallMeTwinky (CC0)`
     }
 
     elGrid.innerHTML = ''

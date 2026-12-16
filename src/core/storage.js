@@ -33,6 +33,7 @@ export function createDefaultSave() {
     muted: false,
     musicVolume: 0.35,
     sfxVolume: 1,
+    childNickname: '',
   };
 }
 
@@ -183,6 +184,11 @@ export function sanitizeSave(raw) {
     typeof v === 'number' && Number.isFinite(v) ? Math.min(1, Math.max(0, v)) : fallback;
   state.musicVolume = clampVolume(raw.musicVolume, 0.35);
   state.sfxVolume = clampVolume(raw.sfxVolume, 1);
+  // childNickname: string, max 20 chars (fallback '')
+  state.childNickname =
+    typeof raw.childNickname === 'string' && raw.childNickname.length <= 20
+      ? raw.childNickname
+      : '';
 
   // 9. Trava anti-soft-lock: somente se descartou algo corrompido E board vazio E shells < 40 → shells = 40.
   // Save válido com tabuleiro vazio NÃO recebe complemento.

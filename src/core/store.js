@@ -75,6 +75,7 @@ export function createGameStore({
     muted: saved.muted === true,
     musicVolume: saved.musicVolume ?? 0.35,
     sfxVolume: saved.sfxVolume ?? 1,
+    childNickname: saved.childNickname || '',
     paused: false,
     selectedCell: null,
     albumOpen: false,
@@ -118,6 +119,7 @@ export function createGameStore({
       muted: state.muted,
       musicVolume: state.musicVolume,
       sfxVolume: state.sfxVolume,
+      childNickname: state.childNickname,
       paused: state.paused,
       selectedCell: state.selectedCell,
       albumOpen: state.albumOpen,
@@ -313,6 +315,13 @@ export function createGameStore({
     return { ok: true, kind, volume };
   }
 
+  function setChildNickname(nickname) {
+    const name = String(nickname || '').slice(0, 20);
+    state = { ...state, childNickname: name };
+    emit(EVENT_VOLUME, state); // reutiliza persistência de volume/mute
+    return { ok: true, childNickname: name };
+  }
+
   function setPaused(paused) {
     const next = Boolean(paused);
     if (state.paused === next) return { ok: true, paused: state.paused };
@@ -341,6 +350,7 @@ export function createGameStore({
       muted: state.muted,
       musicVolume: state.musicVolume,
       sfxVolume: state.sfxVolume,
+      childNickname: state.childNickname,
       paused: false,
       selectedCell: null,
       albumOpen: false,
@@ -410,6 +420,7 @@ export function createGameStore({
     retryOrContinue,
     toggleMute,
     setVolume,
+    setChildNickname,
     setPaused,
     resetProgress,
     openAlbum,
