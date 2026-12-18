@@ -1,14 +1,14 @@
 # 🏰 Defensores do Castelo de Areia — Guia do Jogo
 
 Bem-vindo ao guia oficial de **Defensores do Castelo de Areia**!
-Aqui está tudo sobre como o nosso jogo vai funcionar: os heróis, as evoluções, os poderes, os invasores e o grande chefão da floresta.
+Aqui está tudo sobre como o nosso jogo funciona: os heróis, as evoluções, os poderes, os invasores e os grandes chefões da floresta.
 
 ---
 
 ## 🏖️ Qual é o objetivo?
 
 Bichos bagunceiros da floresta querem derrubar o nosso **Castelo de Areia**!
-Para proteger a praia, você monta um time de **Defensores**, junta personagens iguais para deixá-los **mais fortes** e enfrenta **5 fases**, até vencer o grande chefão: o **Javali Colossal**! 🐗
+Para proteger a praia, você monta um time de **Defensores**, junta personagens iguais para deixá-los **mais fortes** e enfrenta **10 fases**, passando pelo **Javali Colossal** na Fase 5 até vencer o grande chefão final: o **Javali Rei** na Fase 10! 🐗👑
 
 ---
 
@@ -55,8 +55,8 @@ Para proteger a praia, você monta um time de **Defensores**, junta personagens 
 ## 🦀 Nossos Defensores e Evoluções
 
 Quando dois defensores iguais se juntam:
-- No **Nível 2**, eles ficam **mais de 2 vezes mais fortes**!
-- No **Nível 3**, eles ficam **quase 5 vezes mais fortes** e crescem de tamanho!
+- No **Nível 2**, eles ficam **2,2 vezes mais fortes**!
+- No **Nível 3**, eles ficam **4,8 vezes mais fortes** e crescem de tamanho!
 
 ### 1. Família do Siri (Vermelho) — O Escudo da Frente 🛡️
 Vai para a linha de frente segurar os inimigos. Anda rápido e bate de pertinho a cada **1 segundo**.
@@ -65,7 +65,7 @@ Vai para a linha de frente segurar os inimigos. Anda rápido e bate de pertinho 
 | :---: | :--- | :---: | :---: |
 | ⭐ 1 | **Siri** | 120 | 8 |
 | ⭐⭐ 2 | **Caranguejo-Aranha** | 264 | 18 |
-| ⭐⭐⭐ 3 | **Caranguejo Colossal** | 576 | 38 |
+| ⭐⭐⭐ 3 | **Caranguejo Abissal** | 576 | 38 |
 
 ---
 
@@ -96,61 +96,72 @@ Fica lá no fundo e dispara jatos de tinta a **5 casinhas de distância** (alcan
 
 ## 😈 Os Invasores da Floresta
 
-| Inimigo | Vida ❤️ | Ataque 💥 | Como luta / Poder Especial |
+Nas fases **1 a 5**, os invasores entram com força básica (★). Da **Fase 6 em diante**, eles voltam evoluídos (**★★** e **★★★**), com mais vida, ataque e armadura!
+
+| Inimigo | Vida ❤️ (★) | Ataque 💥 (★) | Como luta / Poder Especial |
 | :--- | :---: | :---: | :--- |
-| 🐍 **Cobra Malandra** | 50 | 6 | Muito rápida! Chega correndo e morde rapidinho de perto. |
-| 🌳 **Árvore Malvada** | 160 | 8 | Anda devagar, mas é bem dura de derrubar — um paredão! |
-| 🦉 **Coruja Sombria** | 70 | 9 *(pode virar 7 nos testes)* | Ataca de longe e é esperta: **mira sempre no defensor lá do fundo**! |
-| 🦔 **Tatu-bola** | 120 | 10 | **Casco Duro (Armadura 4):** bloqueia 4 de dano de todo golpe que leva (mas sempre leva pelo menos 1). |
+| 🐍 **Cobra Malandra** | 85 | 12 | Muito rápida! Chega correndo e morde rapidinho de perto. |
+| 🌳 **Árvore Malvada** | 420 | 20 | Anda devagar, mas é bem dura de derrubar — um paredão! |
+| 🦉 **Coruja Sombria** | 260 | 34 | Ataca de longe e é esperta: **mira sempre no defensor lá do fundo**! |
+| 🦔 **Tatu-bola** | 280 | 19 | **Casco Duro (Armadura 4):** bloqueia 4 de dano de todo golpe que leva (mas sempre leva pelo menos 1). |
 
 ---
 
-## 🐗 O Grande Chefão: Javali Colossal!
+## 🐗 Os Grandes Chefões: Javali Colossal e Javali Rei!
 
-Na **Fase 5**, aparece o chefão **Javali Colossal**, com tamanho **dobrado** e uma **barra de vida gigante no topo da tela**!
-
-* **Vida ❤️:** começa em **2000** *(vamos testar entre 2000 e 4000 para a batalha durar de 15 a 25 segundos e ficar bem emocionante!)*
-* **Investida normal 💥:** **60 de dano** a cada **1,5 segundo**.
+### Javali Colossal (Fase 5)
+Aparece na **Fase 5** com tamanho **dobrado (2×)** e uma **barra de vida gigante no topo da tela**!
+* **Vida ❤️:** **3400**
+* **Investida normal 💥:** **85 de dano** a cada **1,5 segundo**.
 * **Poder Especial — 💥 Pisada:**
   - Acontece logo no **1º ataque** e depois **a cada 3 ataques**!
-  - O defensor atingido leva **60 de dano**, e **todos os outros defensores pertinho dele** (até 1,5 casinha de distância) levam **40 de dano** da pisada que levanta areia!
+  - O defensor atingido leva **85 de dano**, e **todos os outros defensores pertinho dele** (até 1,5 casinha de distância) levam **40 de dano** da pisada que levanta areia!
+
+### Javali Rei (Fase 10)
+O chefão final na **Fase 10**, usando jaqueta de espinhos, tamanho **2,2×** e escolta de inimigos **★★★**!
+* **Vida ❤️:** **5100** *(com multiplicador da Fase 10: ~7905 em batalha)*
+* **Investida normal 💥:** **122 de dano** base a cada **1,5 segundo**.
+* **Poder Especial — 💥 Pisada Colossal:**
+  - Acontece logo no **1º ataque** e depois **a cada 3 ataques**!
+  - Atinge área ainda maior (**1,7 casinha** de distância) com **70 de dano base em área**!
 
 ---
 
-## 🗺️ As 5 Fases da Aventura
+## 🗺️ As 10 Fases da Aventura
 
-| Fase | Quem você enfrenta | Conchas que dá para ganhar 🐚 |
-| :---: | :--- | :---: |
-| **Fase 1** | 2 Cobras Malandras | até **30** |
-| **Fase 2** | 1 Árvore Malvada + 3 Cobras Malandras | até **40** |
-| **Fase 3** | 1 Árvore Malvada + 2 Cobras Malandras + 2 Corujas Sombrias | até **50** |
-| **Fase 4** | 2 Tatus-bola + 2 Árvores Malvadas + 2 Corujas Sombrias | até **60** |
-| **Fase 5** | 🐗 **Javali Colossal** + 2 Cobras Malandras | 🏆 **Tela de Campeão!** |
+*(As formações iniciais padrão estão listadas abaixo; ao **Recomeçar**, a aventura sorteia novas combinações mantendo o nível de desafio de cada fase.)*
+
+| Fase | Quem você enfrenta | Força | Conchas que dá para ganhar 🐚 |
+| :---: | :--- | :---: | :---: |
+| **Fase 1** | 2 Cobras Malandras | ★ | até **30** |
+| **Fase 2** | 1 Árvore Malvada + 3 Cobras Malandras | ★ | até **40** |
+| **Fase 3** | 1 Árvore Malvada + 2 Cobras Malandras + 2 Corujas Sombrias | ★ | até **50** |
+| **Fase 4** | 2 Tatus-bola + 2 Árvores Malvadas + 2 Corujas Sombrias | ★ | até **60** |
+| **Fase 5** | 🐗 **Javali Colossal** + 2 Cobras Malandras | ★ | até **40** |
+| **Fase 6** | 2 Tatus-bola + 2 Árvores Malvadas + 2 Corujas Sombrias | ★★ | até **30** |
+| **Fase 7** | 2 Tatus-bola + 2 Árvores Malvadas + 2 Cobras Malandras + 2 Corujas Sombrias | ★★ | até **30** |
+| **Fase 8** | 2 Tatus-bola + 2 Árvores Malvadas + 3 Cobras Malandras + 2 Corujas Sombrias | ★★ | até **40** |
+| **Fase 9** | 2 Tatus-bola + 2 Árvores Malvadas + 3 Cobras Malandras + 2 Corujas Sombrias | ★★ | até **40** |
+| **Fase 10** | 🐗👑 **Javali Rei** + 1 Árvore + 1 Tatu-bola + 1 Coruja + 2 Cobras | ★★★ | 🏆 **Tela de Campeão!** |
 
 > **Dica de batalha:** cada luta tem tempo máximo de **45 segundos**. Se o tempo acabar com algum inimigo de pé (ou se todo mundo cair ao mesmo tempo), é só reforçar o time e tentar de novo!
 
 ---
 
-## ✨ Coisas legais que entram depois (Parte 2)
+## ✨ Recursos da Parte 2 já no jogo
 
-Depois que o jogo já estiver funcionando para jogar no celular, vamos colocar mais novidades:
-
-* **📖 Álbum da Praia:** um livrinho dentro do jogo mostrando todas as criaturas que você já descobriu, cada uma com uma **frase engraçada**!
-* **📲 Mostrar seu exército para os amigos:** um botão para mandar o link do seu time no WhatsApp! Quem abrir o link vê o seu castelo e seus defensores (sem bagunçar o jogo do amigo).
-* **🔊 Sons divertidos:** barulhinho ao comprar, evoluir, atacar, vencer e perder — com botão de deixar sem som quando quiser.
-* **👆 Mãozinha guia:** na Fase 1, uma mãozinha mostra como comprar, juntar e lutar sem precisar ler texto.
-* **🎲 Fases sempre diferentes:** toda vez que você **Recomeçar** uma nova aventura, os invasores da floresta mudam de combinação mantendo o desafio certo para cada fase — e se você perder ou fechar a página, a fase continua igual até você vencer (com o **Javali Colossal** sempre esperando na Fase 5)!
+* **📖 Álbum da Praia:** livrinho dentro do menu (ou via `?vitrine=1`) mostrando todas as criaturas, com estrelas e frases de cada uma!
+* **📲 Mostrar seu exército para os amigos:** botão **Compartilhar** que gera o link do seu time (com o seu nome, configurado no Menu!) para abrir sem bagunçar o jogo de quem recebeu.
+* **🔊 Sons e música:** efeitos de compra, fusão, ataque, vitória e derrota, além de música de fundo em loop, botão de mudo e controles separados de volume de música e efeitos no Menu.
+* **👆 Mãozinha guia:** na Fase 1, uma mãozinha mostra onde começar sem precisar ler texto.
+* **🎲 Fases variadas ao Recomeçar:** ao apertar **Recomeçar** (2 toques no Menu), a nova campanha sorteia combinações diferentes mantendo os chefões na Fase 5 e Fase 10 — e se perder ou recarregar a página, a fase continua igual até você vencer!
 
 ---
 
-## 🎨 Missões do Co-Criador (para fazermos juntos!)
+## 🎨 Missões do Co-Criador (o que falta validar juntos!)
 
-Antes de terminar a Parte 2, tem umas ideias super legais para você escolher:
+O jogo já está quase todo pronto! Só falta testar e revisar alguns detalhes juntos:
 
-1. **Inventar 1 frase engraçada** para cada criatura no Álbum da Praia *(nomes e desenhos ainda podem mudar depois de testar juntos!)*:
-   - [ ] Siri, Caranguejo-Aranha e Caranguejo Colossal
-   - [ ] Gaivota, Albatroz e Pássaro da Tempestade
-   - [ ] Lula, Polvo e Kraken
-   - [ ] Cobra Malandra, Árvore Malvada, Coruja Sombria, Tatu-bola e Javali Colossal
-2. **Escolher o apelido** que vai aparecer nos créditos do jogo!
-3. **Jogar e testar** quando a Parte 1 ficar pronta para dizer se algum bicho está fácil ou difícil demais!
+1. **Revisar e deixar mais engraçadas as frases** de cada criatura no Álbum da Praia (`src/data/units.js` e `src/ui/album.js`), especialmente dos invasores da floresta!
+2. **Confirmar o apelido** no Menu (*"Seu nome no exército"*) para aparecer nos créditos do Álbum e no link compartilhado.
+3. **Jogar e testar no celular** (e no link do WhatsApp) para ver se alguma fase sorteada ou algum bicho está fácil ou difícil demais!

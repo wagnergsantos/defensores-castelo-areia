@@ -296,6 +296,35 @@ describe('storage.js sanitização', () => {
     assert.ok(s2.discoveredUnits.includes('siri:1'))
     assert.ok(s2.discoveredUnits.includes('gaivota:1'))
   })
+
+  it('round-trip de childNickname preserva apelido no save e reload', () => {
+    const storeMap = new Map()
+    const adapter = {
+      getItem: (k) => (storeMap.has(k) ? storeMap.get(k) : null),
+      setItem: (k, v) => storeMap.set(k, v),
+      removeItem: (k) => storeMap.delete(k),
+    }
+
+    const game1 = createGameStore({ storage: createStorage(adapter) })
+    game1.setChildNickname('Léo')
+
+    const game2 = createGameStore({ storage: createStorage(adapter) })
+    assert.strictEqual(game2.getState().childNickname, 'Léo')
+  })
+
+  it('sanitizeSave descarta childNickname > 20 chars ou não-string', () => {
+    const { state: tooLong } = sanitizeSave({
+      schemaVersion: SCHEMA_VERSION,
+      childNickname: 'A'.repeat(21),
+    })
+    assert.strictEqual(tooLong.childNickname, '')
+
+    const { state: notString } = sanitizeSave({
+      schemaVersion: SCHEMA_VERSION,
+      childNickname: 123,
+    })
+    assert.strictEqual(notString.childNickname, '')
+  })
 })
 
 describe('share.js codec #exercito=', () => {
@@ -369,6 +398,23 @@ describe('share.js codec #exercito=', () => {
       assert.strictEqual(u.familyId, orig.familyId)
       assert.strictEqual(u.level, orig.level)
     }
+  })
+
+  it('round-trip encode/decode com apelido ASCII e UTF-8 (acentos)', () => {
+    const board = [{ cell: 0, familyId: 'siri', level: 2 }]
+    for (const nickname of ['Leo', 'Léo', 'João Pedro']) {
+      const hash = encodeSharedArmy(board, nickname)
+      const res = parseSharedArmy(hash)
+      assert.strictEqual(res.ok, true)
+      assert.strictEqual(res.nickname, nickname)
+    }
+  })
+
+  it('parseSharedArmy ignora token de apelido base64 inválido sem quebrar', () => {
+    const res = parseSharedArmy('#exercito=v1:s.1.0|n.!!!')
+    assert.strictEqual(res.ok, true)
+    assert.strictEqual(res.board.length, 1)
+    assert.strictEqual(res.nickname, '')
   })
 
   it('DEFENDER_BADGES cobre todas as famílias e níveis 1..3', () => {

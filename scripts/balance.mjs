@@ -101,16 +101,20 @@ async function main() {
   console.log(`Orçamentos esperados: ${JSON.stringify(budgets)}\n`)
 
   let allOk = true
+  const boardsByStage = {}
 
   for (const stageId of STAGES) {
     const budget = STAGE_META[stageId].expectedBudget
     const formationResults = []
+    const stageBoards = []
 
     for (let i = 0; i < FORMATIONS_PER_STAGE; i += 1) {
       const board = randomFormation(rng, budget)
+      stageBoards.push(board)
       const { state, events } = runBattleToEnd(board, stageId, FIXED_STAGE_COMPOSITIONS[String(stageId)])
       formationResults.push({ state, events, board })
     }
+    boardsByStage[stageId] = stageBoards
 
     const summary = summarize(formationResults.flatMap((f) => f.events), `Fase ${stageId}`)
     const target = WIN_TARGETS[stageId]
@@ -187,9 +191,8 @@ async function main() {
 
   // Avaliação das composições geradas por stageGenerator.js
   console.log('\n=== Composições geradas (stageGenerator.js) ===')
-  const SAMPLE_FORMATIONS = 25
   for (const stageId of STAGES) {
-    const budget = STAGE_META[stageId].expectedBudget
+    const stageBoards = boardsByStage[stageId]
     const target = WIN_TARGETS[stageId]
     const shellCap = STAGE_META[stageId].shellCap
     const rawComps = listAllStageCompositions(stageId)
@@ -198,8 +201,7 @@ async function main() {
     for (const comp of rawComps) {
       const compWithRewards = distributeStageRewards(comp, shellCap)
       const compEvents = []
-      for (let i = 0; i < SAMPLE_FORMATIONS; i += 1) {
-        const board = randomFormation(rng, budget)
+      for (const board of stageBoards) {
         const { events } = runBattleToEnd(board, stageId, compWithRewards)
         compEvents.push(...events)
       }
@@ -211,9 +213,11 @@ async function main() {
       if (outOfRange) outliers += 1
     }
 
+    if (outliers > 0) allOk = false
+
     console.log(
       `Fase ${stageId}: ${rawComps.length} composições válidas, ` +
-        `${outliers} fora da meta (${SAMPLE_FORMATIONS} formações cada)`
+        `${outliers} fora da meta (${FORMATIONS_PER_STAGE} formações cada)`
     )
   }
 

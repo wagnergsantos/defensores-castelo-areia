@@ -892,3 +892,75 @@ body {
   height: 28px;
   cursor: pointer;
 }
+
+/* Apelido do exército no menu */
+.menu-nickname {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px 14px;
+  background: var(--surface);
+  border: 2px solid var(--border);
+  border-radius: 12px;
+  text-align: left;
+}
+.menu-nickname .menu-item-label {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--text-h);
+}
+.menu-nickname-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.menu-nickname-row input {
+  flex: 1;
+  min-width: 0;
+  height: 38px;
+  padding: 0 10px;
+  border: 2px solid var(--border);
+  border-radius: 8px;
+  background: #fff;
+  color: var(--text-h);
+  font: inherit;
+  font-weight: 600;
+  user-select: text;
+  -webkit-user-select: text;
+}
+.menu-nickname-row input:focus {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+.menu-nickname-row input[readonly] {
+  background: transparent;
+  border-color: transparent;
+  padding-left: 2px;
+  cursor: default;
+  outline: none;
+}
+.menu-nickname-btn {
+  flex-shrink: 0;
+  height: 38px;
+  padding: 0 12px;
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 700;
+}
+.menu-nickname-btn[hidden] {
+  display: none;
+}
+.menu-nickname-confirm {
+  background: var(--green);
+  color: #fff;
+  border: 1.5px solid var(--green-hover);
+}
+.menu-nickname-edit {
+  background: #fff;
+  color: var(--text-h);
+  border: 1.5px solid var(--border);
+}
+@media (hover: hover) {
+  .menu-nickname-confirm:not(:disabled):hover { background: var(--green-hover); }
+  .menu-nickname-edit:not(:disabled):hover { background: #f2e4ce; }
+}

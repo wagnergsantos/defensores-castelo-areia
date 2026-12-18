@@ -28,31 +28,33 @@ describe('stageGenerator.js', () => {
     assert.strictEqual(a(), b())
   })
 
-  it('listAllStageCompositions F1: poder 4..5', () => {
+  it('listAllStageCompositions F1: poder 2..4', () => {
     const comps = listAllStageCompositions(1)
     assert.ok(comps.length >= 1)
     for (const comp of comps) {
       const totalPower = comp.reduce((acc, s) => acc + powerOf(s.enemyId), 0)
-      assert.ok(totalPower >= 4 && totalPower <= 5)
+      assert.ok(totalPower >= 2 && totalPower <= 4)
     }
   })
 
-  it('listAllStageCompositions F2: poder 10-12, obrigatório 1 árvore', () => {
+  it('listAllStageCompositions F2: poder 7-9, obrigatório 1 árvore e 1 cobra', () => {
     const comps = listAllStageCompositions(2)
     assert.ok(comps.length >= 1)
     for (const comp of comps) {
       const totalPower = comp.reduce((acc, s) => acc + powerOf(s.enemyId), 0)
-      assert.ok(totalPower >= 10 && totalPower <= 12, `F2 poder ${totalPower} fora de [10,12]`)
+      assert.ok(totalPower >= 7 && totalPower <= 9, `F2 poder ${totalPower} fora de [7,9]`)
       assert.ok(comp.some((s) => s.enemyId === 'arvore'), 'F2 deve ter 1 árvore')
+      assert.ok(comp.some((s) => s.enemyId === 'cobra'), 'F2 deve ter 1 cobra')
     }
   })
 
-  it('listAllStageCompositions F3: poder 15-17, obrigatório 1 coruja e sem 2×AR+2×CR', () => {
+  it('listAllStageCompositions F3: poder 14, obrigatório 1 árvore e 1 coruja e sem 2×AR+2×CR', () => {
     const comps = listAllStageCompositions(3)
     assert.ok(comps.length >= 1)
     for (const comp of comps) {
       const totalPower = comp.reduce((acc, s) => acc + powerOf(s.enemyId), 0)
-      assert.ok(totalPower >= 15 && totalPower <= 17, `F3 poder ${totalPower} fora de [15,17]`)
+      assert.strictEqual(totalPower, 14, `F3 poder ${totalPower} !== 14`)
+      assert.ok(comp.some((s) => s.enemyId === 'arvore'))
       assert.ok(comp.some((s) => s.enemyId === 'coruja'))
       const arCount = comp.filter((s) => s.enemyId === 'arvore').length
       const crCount = comp.filter((s) => s.enemyId === 'coruja').length
@@ -60,17 +62,24 @@ describe('stageGenerator.js', () => {
     }
   })
 
-  it('listAllStageCompositions F4: poder 24-28, obrigatório 1 tatu', () => {
+  it('listAllStageCompositions F4: poder 24, obrigatórios e minFrontline/arvore/coruja', () => {
     const comps = listAllStageCompositions(4)
     assert.ok(comps.length >= 1)
     for (const comp of comps) {
       const totalPower = comp.reduce((acc, s) => acc + powerOf(s.enemyId), 0)
-      assert.ok(totalPower >= 24 && totalPower <= 28, `F4 poder ${totalPower} fora de [24,28]`)
+      assert.strictEqual(totalPower, 24, `F4 poder ${totalPower} !== 24`)
+      assert.ok(comp.some((s) => s.enemyId === 'arvore'))
       assert.ok(comp.some((s) => s.enemyId === 'tatu'))
+      const arvores = comp.filter((s) => s.enemyId === 'arvore').length
+      const frontline = comp.filter((s) => s.enemyId === 'arvore' || s.enemyId === 'tatu').length
+      const corujas = comp.filter((s) => s.enemyId === 'coruja').length
+      assert.ok(frontline >= 4, `F4 frontline ${frontline} < 4`)
+      assert.ok(arvores >= 2, `F4 arvores ${arvores} < 2`)
+      assert.ok(corujas >= 2, `F4 corujas ${corujas} < 2`)
     }
   })
 
-  it('listAllStageCompositions F5: escolta poder 4..5, Javali fixo (1,1) e paga teto 40', () => {
+  it('listAllStageCompositions F5: escolta poder 1..2, Javali fixo (1,1) e paga teto 40', () => {
     const comps = listAllStageCompositions(5)
     assert.ok(comps.length >= 1)
     for (const comp of comps) {
@@ -81,7 +90,7 @@ describe('stageGenerator.js', () => {
 
       const escolta = comp.filter((s) => s.enemyId !== 'javali')
       const escoltaPower = escolta.reduce((acc, s) => acc + powerOf(s.enemyId), 0)
-      assert.ok(escoltaPower >= 4 && escoltaPower <= 5)
+      assert.ok(escoltaPower >= 1 && escoltaPower <= 2)
 
       const withRew = distributeStageRewards(comp, STAGE_META[5].shellCap)
       assert.strictEqual(withRew.reduce((acc, s) => acc + s.reward, 0), 40)
@@ -89,7 +98,7 @@ describe('stageGenerator.js', () => {
     }
   })
 
-  it('listAllStageCompositions F10: escolta poder 15-18, Javali Rei fixo (1,1) fora da soma', () => {
+  it('listAllStageCompositions F10: escolta poder 13-15, frontline >= 2, Javali Rei fixo (1,1) fora da soma', () => {
     const comps = listAllStageCompositions(10)
     assert.ok(comps.length >= 1)
     for (const comp of comps) {
@@ -101,7 +110,9 @@ describe('stageGenerator.js', () => {
 
       const escolta = comp.filter((s) => s.enemyId !== 'javali_rei')
       const escoltaPower = escolta.reduce((acc, s) => acc + powerOf(s.enemyId), 0)
-      assert.ok(escoltaPower >= 15 && escoltaPower <= 18, `F10 escolta poder ${escoltaPower} fora de [15,18]`)
+      const frontline = escolta.filter((s) => s.enemyId === 'arvore' || s.enemyId === 'tatu').length
+      assert.ok(escoltaPower >= 13 && escoltaPower <= 15, `F10 escolta poder ${escoltaPower} fora de [13,15]`)
+      assert.ok(frontline >= 2, `F10 escolta frontline ${frontline} < 2`)
     }
   })
 
@@ -114,7 +125,7 @@ describe('stageGenerator.js', () => {
     const result = distributeStageRewards(enemies, 30)
     const sum = result.reduce((acc, e) => acc + e.reward, 0)
     assert.strictEqual(sum, 30)
-    // Árvore (poder 4) deve receber mais que cada cobra (poder 2)
+    // Árvore (poder 4) deve receber mais que cada cobra (poder 1)
     const arvore = result.find((e) => e.enemyId === 'arvore')
     const cobra = result.find((e) => e.enemyId === 'cobra')
     assert.ok(arvore.reward >= cobra.reward)
@@ -146,13 +157,29 @@ describe('stageGenerator.js', () => {
     assert.strictEqual(isValidStageComposition(1, comp), false)
   })
 
-  it('isValidStageComposition: F4 sem tatu (corte de contingência) — faixa [20..24]', () => {
+  it('isValidStageComposition: F4 sem tatu (corte de contingência) — faixa [18..20]', () => {
     const comp = FIXED_STAGE_COMPOSITIONS_NO_TATU[4]
     assert.ok(comp)
     const totalPower = comp.reduce((acc, s) => acc + powerOf(s.enemyId), 0)
-    assert.ok(totalPower >= 20 && totalPower <= 24)
+    assert.ok(totalPower >= 18 && totalPower <= 20)
     const sum = comp.reduce((acc, s) => acc + s.reward, 0)
     assert.strictEqual(sum, 60)
+    assert.strictEqual(isValidStageComposition(4, comp, true), true)
+  })
+
+  it('isValidStageComposition: rejeita F4 se violar minByEnemy (apenas 1 coruja)', () => {
+    const onlyOneOwl = distributeStageRewards(
+      [
+        { slotId: 'a1', enemyId: 'arvore', col: 0, row: 2 },
+        { slotId: 'a2', enemyId: 'arvore', col: 1, row: 2 },
+        { slotId: 'a3', enemyId: 'arvore', col: 2, row: 2 },
+        { slotId: 't1', enemyId: 'tatu', col: 3, row: 2 },
+        { slotId: 't2', enemyId: 'tatu', col: 0, row: 1 },
+        { slotId: 'o1', enemyId: 'coruja', col: 0, row: 0 },
+      ],
+      60
+    )
+    assert.strictEqual(isValidStageComposition(4, onlyOneOwl), false)
   })
 
   it('generateCampaignStages: mesma semente → mesma campanha', () => {

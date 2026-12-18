@@ -260,6 +260,10 @@ export function createStorage(adapter = globalThis.localStorage) {
         muted: state.muted === true,
         musicVolume: state.musicVolume,
         sfxVolume: state.sfxVolume,
+        childNickname:
+          typeof state.childNickname === 'string'
+            ? state.childNickname.slice(0, 20)
+            : '',
       };
       if (memoryFailed) {
         memoryStore[STORAGE_KEY] = JSON.stringify(toSave);

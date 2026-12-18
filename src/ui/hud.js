@@ -19,12 +19,13 @@ let elShopSiri, elShopGaivota, elShopPolvo
 let elBtnSell, elSellValue
 let elModal, elModalTitle, elModalSub, elModalActions
 let elBtnAlbum, elBtnShare, elBtnMute, elMuteIcon, elMuteLabel, elMusicVolume, elSfxVolume
-let elNicknameInput
+let elNicknameInput, elBtnNicknameConfirm, elBtnNicknameEdit
 let elOnboardingEl
 
 let lastRenderedResultRef = null
 let resetArmed = false
 let resetArmTimer = null
+let nicknameEditing = false
 
 export function mountHUD(gameStore, { onOpenAlbum: oa, onCloseAlbum: oca } = {}) {
   store = gameStore
@@ -135,7 +136,11 @@ function buildDOM() {
         <hr class="menu-divider" />
         <div class="menu-nickname">
           <label for="nickname-input" class="menu-item-label">Seu nome no exército:</label>
-          <input id="nickname-input" type="text" maxlength="20" placeholder="Ex.: Leo" aria-label="Apelido para o exército" />
+          <div class="menu-nickname-row">
+            <input id="nickname-input" type="text" maxlength="20" placeholder="Ex.: Leo" aria-label="Apelido para o exército" />
+            <button id="btn-nickname-confirm" class="btn btn-sm menu-nickname-btn menu-nickname-confirm" type="button" hidden>Confirmar</button>
+            <button id="btn-nickname-edit" class="btn btn-sm menu-nickname-btn menu-nickname-edit" type="button" hidden>Editar</button>
+          </div>
         </div>
         <hr class="menu-divider" />
         <button id="btn-reset" class="btn menu-item menu-item-danger" type="button">
@@ -163,12 +168,10 @@ function buildDOM() {
   elResetLabel = document.getElementById('reset-label')
   elResetHint = document.getElementById('reset-hint')
   elNicknameInput = document.getElementById('nickname-input')
+  elBtnNicknameConfirm = document.getElementById('btn-nickname-confirm')
+  elBtnNicknameEdit = document.getElementById('btn-nickname-edit')
 
-  // Initialize nickname input
-  const state = store.getState()
-  if (elNicknameInput) {
-    elNicknameInput.value = state.childNickname || ''
-  }
+  syncNicknameUI()
 
   // HUD bottom: loja compacta + ação única (Lutar + Vender lado a lado)
   hudBottom.innerHTML = `
@@ -233,6 +236,7 @@ function disarmReset() {
 function openMenu() {
   disarmReset()
   syncVolumeSliders()
+  syncNicknameUI()
   updateMuteIcon()
   if (elMenuModal) elMenuModal.classList.add('visible')
   store.setPaused(true)
@@ -240,6 +244,7 @@ function openMenu() {
 
 function closeMenu() {
   disarmReset()
+  syncNicknameUI()
   if (elMenuModal) elMenuModal.classList.remove('visible')
   store.setPaused(false)
 }
@@ -321,24 +326,53 @@ function bindEvents() {
   elSfxVolume.addEventListener('input', () => store.setVolume('sfx', elSfxVolume.value / 100))
 
   // Apelido do exército
-  let nicknameSaveTimer = null
   elNicknameInput.addEventListener('input', () => {
-    const value = elNicknameInput.value.trim().slice(0, 20)
-    store.setChildNickname(value)
-    // Visual feedback: toast on save (debounced)
-    if (nicknameSaveTimer) clearTimeout(nicknameSaveTimer)
-    nicknameSaveTimer = setTimeout(() => {
-      if (value) showToast(`Nome salvo: ${value}`)
-    }, 500)
+    if (nicknameEditing) syncNicknameUI({ preserveDraft: true })
   })
-  // Also show on blur for immediate feedback
-  elNicknameInput.addEventListener('blur', () => {
-    const value = elNicknameInput.value.trim().slice(0, 20)
-    if (value && nicknameSaveTimer) {
-      clearTimeout(nicknameSaveTimer)
-      showToast(`Nome salvo: ${value}`)
+  elNicknameInput.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' && nicknameEditing && elBtnNicknameConfirm && !elBtnNicknameConfirm.hidden) {
+      e.preventDefault()
+      confirmNickname()
     }
   })
+  elBtnNicknameConfirm.addEventListener('click', () => {
+    confirmNickname()
+  })
+  elBtnNicknameEdit.addEventListener('click', () => {
+    nicknameEditing = true
+    syncNicknameUI({ preserveDraft: true })
+    elNicknameInput.focus()
+    elNicknameInput.select()
+  })
+}
+
+function syncNicknameUI({ preserveDraft = false } = {}) {
+  if (!elNicknameInput || !elBtnNicknameConfirm || !elBtnNicknameEdit) return
+  const saved = (store.getState().childNickname || '').trim()
+  if (!preserveDraft) {
+    elNicknameInput.value = saved
+    nicknameEditing = saved.length === 0
+  }
+  if (nicknameEditing) {
+    elNicknameInput.readOnly = false
+    const draft = elNicknameInput.value.trim()
+    elBtnNicknameConfirm.hidden = !(draft.length > 0 || saved.length > 0)
+    elBtnNicknameEdit.hidden = true
+  } else {
+    elNicknameInput.readOnly = true
+    elBtnNicknameConfirm.hidden = true
+    elBtnNicknameEdit.hidden = false
+  }
+}
+
+function confirmNickname() {
+  if (!elNicknameInput) return
+  const value = elNicknameInput.value.trim().slice(0, 20)
+  store.setChildNickname(value)
+  elNicknameInput.value = value
+  nicknameEditing = value.length === 0
+  syncNicknameUI({ preserveDraft: true })
+  showToast(value ? `Nome salvo: ${value}` : 'Nome removido')
 }
 
 function syncVolumeSliders() {
@@ -346,9 +380,6 @@ function syncVolumeSliders() {
   const state = store.getState()
   elMusicVolume.value = Math.round((state.musicVolume ?? 0.35) * 100)
   elSfxVolume.value = Math.round((state.sfxVolume ?? 1) * 100)
-  if (elNicknameInput) {
-    elNicknameInput.value = state.childNickname || ''
-  }
 }
 
 function updateMuteIcon() {

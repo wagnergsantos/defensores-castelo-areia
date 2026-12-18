@@ -6,18 +6,34 @@ const PREFIX = 'v1:'
 const TOKEN_REGEX = /^[sgp]\.[1-3]\.(1[01]|[0-9])$/
 const FAMILY_BY_LETTER = { s: 'siri', g: 'gaivota', p: 'polvo' }
 
-// Nickname encoding: base64url-safe, max 20 chars → ~27 chars encoded
+// Nickname encoding: UTF-8 -> Base64URL, max 20 chars
 function encodeNickname(nickname) {
-  if (!nickname || !nickname.trim()) return ''
-  const clean = nickname.trim().slice(0, 20)
-  return btoa(clean).replace(/\+/g, '-').replace(/\//g, '_').replace(/=/g, '')
+  if (typeof nickname !== 'string' || !nickname.trim()) return ''
+  try {
+    const clean = nickname.trim().slice(0, 20)
+    const bytes = new TextEncoder().encode(clean)
+    let binary = ''
+    for (const byte of bytes) {
+      binary += String.fromCharCode(byte)
+    }
+    return btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=/g, '')
+  } catch {
+    return ''
+  }
 }
 
 function decodeNickname(encoded) {
-  if (!encoded) return ''
+  if (typeof encoded !== 'string' || !encoded) return ''
+  if (!/^[A-Za-z0-9_-]+$/.test(encoded)) return ''
   try {
-    const padded = encoded.replace(/-/g, '+').replace(/_/g, '/')
-    return atob(padded)
+    const base64 = encoded.replace(/-/g, '+').replace(/_/g, '/')
+    const padded = base64 + '='.repeat((4 - (base64.length % 4)) % 4)
+    const binary = atob(padded)
+    const bytes = new Uint8Array(binary.length)
+    for (let i = 0; i < binary.length; i += 1) {
+      bytes[i] = binary.charCodeAt(i)
+    }
+    return new TextDecoder().decode(bytes).trim().slice(0, 20)
   } catch {
     return ''
   }
@@ -29,12 +45,15 @@ export function encodeSharedArmy(board, nickname = '') {
     const letter = Object.entries(FAMILY_BY_LETTER).find(([, f]) => f === u.familyId)
     return `${letter[0]}.${u.level}.${u.cell}`
   })
-  let hash = `#exercito=${PREFIX}${tokens.join(',')}`
+  const baseBody = `${PREFIX}${tokens.join(',')}`
   const nickEnc = encodeNickname(nickname)
   if (nickEnc) {
-    hash += `|n.${nickEnc}`
+    const withNick = `${baseBody}|n.${nickEnc}`
+    if (withNick.length <= MAX_HASH_LENGTH) {
+      return `#exercito=${withNick}`
+    }
   }
-  return hash
+  return `#exercito=${baseBody}`
 }
 
 export function parseSharedArmy(hash) {

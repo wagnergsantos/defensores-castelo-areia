@@ -16,7 +16,7 @@ O projeto é independente (repositório próprio, sem ligação com o Animatch) 
 2. Permitir leitura clara do que acontece durante a batalha.
 3. Permitir mostrar as criações e o exército montado para amigos por link estático.
 
-A stack usa Vite + **Phaser 4.3** (versão exata fixada no `package.json`, restrito à arena com `Scale.FIT` e sem física) + interface em HTML/CSS, publicada de forma estática no Cloudflare Pages sem login, analytics ou cookies. O prazo é flexível (conclusão nas férias, sem sacrificar a qualidade da batalha por data) e a entrega ocorre em duas etapas: **Etapa 1** fecha o núcleo jogável completo e publicável no Dia 1 (compra, fusão, simulação determinística de combate, 5 fases fixas persistidas em `stageCompositions`, Recomeçar em 2 toques, salvamento cirúrgico e validador Node); **Etapa 2** adiciona fases variadas por nível de poder, Álbum da Praia (`?vitrine=1`), compartilhamento (`#exercito=...`), onboarding sem texto, efeitos sonoros com botão de mudo, castelo em 3 estados, Open Graph e modo `?debug=1`.
+A stack usa Vite + **Phaser 4.3** (versão exata fixada no `package.json`, restrito à arena com `Scale.FIT` e sem física) + interface em HTML/CSS, publicada de forma estática no **GitHub Pages** sem login, analytics ou cookies. O prazo é flexível (conclusão nas férias, sem sacrificar a qualidade da batalha por data) e a entrega ocorre em duas etapas: **Etapa 1** fecha o núcleo jogável completo e publicável no Dia 1 (compra, fusão, simulação determinística de combate, 5 fases fixas iniciais em `stageCompositions`, Recomeçar em 2 toques, salvamento cirúrgico e validador Node); **Etapa 2** adiciona fases variadas por nível de poder, Álbum da Praia (`?vitrine=1`), compartilhamento (`#exercito=...`), onboarding sem texto, efeitos sonoros e música com botão de mudo/volumes, castelo em 3 estados, Open Graph (`og-cover-v3.jpg`), apelido nos créditos e modo `?debug=1`. (Pós-Etapa 1, a campanha foi expandida para **10 fases** até o chefão **Javali Rei**.)
 
 ## The Problem
 
@@ -39,7 +39,7 @@ Construir um primeiro jogo em conjunto com uma criança e compartilhá-lo pelo W
 *   **Progressão em 5 fases até o chefe:** 4 inimigos comuns (Cobra Malandra, Árvore Malvada, Coruja Sombria mirando retaguarda, Tatu-bola com armadura) e chefão **Javali Colossal** na Fase 5 (`2000 HP` inicial, calibrável no simulador, `60` dano normal e **Pisada** que levanta areia no 1º ataque e a cada 3 ataques), mirando duração de luta de `15` a `25 s` (sempre `< 45 s`) e encerrando em tela de campeão com **Recomeçar**. Corte de contingência permitido: remover Tatu-bola mantendo o Javali Colossal.
 *   **Economia sem soft-lock e persistência confiável:** na derrota, o time retorna inteiro à formação pré-batalha com vida cheia e saldos `< 10` são completados para `10` sem limite de tentativas por fase; em `PREP` com tabuleiro vazio e saldo `< 10`, completa-se para `10`; cada inimigo paga conchas apenas na primeira vez que cai até o teto da fase; o progresso é salvo imediatamente no `BATTLE_END`; `stageCompositions` já persiste as 5 fases fixas desde a Etapa 1; o `load()` descarta apenas itens corrompidos preservando `unlockedStage` e completa `shells` até `40` somente quando o descarte de itens corrompidos deixar o tabuleiro vazio; botão **Recomeçar** protegido em 2 toques (janela de `3 s`) e UI da Etapa 1 sem importar `share.js`/`album.js`/`debugBar.js` nem exibir botões **Álbum** e **Compartilhar**.
 *   **Validação automatizada de balanceamento:** script Node executável fora do navegador simulando `100` formações variadas por fase dentro do orçamento esperado.
-*   **Publicação estática enxuta:** deploy no Cloudflare Pages com build total `< 3 MB` usando WebP transparente (`256×256` comuns, `512×512` chefe/castelo).
+*   **Publicação estática enxuta:** deploy no **GitHub Pages** com orçamento inicial `< 3 MB` usando WebP transparente (`256×256` comuns, `512×512` chefe/castelo). *(Nota: com os assets da Etapa 2 — `musica.m4a` ~`944 KB` e `og-cover-v3.jpg` ~`230 KB` — o `dist/` atual soma `~3,46 MB`.)*
 
 ### Etapa 2 (vitrine, compartilhamento, fases variadas e polimento)
 
@@ -57,18 +57,18 @@ Construir um primeiro jogo em conjunto com uma criança e compartilhá-lo pelo W
 
 ## Open Questions
 
-*   **Frases engraçadas do Álbum da Praia e apelido nos créditos (Etapa 2 / Validação com a criança):** textos finais das criaturas no Álbum, primeiro nome/apelido exato para o rodapé de créditos e validação final dos nomes e desenhos das criaturas com a criança.
-    *   *Status:* infraestrutura (`album.js`, modal, renderização) **pronta no código**; falta conteúdo (frases) e validação com a criança.
+*   **Frases engraçadas do Álbum da Praia, apelido nos créditos e validação final com a criança (Etapa 2):** revisar/ajustar as frases dos inimigos em `album.js` e defensores em `units.js`, confirmar o apelido padrão nos créditos e validar nomes, desenhos e dificuldade em teste real no celular.
+    *   *Status:* infraestrutura (`album.js`, modal, renderização, `childNickname` persistido em `storage.js` e codificado em UTF-8 no `#exercito=...`) **pronta no código**; falta validação final de conteúdo com a criança.
 
 ## Status de Implementação
 
-A aplicação está dividida em duas fases entregues, com o código já contendo as duas:
+A aplicação contém a Etapa 1 concluída e a Etapa 2 quase totalmente implementada (incluindo evolução de escopo para **10 fases**, **Caranguejo Abissal**, **Javali Rei**, **GitHub Pages**, `schemaVersion: 2` e `og-cover-v3.jpg`):
 
-- ✅ **V1 (Etapa 1 — completa e jogável):** todos os itens listados em *Goals > Etapa 1* foram implementados e testados: tabuleiro 4×6, compra/fusão, simulação determinística em `sim.js`, 5 fases fixas em `stageCompositions`, salvamento cirúrgico em `storage.js`, recomeço em 2 toques em `hud.js`, validador Node em `scripts/balance.mjs`, build `< 3 MB`, deploy estático. **Pronto para jogar agora.**
+- ✅ **V1 (Etapa 1 — completa e jogável):** todos os itens listados em *Goals > Etapa 1* foram implementados e testados: tabuleiro 4×6, compra/fusão/venda, simulação determinística em `sim.js`, fases fixas em `stageCompositions` (expandidas de 5 para **10 fases**, com Javali Colossal na F5 e Javali Rei na F10), salvamento cirúrgico em `storage.js` (`schemaVersion: 2`), recomeço em 2 toques em `hud.js`, validador Node em `scripts/balance.mjs`, build limpo e deploy estático no **GitHub Pages** (`.github/workflows/deploy.yml`). **Pronto para jogar agora.**
 
-- 🚧 **V2 (Etapa 2 — infraestrutura no código, content pending):** o código já contém todo o framework necessário: `stageGenerator.js` (sorteio de fases), `share.js` (codec `#exercito=...`), `album.js` (Álbum da Praia `?vitrine=1`), `debugBar.js` (barra `?debug=1`), SFX/mudo framework, onboarding hand, `?debug=1` com `+50 conchas`, `Pular Fase`, `1×/2×`. Pendente: polimento final — frases engraçadas por criatura, validação de apelido nos créditos, balanceamento final das fases sorteadas e ativação dessas fases na campanha.
+- 🚧 **V2 (Etapa 2 — implementada e calibrada no código, aguardando validação final com a criança):** `stageGenerator.js` (**já ativo** na campanha via `useStageGenerator = true`, calibrado com `31` composições válidas nas 10 fases e `0` fora da meta em `scripts/balance.mjs`), `share.js` + `sharedArmyModal.js` (`#exercito=...` com apelido UTF-8), `album.js` (Álbum da Praia `?vitrine=1`), `debugBar.js` (`?debug=1` + `matchLog.js`), 5 SFX reais (`.mp3`/`.m4a`) + `musica.m4a` em loop + mudo e sliders de volume separados, sprites WebP finais, `og-cover-v3.jpg` e onboarding hand. **Pendências para fechar a Etapa 2:** (1) revisar frases engraçadas no Álbum e validar nomes/desenhos/apelido com a criança; (2) validar E2E em celular real via WhatsApp; (3) opcionalmente recomprimir `musica.m4a` (`944 KB`) caso queira reduzir `dist/` de `3,46 MB` para `< 3 MB`.
 
-- 📝 **Explicitamente fora do escopo (Non-Goals):** fusão cruzada entre famílias, fases 6+, gráficos 3D, backend/Supabase, analytics, contas de usuário, login, cookies ou anúncios. Estes itens não serão implementados na V1, mas o código foi projetado para futura expansão (ex.: receitas de fusão já têm estrutura para expansão em `recipes.js`).
+- 📝 **Explicitamente fora do escopo (Non-Goals):** fusão cruzada entre famílias, gráficos 3D, backend/Supabase, analytics, contas de usuário, login, cookies ou anúncios. Estes itens não serão implementados na V1/V2, mas `recipes.js` mantém estrutura extensível para evolução futura.
 
 ## Critical User Journeys (CUJs)
 
@@ -179,7 +179,7 @@ O `GameStore` centraliza o estado da sessão e emite eventos para UI HTML e `Are
 
 | `familyId` | Nível 1 | Nível 2 | Nível 3 | Cor |
 | :--- | :--- | :--- | :--- | :--- |
-| `siri` | Siri | Caranguejo-Aranha | Caranguejo Colossal | Vermelho |
+| `siri` | Siri | Caranguejo-Aranha | Caranguejo Abissal | Vermelho |
 | `gaivota` | Gaivota | Albatroz | Pássaro da Tempestade | Branco e azul |
 | `polvo` | Lula | Polvo | Kraken | Roxo |
 
@@ -345,11 +345,11 @@ Todas as integrações seguem as regras do `phaser4-core` (Phaser `4.3.0`), proi
 #### Schema de persistência e recuperação cirúrgica
 
 *   Interface síncrona `load(): SaveState`, `save(state): void` e `clear(): void` sobre `localStorage` (chave `dca_save_v1`, `createStorage(adapter = globalThis.localStorage)` esperando `{ getItem, setItem, removeItem }`) encapsulada em `try/catch` com fallback em memória.
-*   Formato gravado (`schemaVersion: 1`):
+*   Formato gravado (`schemaVersion: 2`):
 
 ```json
 {
-  "schemaVersion": 1,
+  "schemaVersion": 2,
   "updatedAt": "2026-12-12T22:00:00.000Z",
   "campaignSeed": 1,
   "unlockedStage": 1,
@@ -365,12 +365,15 @@ Todas as integrações seguem as regras do `phaser4-core` (Phaser `4.3.0`), proi
     ]
   },
   "discoveredUnits": ["siri:1", "gaivota:1"],
-  "muted": false
+  "muted": false,
+  "musicVolume": 0.35,
+  "sfxVolume": 1,
+  "childNickname": ""
 }
 ```
 
 *   **Validação campo a campo no `load()`:**
-    1. Se JSON inválido ou `schemaVersion !== 1`, inicia estado padrão limpo (`unlockedStage: 1`, `shells: 40`, `board: []`, `campaignSeed` inicial e `stageCompositions` com composições fixas na Etapa 1 ou sorteadas na Etapa 2).
+    1. Se JSON inválido ou `schemaVersion !== 2`, inicia estado padrão limpo (`unlockedStage: 1`, `shells: 40`, `board: []`, `campaignSeed` inicial e `stageCompositions` com composições fixas na Etapa 1 ou sorteadas na Etapa 2).
     2. `unlockedStage`: inteiro clamped em `1..5` (preservado mesmo se itens de `board` forem descartados).
     3. `campaignSeed`: inteiro não negativo válido (se ausente/inválido, gera nova semente inteira).
     4. `stageCompositions`: valida cada fase `"1".."5"` (estrutura de slots `{ slotId, enemyId, col, row, reward }`, casas inimigas `0..3 × 0..2` sem colisão, soma de `reward === shellCap` e Javali Colossal fixo na Fase 5 — usando validação puramente estrutural na Etapa 1 sem importar `stageGenerator.js`, e aplicando regras de poder/limites/obrigatórios/linha preferida/fórmula proporcional na Etapa 2; como `FIXED_STAGE_COMPOSITIONS` já nasce alinhada a essas regras na Etapa 1, saves da Etapa 1 satisfazem integralmente a validação da Etapa 2 sem ramo legado); qualquer fase ausente ou inválida é substituída individualmente pela composição fixa da fase (`FIXED_STAGE_COMPOSITIONS[stageId]`).
@@ -409,7 +412,7 @@ Todas as integrações seguem as regras do `phaser4-core` (Phaser `4.3.0`), proi
 
 *   **Prós:** payload mínimo de persistência e validação trivial no `localStorage`.
 *   **Contras:** recarregar a página descarta a formação construída e o saldo de conchas, descumprindo o critério de aceite de manter fase, time e conchas após reload.
-*   **Motivo da rejeição:** Rejeitado pelo autor: substituído pelo save completo (`schemaVersion: 1`) com validação cirúrgica campo a campo e recuperação até `40` conchas quando o descarte de itens corrompidos deixar `0` unidades.
+*   **Motivo da rejeição:** Rejeitado pelo autor: substituído pelo save completo (`schemaVersion: 2`) com validação cirúrgica campo a campo e recuperação até `40` conchas quando o descarte de itens corrompidos deixar `0` unidades.
 
 ### Alternativa D: Limite de 2–3 recargas no `saldo < 10` após derrota
 
@@ -596,9 +599,9 @@ Todos os arquivos abaixo compõem a entrega unificada da V1, marcados por etapa 
 *   **Type / Scope:** Barra de depuração condicional (`?debug=1`).
 *   **Rationale & Proposed Changes:** Montada somente com `?debug=1`, oferecendo botões `+50 conchas`, `Pular Fase` e alternância `1× / 2×`.
 
-#### 22. `public/assets/sprites/*`, `public/assets/audio/*`, `public/og-cover.webp` (Create — Etapa 1/2)
+#### 22. `public/assets/sprites/*`, `public/assets/audio/*`, `public/og-cover-v3.jpg` (Create — Etapa 1/2)
 
-*   **Type / Scope:** Assets estáticos servidos pelo Cloudflare Pages (build final `dist/` `< 3 MB`).
+*   **Type / Scope:** Assets estáticos servidos pelo **GitHub Pages** (orçamento inicial `< 3 MB`; `dist/` atual `~3,46 MB` incluindo `musica.m4a` e `og-cover-v3.jpg`).
 *   **Rationale & Proposed Changes:** Inventário nominal de arquivos, chaves de cache no Phaser e eventos de disparo:
     *   **Sprites em `public/assets/sprites/` (WebP transparente — `256×256` comuns, `512×512` chefe/castelo/fundo; respeitando as diretrizes visuais da §5 — continuidade de cor e rosto por família, Caranguejo sem castelo nas costas nem aparência de aranha, Albatroz com silhueta própria e asas longas meio erguidas, Kraken simpático e defensores sem cobrir casa vizinha em tela pequena, podendo o `Javali Colossal` em `2×` ultrapassar sua casa):**
         *   Defensores (9 arquivos — 1 por evolução): `siri-1.webp` (`siri_1`), `siri-2.webp` (`siri_2`), `siri-3.webp` (`siri_3`), `gaivota-1.webp` (`gaivota_1`), `gaivota-2.webp` (`gaivota_2`), `gaivota-3.webp` (`gaivota_3`), `polvo-1.webp` (`polvo_1`), `polvo-2.webp` (`polvo_2`), `polvo-3.webp` (`polvo_3`).
@@ -613,7 +616,7 @@ Todos os arquivos abaixo compõem a entrega unificada da V1, marcados por etapa 
         *   `lose.mp3` / `lose.m4a` (`sfx_lose`) → disparo em `BATTLE_END` com `outcome === 'LOSS'`.
     *   **Música de fundo em `public/assets/audio/` (Etapa 2):**
         *   `musica.m4a` (AAC, loop) → toca na `BootScene` / `ArenaScene` com volume controlado por `musicVolume` do `store` (padrão `0.35`), botão de mudo persistido.
-    *   **Open Graph (Etapa 2):** `public/og-cover.webp`.
+    *   **Open Graph (Etapa 2):** `public/og-cover-v3.jpg`.
 
 #### 23. `scripts/balance.mjs` (Create — Etapa 1; varredura de composições para Etapa 2)
 

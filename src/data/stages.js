@@ -117,31 +117,31 @@ export function getStage(stageId) {
 }
 
 export const ENEMY_POWER_RULES = {
-  cobra: { power: 2, maxPerStage: 3, row: 1 },      // Meio
+  cobra: { power: 1, maxPerStage: 3, row: 1 },      // Meio
   coruja: { power: 4, maxPerStage: 2, row: 0 },     // Fundo
-  tatu: { power: 4, maxPerStage: 2, row: 2 },       // Frente
-  arvore: { power: 5, maxPerStage: 2, row: 2 },     // Frente
+  tatu: { power: 4, maxPerStage: 3, row: 2 },       // Frente
+  arvore: { power: 4, maxPerStage: 3, row: 2 },     // Frente
 };
 
 export const BOSS_REWARD_POWER = { javali: 8, javali_rei: 0 };
 
 // Regras de geração por fase (1..10).
 export const STAGE_GENERATION_RULES = {
-  1: { powerTarget: 4, sumMin: 4, sumMax: 5, allowed: ['cobra', 'arvore'], required: [] },
-  2: { powerTarget: 11, sumMin: 10, sumMax: 12, allowed: ['cobra', 'arvore'], required: ['arvore'] },
-  3: { powerTarget: 16, sumMin: 15, sumMax: 17, allowed: ['cobra', 'arvore', 'coruja'], required: ['coruja'] },
-  4: { powerTarget: 26, sumMin: 24, sumMax: 28, allowed: ['cobra', 'arvore', 'coruja', 'tatu'], required: ['tatu'] },
-  5: { powerTarget: 4, sumMin: 4, sumMax: 5, allowed: ['cobra', 'arvore'], required: [], boss: 'javali' },
-  6: { powerTarget: 26, sumMin: 24, sumMax: 28, allowed: ['cobra', 'arvore', 'coruja', 'tatu'], required: ['tatu', 'coruja'] },
-  7: { powerTarget: 29, sumMin: 28, sumMax: 30, allowed: ['cobra', 'arvore', 'coruja', 'tatu'], required: ['arvore', 'tatu', 'coruja'] },
-  8: { powerTarget: 31, sumMin: 30, sumMax: 32, allowed: ['cobra', 'arvore', 'coruja', 'tatu'], required: ['arvore', 'tatu', 'coruja'] },
-  9: { powerTarget: 31, sumMin: 30, sumMax: 32, allowed: ['cobra', 'arvore', 'coruja', 'tatu'], required: ['arvore', 'tatu', 'coruja'] },
-  10: { powerTarget: 17, sumMin: 15, sumMax: 18, allowed: ['cobra', 'arvore', 'coruja', 'tatu'], required: ['coruja'], boss: 'javali_rei' },
+  1: { powerTarget: 3, sumMin: 2, sumMax: 4, allowed: ['cobra', 'arvore'], required: [] },
+  2: { powerTarget: 8, sumMin: 7, sumMax: 9, allowed: ['cobra', 'arvore'], required: ['arvore', 'cobra'] },
+  3: { powerTarget: 14, sumMin: 14, sumMax: 14, allowed: ['cobra', 'arvore', 'coruja'], required: ['arvore', 'coruja'] },
+  4: { powerTarget: 24, sumMin: 24, sumMax: 24, allowed: ['cobra', 'arvore', 'coruja', 'tatu'], required: ['arvore', 'tatu', 'coruja'], minFrontline: 4, minByEnemy: { arvore: 2, coruja: 2 } },
+  5: { powerTarget: 2, sumMin: 1, sumMax: 2, allowed: ['cobra'], required: ['cobra'], boss: 'javali' },
+  6: { powerTarget: 24, sumMin: 24, sumMax: 24, allowed: ['cobra', 'arvore', 'coruja', 'tatu'], required: ['arvore', 'tatu', 'coruja'], minFrontline: 4, minByEnemy: { coruja: 2 } },
+  7: { powerTarget: 26, sumMin: 26, sumMax: 26, allowed: ['cobra', 'arvore', 'coruja', 'tatu'], required: ['arvore', 'tatu', 'coruja'], minFrontline: 4, minByEnemy: { coruja: 2 } },
+  8: { powerTarget: 27, sumMin: 27, sumMax: 28, allowed: ['cobra', 'arvore', 'coruja', 'tatu'], required: ['arvore', 'tatu', 'coruja'], minFrontline: 4, minByEnemy: { coruja: 2 } },
+  9: { powerTarget: 27, sumMin: 27, sumMax: 27, allowed: ['cobra', 'arvore', 'coruja', 'tatu'], required: ['arvore', 'tatu', 'coruja'], minFrontline: 4, minByEnemy: { coruja: 2 } },
+  10: { powerTarget: 14, sumMin: 13, sumMax: 15, allowed: ['cobra', 'arvore', 'coruja', 'tatu'], required: ['arvore', 'coruja'], minFrontline: 2, boss: 'javali_rei' },
 };
 
 // Corte de contingência Fase 4 sem tatu (Etapa 2)
 export const STAGE_GENERATION_RULES_NO_TATU = {
-  4: { powerTarget: 22, sumMin: 20, sumMax: 24, allowed: ['cobra', 'arvore', 'coruja'], required: ['arvore', 'coruja'] },
+  4: { powerTarget: 19, sumMin: 18, sumMax: 20, allowed: ['cobra', 'arvore', 'coruja'], required: ['arvore', 'coruja'] },
 };
 
 export const ROW_LABELS = { 0: 'Fundo', 1: 'Meio', 2: 'Frente' };

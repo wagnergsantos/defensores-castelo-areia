@@ -29,6 +29,18 @@ function randInt(rng, min, max) {
   return Math.floor(rng() * (max - min + 1)) + min
 }
 
+function satisfiesCompositionConstraints(counts, rules) {
+  if (rules.minFrontline && ((counts.arvore || 0) + (counts.tatu || 0)) < rules.minFrontline) {
+    return false
+  }
+  if (rules.minByEnemy) {
+    for (const [enemyId, minCount] of Object.entries(rules.minByEnemy)) {
+      if ((counts[enemyId] || 0) < minCount) return false
+    }
+  }
+  return true
+}
+
 // Enumera multiconjuntos válidos para uma fase, com posicionamento canônico determinístico.
 // Retorna array de composições (lista de slots).
 export function listAllStageCompositions(stageId, useNoTatu = false) {
@@ -53,6 +65,7 @@ export function listAllStageCompositions(stageId, useNoTatu = false) {
       for (const [enemyId, rule] of Object.entries(ENEMY_POWER_RULES)) {
         if ((counts[enemyId] || 0) > rule.maxPerStage) return
       }
+      if (!satisfiesCompositionConstraints(counts, rules)) return
       compositions.push([...current])
       return
     }
@@ -124,7 +137,7 @@ function positionComposition(stageId, multiset, bossId) {
 
 function tryPlaceEnemy(slots, occupied, enemyId, preferredRow, hasBoss) {
   // Em fases com chefe, prioriza bordas (0, 3) antes do miolo (2, 1) para reduzir sobreposição visual
-  const ENEMY_COLS = hasBoss ? [0, 3, 2, 1] : [0, 1, 2, 3]
+  const ENEMY_COLS = hasBoss ? [0, 3, 2, 1] : [1, 2, 0, 3]
   // Tentar linha preferida, depois vizinhas
   const rowOrder = [preferredRow]
   if (preferredRow === 2) rowOrder.push(1, 0) // Frente → Meio → Fundo
@@ -237,6 +250,8 @@ export function isValidStageComposition(stageId, enemies, useNoTatu = false) {
   for (const r of required) {
     if (!hasRequired[r]) return false
   }
+
+  if (!satisfiesCompositionConstraints(counts, rules)) return false
 
   // Soma de recompensas deve ser shellCap da fase
   const rewardSum = enemies.reduce((acc, e) => acc + e.reward, 0)

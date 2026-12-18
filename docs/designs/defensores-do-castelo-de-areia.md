@@ -3,6 +3,8 @@
 * **Author:** wagnergsantos
 * **Date:** 2026-12-12
 
+> **Nota histórica:** este documento registra a especificação inicial consolidada da V1 (pré-implementação). O projeto evoluiu após a entrega da Etapa 1 (expansão para **10 fases** até o **Javali Rei**, renomeação para **Caranguejo Abissal**, deploy no **GitHub Pages**, `schemaVersion: 2` e assets de áudio/OG reais). Consulte [`README.md`](../../README.md), [`docs/guia-do-jogo.md`](../guia-do-jogo.md) e [`docs/designs/defensores-do-castelo-de-areia-design.md`](./defensores-do-castelo-de-areia-design.md) para o estado atual do código.
+
 ## Overview
 
 **Defensores do Castelo de Areia** é um jogo web 2D no gênero *merge auto-battler*, com visual cartoon fofinho, criado por pai e filho. O jogador compra defensores com conchas, funde pares iguais no tabuleiro **4×6 (4×3 por equipe)**, aperta **Lutar** e assiste à batalha na praia ao longo de **5 fases**, culminando no chefão **Javali Colossal**. O projeto é independente (repositório próprio, sem ligação com o Animatch).
