@@ -3,9 +3,11 @@
 
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
+import { existsSync } from 'node:fs'
 import {
   DEFENDER_CATALOG,
   ENEMY_CATALOG,
+  ENEMY_WORLDS,
   DEFENDER_NAMES,
   DEFENDER_QUOTES,
   DEFENDER_SPRITES,
@@ -15,8 +17,14 @@ import {
   ENEMY_QUOTES,
   ENEMY_SPRITES,
   ENEMY_BADGES,
+  ENEMY_TEXTURE_KEYS,
+  CASTLE_SPRITES,
+  BEACH_BG_SPRITE,
   defenderTextureKey,
+  enemyTextureKey,
   getDefenderStats,
+  getEnemySkin,
+  worldOfStage,
 } from '../src/data/units.js'
 import { ENEMY_POWER_RULES, BOSS_REWARD_POWER, getEnemyStages } from '../src/data/stages.js'
 
@@ -48,11 +56,39 @@ describe('Catálogo único de unidades (units.js + stages.js)', () => {
     }
   })
 
-  it('ENEMY_CATALOG possui metadados completos e bate com exports derivados', () => {
+  it('ENEMY_CATALOG possui peles dia/noite completas, mapeamento correto e exports derivados', () => {
+    const expectedSkins = {
+      cobra: {
+        dia: { name: 'Cobra Coral', sprite: 'assets/sprites/cobra-coral.webp' },
+        noite: { name: 'Cobra Malandra', sprite: 'assets/sprites/cobra-noite.webp' },
+      },
+      arvore: {
+        dia: { name: 'Árvore Malvada', sprite: 'assets/sprites/arvore.webp' },
+        noite: { name: 'Árvore Malvada', sprite: 'assets/sprites/arvore-noite.webp' },
+      },
+      coruja: {
+        dia: { name: 'Macaco-prego', sprite: 'assets/sprites/macaco.webp' },
+        noite: { name: 'Coruja Sombria', sprite: 'assets/sprites/coruja.webp' },
+      },
+      tatu: {
+        dia: { name: 'Jabuti', sprite: 'assets/sprites/jabuti.webp' },
+        noite: { name: 'Tatu-bola', sprite: 'assets/sprites/tatu.webp' },
+      },
+      javali: {
+        dia: { name: 'Capivara Colossal', sprite: 'assets/sprites/capivara.webp' },
+        noite: { name: 'Javali Colossal', sprite: 'assets/sprites/javali.webp' },
+      },
+      javali_rei: {
+        dia: { name: 'Onça Rainha', sprite: 'assets/sprites/onca-rainha.webp' },
+        noite: { name: 'Javali Rei', sprite: 'assets/sprites/javali-rei.webp' },
+      },
+    }
+
+    assert.deepStrictEqual(Object.keys(ENEMY_CATALOG), Object.keys(expectedSkins))
+    assert.deepStrictEqual(ENEMY_WORLDS, ['dia', 'noite'])
+
     for (const enemy of Object.values(ENEMY_CATALOG)) {
       assert.ok(enemy.id && enemy.team === 'enemy')
-      assert.ok(enemy.world === 'day' || enemy.world === 'night')
-      assert.ok(enemy.name && enemy.quote && enemy.sprite)
       assert.ok(enemy.badge && enemy.badge.code && enemy.badge.label)
       assert.match(enemy.badge.fill, /^#[0-9a-f]{6}$/i)
       assert.ok(enemy.targeting === 'nearest' || enemy.targeting === 'farthest')
@@ -68,12 +104,54 @@ describe('Catálogo único de unidades (units.js + stages.js)', () => {
         assert.ok([0, 1, 2].includes(enemy.generator.row))
       }
 
-      assert.strictEqual(ENEMY_NAMES[enemy.id], enemy.name)
-      assert.strictEqual(ENEMY_QUOTES[enemy.id], enemy.quote)
-      assert.strictEqual(ENEMY_SPRITES[enemy.id], enemy.sprite)
-      assert.deepStrictEqual(ENEMY_BADGES[enemy.id], enemy.badge)
+      for (const world of ENEMY_WORLDS) {
+        const skin = enemy.skins[world]
+        assert.ok(skin && skin.name && skin.quote && skin.sprite, `Pele ${world} ausente em ${enemy.id}`)
+        assert.strictEqual(skin.name, expectedSkins[enemy.id][world].name)
+        assert.strictEqual(skin.sprite, expectedSkins[enemy.id][world].sprite)
+        assert.ok(existsSync(`public/${skin.sprite}`), `Sprite ausente em public/: ${skin.sprite}`)
+
+        const texKey = enemyTextureKey(enemy.id, world)
+        assert.strictEqual(ENEMY_TEXTURE_KEYS[texKey], texKey)
+        assert.strictEqual(ENEMY_SPRITES[texKey], skin.sprite)
+        assert.strictEqual(ENEMY_BADGES[texKey].code, enemy.badge.code)
+        assert.strictEqual(ENEMY_BADGES[texKey].fill, enemy.badge.fill)
+
+        const resolved = getEnemySkin(enemy.id, world)
+        assert.deepStrictEqual(resolved, {
+          ...skin,
+          world,
+          textureKey: texKey,
+        })
+      }
+
+      assert.strictEqual(ENEMY_NAMES[enemy.id], enemy.skins.dia.name)
+      assert.strictEqual(ENEMY_QUOTES[enemy.id], enemy.skins.dia.quote)
       assert.strictEqual(ENEMIES[enemy.id].targeting, enemy.targeting)
       assert.strictEqual(ENEMIES[enemy.id].attackFx, enemy.attackFx)
+    }
+
+    assert.strictEqual(ENEMIES.javali.bossStars, 2)
+    assert.strictEqual(ENEMIES.javali_rei.bossStars, 3)
+    assert.strictEqual(getEnemySkin('invalido', 'dia'), null)
+    assert.strictEqual(Object.keys(ENEMY_SPRITES).length, 12)
+  })
+
+  it('worldOfStage separa ondas 1-10 (dia) e 11-20 (noite) e sprites referenciados existem', () => {
+    for (let s = 1; s <= 10; s += 1) {
+      assert.strictEqual(worldOfStage(s), 'dia')
+    }
+    for (let s = 11; s <= 20; s += 1) {
+      assert.strictEqual(worldOfStage(s), 'noite')
+    }
+    for (const path of [
+      ...Object.values(DEFENDER_SPRITES),
+      ...Object.values(ENEMY_SPRITES),
+      ...Object.values(CASTLE_SPRITES),
+      BEACH_BG_SPRITE,
+      'assets/sprites/praia-noite-bg.webp',
+    ]) {
+      assert.ok(existsSync(`public/${path}`), `Asset ausente em public/: ${path}`)
     }
   })
 
