@@ -768,6 +768,19 @@ body {
   gap: 14px;
   margin-top: 12px;
 }
+.album-section-title {
+  grid-column: 1 / -1;
+  margin: 10px 0 0;
+  padding-bottom: 4px;
+  font-size: 15px;
+  font-weight: 800;
+  color: var(--text-h);
+  text-align: left;
+  border-bottom: 1.5px solid var(--border);
+}
+.album-section-title:first-child {
+  margin-top: 0;
+}
 .album-item {
   background: var(--panel);
   border: 2px solid var(--border);

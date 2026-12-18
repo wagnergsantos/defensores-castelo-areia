@@ -11,11 +11,15 @@ const LEGEND_ALLIES = Object.values(DEFENDER_CATALOG).flatMap((d) =>
   }))
 )
 
-const LEGEND_ENEMIES = Object.values(ENEMY_CATALOG).map((e) => ({
-  code: e.badge.code,
-  name: e.name,
-  fill: e.badge.fill,
-}))
+const LEGEND_ENEMIES = Object.values(ENEMY_CATALOG).map((e) => {
+  const dia = e.skins.dia.name
+  const noite = e.skins.noite.name
+  return {
+    code: e.badge.code,
+    name: dia === noite ? dia : `${dia} / ${noite}`,
+    fill: e.badge.fill,
+  }
+})
 
 function renderChips(items) {
   return items

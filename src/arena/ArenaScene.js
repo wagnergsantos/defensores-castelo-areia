@@ -7,7 +7,9 @@ import Phaser from 'phaser'
 import { createBattleState, stepBattle, TICK_MS, MAX_BATTLE_MS } from '../core/sim.js'
 import {
   defenderTextureKey,
-  ENEMY_TEXTURE_KEYS,
+  enemyTextureKey,
+  getEnemySkin,
+  worldOfStage,
   CASTLE_TEXTURE_KEYS,
   BEACH_BG_TEXTURE_KEY,
   getEnemyStats,
@@ -54,6 +56,7 @@ export class ArenaScene extends Phaser.Scene {
     this.storeUnsub = null
     this.sfxEnabled = true
     this.isPaused = false
+    this.currentBattleWorld = 'dia'
   }
 
   create() {
@@ -181,9 +184,10 @@ export class ArenaScene extends Phaser.Scene {
     if (mode === 'PREP' || mode === 'RESULT') {
       const composition = this.getCurrentComposition(state)
       const stageMeta = STAGE_META[String(state.unlockedStage)] || { enemyStars: 1 }
+      const world = worldOfStage(state.unlockedStage)
       for (const slot of composition) {
         const pos = this.cellToPos(slot.col, slot.row)
-        this.addEnemySprite(slot, pos.x, pos.y, stageMeta.enemyStars || 1)
+        this.addEnemySprite(slot, pos.x, pos.y, stageMeta.enemyStars || 1, world)
       }
     }
 
@@ -236,8 +240,8 @@ export class ArenaScene extends Phaser.Scene {
     }
   }
 
-  addEnemySprite(slot, x, y, enemyStars = 1) {
-    const key = ENEMY_TEXTURE_KEYS[slot.enemyId]
+  addEnemySprite(slot, x, y, enemyStars = 1, world = 'dia') {
+    const key = getEnemySkin(slot.enemyId, world)?.textureKey || enemyTextureKey(slot.enemyId, world)
     const stats = getEnemyStats(slot.enemyId)
     const displaySize = stats?.isBoss ? Math.round(98 * (stats.scale || 2.0)) : 90
     const sprite = this.add.image(x, y, key)
@@ -251,7 +255,7 @@ export class ArenaScene extends Phaser.Scene {
     hpFill.setOrigin(0, 0.5)
     hpFill.setDepth(11)
 
-    const starCount = slot.enemyId === 'javali_rei' ? 3 : slot.enemyId === 'javali' ? 2 : enemyStars
+    const starCount = stats?.bossStars || enemyStars
     const stars = this.add.text(x, y + displaySize / 2 + 8, '★'.repeat(starCount), {
       fontSize: '14px',
       color: '#f4c542',
@@ -542,16 +546,18 @@ export class ArenaScene extends Phaser.Scene {
 
     const composition = state.stageCompositions && state.stageCompositions[String(state.unlockedStage)]
     const sim = createBattleState(state.board, state.unlockedStage, composition)
+    const world = worldOfStage(state.unlockedStage)
+    this.currentBattleWorld = world
     this.simState = sim
     this.accumulator = 0
 
     for (const e of sim.entities) {
-      this.addBattleEntity(e)
+      this.addBattleEntity(e, world)
     }
 
     const boss = sim.entities.find((e) => e.team === 'enemy' && e.isBoss)
     if (boss) {
-      const bossName = getEnemyStats(boss.enemyId)?.name || 'Javali Colossal'
+      const bossName = getEnemySkin(boss.enemyId, world)?.name || getEnemyStats(boss.enemyId)?.name || 'Chefe'
       this.store.setBossHp(boss.hp, boss.maxHp, bossName)
     }
 
@@ -559,7 +565,7 @@ export class ArenaScene extends Phaser.Scene {
     this.setCastleState('intact')
   }
 
-  addBattleEntity(e) {
+  addBattleEntity(e, world = 'dia') {
     const pos = this.simToPos(e.x, e.y)
     let key
     let displaySize
@@ -573,7 +579,7 @@ export class ArenaScene extends Phaser.Scene {
       hpColor = 0x6abf69
       starsText = '★'.repeat(e.level)
     } else {
-      key = ENEMY_TEXTURE_KEYS[e.enemyId]
+      key = getEnemySkin(e.enemyId, world)?.textureKey || enemyTextureKey(e.enemyId, world)
       const stats = getEnemyStats(e.enemyId)
       displaySize = stats?.isBoss ? Math.round(98 * (stats.scale || 2.0)) : 90
       hpColor = 0xd9534f
@@ -742,7 +748,7 @@ export class ArenaScene extends Phaser.Scene {
           if (ev.targetTeam === 'enemy' && ev.attackerTeam === 'ally' && this.simState) {
             const target = this.simState.entities.find((e) => e.id === ev.targetId)
             if (target && target.isBoss) {
-              const bossName = getEnemyStats(target.enemyId)?.name || 'Javali Colossal'
+              const bossName = getEnemySkin(target.enemyId, this.currentBattleWorld)?.name || getEnemyStats(target.enemyId)?.name || 'Chefe'
               this.store.setBossHp(ev.remainingHp, ev.maxHp, bossName)
             }
           }

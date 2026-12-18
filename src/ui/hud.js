@@ -1,8 +1,8 @@
 // Defensores do Castelo de Areia — Controlador DOM do HUD, loja, modais (Etapa 1 + Etapa 2).
 // Etapa 2: importa share.js para Compartilhar; album.js é controlado via callbacks do main.js.
 
-import { MAX_STAGE } from '../data/stages.js'
-import { BUY_COST, getUnitSellValue, DEFENDER_SPRITES, defenderTextureKey } from '../data/units.js'
+import { MAX_STAGE, STAGE_META } from '../data/stages.js'
+import { BUY_COST, getUnitSellValue, DEFENDER_SPRITES, defenderTextureKey, getEnemySkin, worldOfStage } from '../data/units.js'
 import { encodeSharedArmy } from '../core/share.js'
 
 const FAMILY_LABELS = { siri: 'Siri', gaivota: 'Gaivota', polvo: 'Lula' }
@@ -76,7 +76,7 @@ function buildDOM() {
   bossOverlay.id = 'boss-wrap'
   bossOverlay.innerHTML = `
     <div class="boss-hp-header">
-      <span class="boss-hp-label" id="boss-label">Javali Colossal</span>
+      <span class="boss-hp-label" id="boss-label">Chefe</span>
       <span class="boss-hp-num" id="boss-num"></span>
     </div>
     <div class="boss-hp-bar"><div class="boss-hp-fill" id="boss-fill" style="width:100%"></div></div>
@@ -514,7 +514,7 @@ function render(state, event) {
   // Barra de HP do chefe (fases de chefe durante batalha)
   if (state.bossHp) {
     elBossWrap.classList.add('visible')
-    elBossLabel.textContent = state.bossHp.name || 'Javali Colossal'
+    elBossLabel.textContent = state.bossHp.name || 'Chefe'
     const pct = Math.max(0, Math.min(100, Math.round((state.bossHp.hp / state.bossHp.maxHp) * 100)))
     elBossBar.style.width = `${pct}%`
     elBossNum.textContent = `${state.bossHp.hp} / ${state.bossHp.maxHp}`
@@ -550,8 +550,10 @@ function showResult(result) {
   elModalCard().className = result.isChampion ? 'modal-card champion' : 'modal-card'
 
   if (result.isChampion) {
+    const finalBossId = STAGE_META[String(MAX_STAGE)]?.bossId || 'javali_rei'
+    const finalBossName = getEnemySkin(finalBossId, worldOfStage(MAX_STAGE))?.name || 'Onça Rainha'
     elModalTitle.textContent = 'Campeão da Praia!'
-    elModalSub.textContent = `Você derrotou o Javali Rei na Fase ${MAX_STAGE}! Conchas: ${result.shells}`
+    elModalSub.textContent = `Você venceu ${finalBossName} na Fase ${MAX_STAGE}! Conchas: ${result.shells}`
   } else if (result.outcome === 'WIN') {
     elModalTitle.textContent = 'Vitória!'
     elModalSub.textContent = `Fase ${result.stageId} vencida. Conchas: ${result.shells}`

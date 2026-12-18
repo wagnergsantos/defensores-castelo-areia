@@ -65,7 +65,7 @@ export class BootScene extends Phaser.Scene {
       }
     }
 
-    // Inimigos (6)
+    // Inimigos (6 papéis × 2 peles = 12 texturas)
     for (const key of Object.values(ENEMY_TEXTURE_KEYS)) {
       expectedKeys.push(key)
     }

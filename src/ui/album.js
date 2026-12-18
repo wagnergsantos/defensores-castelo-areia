@@ -11,6 +11,7 @@ import {
   DEFENDER_SPRITES,
   FAMILY_COLORS,
   ENEMY_CATALOG,
+  getEnemySkin,
   CASTLE_TEXTURE_KEYS,
   CASTLE_SPRITES,
 } from '../data/units.js'
@@ -64,14 +65,15 @@ export function mountAlbum(store, onClose) {
     const vitrine = window.location.search.includes('vitrine=1')
     const discovered = new Set(state.discoveredUnits || [])
 
-    const entries = []
+    const sections = []
 
     // Defensores
+    const defenderEntries = []
     for (const family of DEFENDER_FAMILIES) {
       for (let level = 1; level <= 3; level += 1) {
         const key = `${family}:${level}`
         const unlocked = vitrine || discovered.has(key)
-        entries.push({
+        defenderEntries.push({
           kind: 'defender',
           key,
           name: DEFENDER_NAMES[family][level] || family,
@@ -84,28 +86,40 @@ export function mountAlbum(store, onClose) {
         })
       }
     }
+    sections.push({ title: '🛡️ Defensores', entries: defenderEntries })
 
-    // Inimigos da floresta (desbloqueados conforme a fase)
-    for (const enemy of Object.values(ENEMY_CATALOG)) {
-      const stages = getEnemyStages(enemy.id)
-      const unlocked = vitrine || stages.some((s) => s <= state.unlockedStage)
-      const enemyStars = enemy.bossStars || 1
-      entries.push({
-        kind: 'enemy',
-        key: enemy.id,
-        name: enemy.name,
-        quote: enemy.quote,
-        texture: enemy.id,
-        sprite: enemy.sprite || null,
-        color: '',
-        unlocked,
-        stars: enemyStars,
-      })
+    // Inimigos por mundo (☀️ Dia / 🌙 Noite), desbloqueados conforme a fase do papel
+    const worlds = [
+      { id: 'dia', title: '☀️ Dia', thumbBg: '#e3d4c0' },
+      { id: 'noite', title: '🌙 Noite', thumbBg: '#d4d9e8' },
+    ]
+    for (const world of worlds) {
+      const worldEntries = []
+      for (const enemy of Object.values(ENEMY_CATALOG)) {
+        const stages = getEnemyStages(enemy.id)
+        const unlocked = vitrine || stages.some((s) => s <= state.unlockedStage)
+        const enemyStars = enemy.bossStars || 1
+        const skin = getEnemySkin(enemy.id, world.id)
+        worldEntries.push({
+          kind: 'enemy',
+          key: `${enemy.id}:${world.id}`,
+          name: skin.name,
+          quote: skin.quote,
+          texture: skin.textureKey,
+          sprite: skin.sprite || null,
+          color: '',
+          thumbBg: world.thumbBg,
+          unlocked,
+          stars: enemyStars,
+        })
+      }
+      sections.push({ title: world.title, entries: worldEntries })
     }
 
     // Castelo (3 estados)
+    const castleEntries = []
     for (const [stateKey, key] of Object.entries(CASTLE_TEXTURE_KEYS)) {
-      entries.push({
+      castleEntries.push({
         kind: 'castle',
         key: stateKey,
         name: { intact: 'Castelo de Areia', cracked: 'Castelo Rachado', collapsed: 'Castelo Desmoronado' }[stateKey] || stateKey,
@@ -117,6 +131,7 @@ export function mountAlbum(store, onClose) {
         stars: 0,
       })
     }
+    sections.push({ title: '🏰 Castelo', entries: castleEntries })
 
     // Update credits with childNickname
     if (elCredits) {
@@ -125,26 +140,34 @@ export function mountAlbum(store, onClose) {
     }
 
     elGrid.innerHTML = ''
-    for (const entry of entries) {
-      const card = document.createElement('div')
-      card.className = `album-item${entry.unlocked ? '' : ' album-item-locked'}`
-      card.innerHTML = `
-        <div class="album-thumb" style="background:${entry.color ? colorToCss(entry.color) : '#e3d4c0'}" title="${entry.name}">
-          ${entry.sprite && entry.unlocked ? `<img class="album-sprite" src="${import.meta.env.BASE_URL}${entry.sprite}" alt="${escapeHtml(entry.name)}" loading="lazy" onerror="this.remove()" />` : ''}
-          ${entry.stars > 0 ? `<div class="album-stars">★${'★'.repeat(entry.stars - 1)}</div>` : ''}
-        </div>
-        <div class="album-info">
-          <div class="album-name">${escapeHtml(entry.name)}</div>
-          <div class="album-quote">${escapeHtml(entry.quote)}</div>
-        </div>
-      `
-      if (!entry.unlocked) {
-        const lock = document.createElement('div')
-        lock.className = 'album-lock'
-        lock.textContent = '???'
-        card.appendChild(lock)
+    for (const section of sections) {
+      const heading = document.createElement('h3')
+      heading.className = 'album-section-title'
+      heading.textContent = section.title
+      elGrid.appendChild(heading)
+
+      for (const entry of section.entries) {
+        const card = document.createElement('div')
+        card.className = `album-item${entry.unlocked ? '' : ' album-item-locked'}`
+        const bg = entry.color ? colorToCss(entry.color) : (entry.thumbBg || '#e3d4c0')
+        card.innerHTML = `
+          <div class="album-thumb" style="background:${bg}" title="${escapeHtml(entry.name)}">
+            ${entry.sprite && entry.unlocked ? `<img class="album-sprite" src="${import.meta.env.BASE_URL}${entry.sprite}" alt="${escapeHtml(entry.name)}" loading="lazy" onerror="this.remove()" />` : ''}
+            ${entry.stars > 0 ? `<div class="album-stars">★${'★'.repeat(entry.stars - 1)}</div>` : ''}
+          </div>
+          <div class="album-info">
+            <div class="album-name">${escapeHtml(entry.name)}</div>
+            <div class="album-quote">${escapeHtml(entry.quote)}</div>
+          </div>
+        `
+        if (!entry.unlocked) {
+          const lock = document.createElement('div')
+          lock.className = 'album-lock'
+          lock.textContent = '???'
+          card.appendChild(lock)
+        }
+        elGrid.appendChild(card)
       }
-      elGrid.appendChild(card)
     }
   }
 

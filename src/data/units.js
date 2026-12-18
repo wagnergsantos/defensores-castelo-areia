@@ -103,15 +103,47 @@ export const DEFENDER_CATALOG = {
   },
 };
 
-// Catálogo único dos inimigos e chefes (chaves = enemyId)
+// Mundos suportados pelas peles de inimigos (V2: Dia 1..10, Noite 11..20)
+export const ENEMY_WORLDS = ['dia', 'noite'];
+
+export function worldOfStage(stageId) {
+  return Number(stageId) >= 11 ? 'noite' : 'dia';
+}
+
+export function enemyTextureKey(enemyId, world = 'dia') {
+  const resolvedWorld = world === 'noite' ? 'noite' : 'dia';
+  return `${enemyId}_${resolvedWorld}`;
+}
+
+export function getEnemySkin(enemyId, world = 'dia') {
+  const entry = ENEMY_CATALOG[enemyId];
+  if (!entry) return null;
+  const resolvedWorld = world === 'noite' ? 'noite' : 'dia';
+  const skin = entry.skins[resolvedWorld] || entry.skins.dia;
+  return {
+    ...skin,
+    world: resolvedWorld,
+    textureKey: enemyTextureKey(enemyId, resolvedWorld),
+  };
+}
+
+// Catálogo único dos inimigos e chefes (chaves = papel / enemyId)
 export const ENEMY_CATALOG = {
   cobra: {
     id: 'cobra',
     team: 'enemy',
-    world: 'day',
-    name: 'Cobra Malandra',
-    quote: 'Super rápida e esperta, desliza pela areia antes que você possa piscar!',
-    sprite: 'assets/sprites/cobra.webp',
+    skins: {
+      dia: {
+        name: 'Cobra Coral',
+        sprite: 'assets/sprites/cobra-coral.webp',
+        quote: 'Anéis de aviso: vermelho, amarelo... chegou perto, levou bote!',
+      },
+      noite: {
+        name: 'Cobra Malandra',
+        sprite: 'assets/sprites/cobra-noite.webp',
+        quote: 'Super rápida e esperta, desliza pela areia antes que você possa piscar!',
+      },
+    },
     badge: { code: 'CO', label: 'Cobra', fill: '#1e7a46' },
     targeting: 'nearest',
     attackFx: 'bite',
@@ -121,10 +153,18 @@ export const ENEMY_CATALOG = {
   arvore: {
     id: 'arvore',
     team: 'enemy',
-    world: 'day',
-    name: 'Árvore Malvada',
-    quote: 'Anda devagarinho, mas é mais teimosa que raiz presa no balde!',
-    sprite: 'assets/sprites/arvore.webp',
+    skins: {
+      dia: {
+        name: 'Árvore Malvada',
+        sprite: 'assets/sprites/arvore.webp',
+        quote: 'Anda devagarinho, mas é mais teimosa que raiz presa no balde!',
+      },
+      noite: {
+        name: 'Árvore Malvada',
+        sprite: 'assets/sprites/arvore-noite.webp',
+        quote: 'Anda devagarinho, mas é mais teimosa que raiz presa no balde!',
+      },
+    },
     badge: { code: 'AR', label: 'Árvore', fill: '#65a30d' },
     targeting: 'nearest',
     attackFx: 'leaf_slam',
@@ -134,10 +174,18 @@ export const ENEMY_CATALOG = {
   coruja: {
     id: 'coruja',
     team: 'enemy',
-    world: 'night',
-    name: 'Coruja Sombria',
-    quote: 'Fica acordada a noite toda, de olhinho bem aberto lá no fundão!',
-    sprite: 'assets/sprites/coruja.webp',
+    skins: {
+      dia: {
+        name: 'Macaco-prego',
+        sprite: 'assets/sprites/macaco.webp',
+        quote: 'De longe, jogando frutinha! Nem adianta esconder o lanche!',
+      },
+      noite: {
+        name: 'Coruja Sombria',
+        sprite: 'assets/sprites/coruja.webp',
+        quote: 'Fica acordada a noite toda, de olhinho bem aberto lá no fundão!',
+      },
+    },
     badge: { code: 'CR', label: 'Coruja', fill: '#2b2f36' },
     targeting: 'farthest',
     attackFx: 'feather',
@@ -147,10 +195,18 @@ export const ENEMY_CATALOG = {
   tatu: {
     id: 'tatu',
     team: 'enemy',
-    world: 'day',
-    name: 'Tatu-bola',
-    quote: 'Armadura natural, bola perfeita! Tenta me derrubar que vai cansar!',
-    sprite: 'assets/sprites/tatu.webp',
+    skins: {
+      dia: {
+        name: 'Jabuti',
+        sprite: 'assets/sprites/jabuti.webp',
+        quote: 'Casco duro, passo lento e paciência zero com castelo alheio!',
+      },
+      noite: {
+        name: 'Tatu-bola',
+        sprite: 'assets/sprites/tatu.webp',
+        quote: 'Armadura natural, bola perfeita! Tenta me derrubar que vai cansar!',
+      },
+    },
     badge: { code: 'TA', label: 'Tatu', fill: '#92400e' },
     targeting: 'nearest',
     attackFx: 'shell_roll',
@@ -160,10 +216,18 @@ export const ENEMY_CATALOG = {
   javali: {
     id: 'javali',
     team: 'enemy',
-    world: 'day',
-    name: 'Javali Colossal',
-    quote: 'Quando dá uma pisada, voa areia até dentro do lanche!',
-    sprite: 'assets/sprites/javali.webp',
+    skins: {
+      dia: {
+        name: 'Capivara Colossal',
+        sprite: 'assets/sprites/capivara.webp',
+        quote: 'Pisada de capivara levanta areia até o outro lado da praia!',
+      },
+      noite: {
+        name: 'Javali Colossal',
+        sprite: 'assets/sprites/javali.webp',
+        quote: 'Quando dá uma pisada, voa areia até dentro do lanche!',
+      },
+    },
     badge: { code: 'JA', label: 'Javali', fill: '#be185d' },
     targeting: 'nearest',
     attackFx: 'boar_charge',
@@ -177,10 +241,18 @@ export const ENEMY_CATALOG = {
   javali_rei: {
     id: 'javali_rei',
     team: 'enemy',
-    world: 'night',
-    name: 'Javali Rei',
-    quote: 'Chegou de jaqueta de espinhos achando que é dono da praia toda!',
-    sprite: 'assets/sprites/javali-rei.webp',
+    skins: {
+      dia: {
+        name: 'Onça Rainha',
+        sprite: 'assets/sprites/onca-rainha.webp',
+        quote: 'Rainha da floresta de coroa dourada — rugiu, todo mundo treme!',
+      },
+      noite: {
+        name: 'Javali Rei',
+        sprite: 'assets/sprites/javali-rei.webp',
+        quote: 'Chegou de jaqueta de espinhos achando que é dono da praia toda!',
+      },
+    },
     badge: { code: 'JR', label: 'Javali Rei', fill: '#1f2937', bossRing: true },
     targeting: 'nearest',
     attackFx: 'boar_king_charge',
@@ -279,7 +351,7 @@ export const ENEMIES = Object.fromEntries(
     e.id,
     {
       ...e.stats,
-      name: e.name,
+      name: e.skins.dia.name,
       targeting: e.targeting,
       attackFx: e.attackFx,
       ...(e.isBoss ? { isBoss: true, bossStars: e.bossStars, scale: e.scale, stomp: e.stomp } : {}),
@@ -288,15 +360,20 @@ export const ENEMIES = Object.fromEntries(
 );
 
 export const ENEMY_NAMES = Object.fromEntries(
-  Object.values(ENEMY_CATALOG).map((e) => [e.id, e.name])
+  Object.values(ENEMY_CATALOG).map((e) => [e.id, e.skins.dia.name])
 );
 
 export const ENEMY_QUOTES = Object.fromEntries(
-  Object.values(ENEMY_CATALOG).map((e) => [e.id, e.quote])
+  Object.values(ENEMY_CATALOG).map((e) => [e.id, e.skins.dia.quote])
 );
 
 export const ENEMY_BADGES = Object.fromEntries(
-  Object.values(ENEMY_CATALOG).map((e) => [e.id, e.badge])
+  Object.values(ENEMY_CATALOG).flatMap((e) =>
+    ENEMY_WORLDS.map((w) => [
+      enemyTextureKey(e.id, w),
+      { ...e.badge, label: e.skins[w].name.split(' ')[0] },
+    ])
+  )
 );
 
 export function isBossEnemy(enemyId) {
@@ -319,13 +396,20 @@ export const VALID_DISCOVERED_KEYS = (() => {
   return keys;
 })();
 
-// Chaves de textura dos inimigos e do castelo (para referência no BootScene)
+// Chaves de textura dos inimigos (6 papéis × 2 peles = 12 texturas) e do castelo (para referência no BootScene)
 export const ENEMY_TEXTURE_KEYS = Object.fromEntries(
-  Object.keys(ENEMY_CATALOG).map((id) => [id, id])
+  Object.values(ENEMY_CATALOG).flatMap((e) =>
+    ENEMY_WORLDS.map((w) => {
+      const key = enemyTextureKey(e.id, w);
+      return [key, key];
+    })
+  )
 );
 
 export const ENEMY_SPRITES = Object.fromEntries(
-  Object.values(ENEMY_CATALOG).map((e) => [e.id, e.sprite])
+  Object.values(ENEMY_CATALOG).flatMap((e) =>
+    ENEMY_WORLDS.map((w) => [enemyTextureKey(e.id, w), e.skins[w].sprite])
+  )
 );
 
 export const CASTLE_TEXTURE_KEYS = { intact: 'castle_intact', cracked: 'castle_cracked', collapsed: 'castle_collapsed' };
