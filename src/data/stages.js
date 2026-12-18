@@ -1,7 +1,7 @@
 // Defensores do Castelo de Areia — Tabela de fases fixas (Etapa 1) e regras de geração (Etapa 2).
 // JS puro, sem DOM/Phaser. Alinhado às regras de poder/posição/recompensa desde a Etapa 1.
 
-import { ENEMIES } from './units.js';
+import { ENEMIES, ENEMY_CATALOG } from './units.js';
 
 export const MAX_STAGE = 10;
 
@@ -116,14 +116,29 @@ export function getStage(stageId) {
   return STAGE_META[String(stageId)] || null;
 }
 
-export const ENEMY_POWER_RULES = {
-  cobra: { power: 1, maxPerStage: 3, row: 1 },      // Meio
-  coruja: { power: 4, maxPerStage: 2, row: 0 },     // Fundo
-  tatu: { power: 4, maxPerStage: 3, row: 2 },       // Frente
-  arvore: { power: 4, maxPerStage: 3, row: 2 },     // Frente
-};
+export const ENEMY_POWER_RULES = Object.fromEntries(
+  Object.values(ENEMY_CATALOG)
+    .filter((e) => e.generator)
+    .map((e) => [e.id, { ...e.generator }])
+);
 
-export const BOSS_REWARD_POWER = { javali: 8, javali_rei: 0 };
+export const BOSS_REWARD_POWER = Object.fromEntries(
+  Object.values(ENEMY_CATALOG)
+    .filter((e) => e.isBoss)
+    .map((e) => [e.id, e.rewardPower ?? 0])
+);
+
+export function getEnemyStages(enemyId) {
+  const stages = [];
+  for (let stageId = 1; stageId <= MAX_STAGE; stageId += 1) {
+    const key = String(stageId);
+    const inFixed = (FIXED_STAGE_COMPOSITIONS[key] || []).some((s) => s.enemyId === enemyId);
+    const rule = STAGE_GENERATION_RULES[key];
+    const inGen = Boolean(rule && (rule.boss === enemyId || (rule.allowed || []).includes(enemyId)));
+    if (inFixed || inGen) stages.push(stageId);
+  }
+  return stages;
+}
 
 // Regras de geração por fase (1..10).
 export const STAGE_GENERATION_RULES = {

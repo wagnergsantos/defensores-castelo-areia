@@ -1,5 +1,6 @@
-// Defensores do Castelo de Areia — Tabela de dados de unidades (JS puro, sem DOM/Phaser)
-// Etapa 1: valores provisórios, calibrar no simulador Node.
+// Defensores do Castelo de Areia — Catálogo único de unidades e dados canônicos (JS puro, sem DOM/Phaser).
+// Fonte única de verdade para defensores, inimigos, chefes, sprites, badges, falas,
+// regras de geração e comportamentos declarativos (targeting, attackFx, world).
 
 export const LEVEL_MULTIPLIERS = [1.0, 2.2, 4.8]; // índice 0 = nível 1
 
@@ -8,83 +9,188 @@ export const INITIAL_SHELLS = 40;
 export const DEFEAT_FLOOR_SHELLS = 10;
 export const PREP_MIN_SHELLS = 10;
 
-export const DEFENDER_FAMILIES = ['siri', 'gaivota', 'polvo'];
-
-export const FAMILY_COLORS = {
-  siri: 'vermelho',
-  gaivota: 'branco e azul',
-  polvo: 'roxo',
-};
-
-// Linha prioritária relativa ao lado aliado (0 = frente/row 3, 1 = meio/row 4, 2 = fundo/row 5)
-export const PRIORITY_ALLY_ROW = {
-  siri: 0,
-  gaivota: 1,
-  polvo: 2,
-};
-
-// Nomes de exibição por nível (valores iniciais, podem mudar após validação com a criança)
-export const DEFENDER_NAMES = {
-  siri: { 1: 'Siri', 2: 'Caranguejo-Aranha', 3: 'Caranguejo Abissal' },
-  gaivota: { 1: 'Gaivota', 2: 'Albatroz', 3: 'Pássaro da Tempestade' },
-  polvo: { 1: 'Lula', 2: 'Polvo', 3: 'Kraken' },
-};
-
-// Frases engraçadas para o Álbum da Praia (Etapa 2)
-export const DEFENDER_QUOTES = {
-  siri: {
-    1: 'Pinças afiadas, coração de concha.',
-    2: 'Pernas bem compridas para alcançar e espantar quem tentar passar!',
-    3: 'As luzinhas do fundo do mar vieram defender a praia.',
-  },
-  gaivota: {
-    1: 'Bico afiado e olho vivo! A minha praia, ninguém invade!',
-    2: 'Quando bate as asas, até o guarda-sol sai voando!',
-    3: 'Trouxe nuvem, raio e vento forte... mas só para lavar a areia e espantar a bagunça!',
-  },
-  polvo: {
-    1: 'Tinta na areia, mistério no mar... sumo de fininho, sem rastro deixar!',
-    2: 'Oito braços: quatro pra defender e quatro pra fazer castelinho!',
-    3: 'Nas profundezas do mar, eu acordo pra areia guardar.',
-  },
-};
-
-// Atributos base por família (Nv1). HP e dano escalam por nível com LEVEL_MULTIPLIERS.
-export const DEFENDER_BASE_STATS = {
-  siri: { hp: 120, damage: 8, attackIntervalMs: 1000, range: 0.8, speed: 1.2, aoeRadius: 0, ranged: false },
-  gaivota: { hp: 60, damage: 7, attackIntervalMs: 1200, range: 2.0, speed: 1.0, aoeRadius: 1.2, ranged: true },
-  polvo: { hp: 50, damage: 13, attackIntervalMs: 1200, range: 5.0, speed: 0.8, aoeRadius: 0, ranged: true },
-};
-
 // Escala visual por nível (multiplicador sobre o tamanho base ~92 px em Nv2)
 export const DEFENDER_SCALE = { 1: 0.85, 2: 1.0, 3: 1.25 };
 
-// Metadados visuais dos badges de defensores (BootScene + modal de exército compartilhado)
-export const DEFENDER_BADGES = {
-  siri_1: { code: 'S1', label: 'Siri', fill: '#e85d5d' },
-  siri_2: { code: 'S2', label: 'Carang.', fill: '#d94848' },
-  siri_3: { code: 'S3', label: 'Abissal', fill: '#b83232' },
-  gaivota_1: { code: 'G1', label: 'Gaivota', fill: '#7ab3ff' },
-  gaivota_2: { code: 'G2', label: 'Albatroz', fill: '#4d94ff' },
-  gaivota_3: { code: 'G3', label: 'Tempest.', fill: '#2563eb' },
-  polvo_1: { code: 'L1', label: 'Lula', fill: '#b36bff' },
-  polvo_2: { code: 'P2', label: 'Polvo', fill: '#9333ea' },
-  polvo_3: { code: 'K3', label: 'Kraken', fill: '#6b21a8' },
+// Catálogo único dos defensores (chaves = familyId)
+export const DEFENDER_CATALOG = {
+  siri: {
+    id: 'siri',
+    team: 'ally',
+    color: 'vermelho',
+    priorityRow: 0, // frente (row 3)
+    targeting: 'nearest',
+    attackFx: 'pincer',
+    baseStats: { hp: 120, damage: 8, attackIntervalMs: 1000, range: 0.8, speed: 1.2, aoeRadius: 0, ranged: false },
+    levels: {
+      1: {
+        name: 'Siri',
+        quote: 'Pinças afiadas, coração de concha.',
+        sprite: 'assets/sprites/siri-1.webp',
+        badge: { code: 'S1', label: 'Siri', fill: '#e85d5d' },
+      },
+      2: {
+        name: 'Caranguejo-Aranha',
+        quote: 'Pernas bem compridas para alcançar e espantar quem tentar passar!',
+        sprite: 'assets/sprites/siri-2.webp',
+        badge: { code: 'S2', label: 'Carang.', fill: '#d94848' },
+      },
+      3: {
+        name: 'Caranguejo Abissal',
+        quote: 'As luzinhas do fundo do mar vieram defender a praia.',
+        sprite: 'assets/sprites/siri-3.webp',
+        badge: { code: 'S3', label: 'Abissal', fill: '#b83232' },
+      },
+    },
+  },
+  gaivota: {
+    id: 'gaivota',
+    team: 'ally',
+    color: 'branco e azul',
+    priorityRow: 1, // meio (row 4)
+    targeting: 'nearest',
+    attackFx: 'wind',
+    baseStats: { hp: 60, damage: 7, attackIntervalMs: 1200, range: 2.0, speed: 1.0, aoeRadius: 1.2, ranged: true },
+    levels: {
+      1: {
+        name: 'Gaivota',
+        quote: 'Bico afiado e olho vivo! A minha praia, ninguém invade!',
+        sprite: 'assets/sprites/gaivota-1.webp',
+        badge: { code: 'G1', label: 'Gaivota', fill: '#7ab3ff' },
+      },
+      2: {
+        name: 'Albatroz',
+        quote: 'Quando bate as asas, até o guarda-sol sai voando!',
+        sprite: 'assets/sprites/gaivota-2.webp',
+        badge: { code: 'G2', label: 'Albatroz', fill: '#4d94ff' },
+      },
+      3: {
+        name: 'Pássaro da Tempestade',
+        quote: 'Trouxe nuvem, raio e vento forte... mas só para lavar a areia e espantar a bagunça!',
+        sprite: 'assets/sprites/gaivota-3.webp',
+        badge: { code: 'G3', label: 'Tempest.', fill: '#2563eb' },
+      },
+    },
+  },
+  polvo: {
+    id: 'polvo',
+    team: 'ally',
+    color: 'roxo',
+    priorityRow: 2, // fundo (row 5)
+    targeting: 'nearest',
+    attackFx: 'ink',
+    baseStats: { hp: 50, damage: 13, attackIntervalMs: 1200, range: 5.0, speed: 0.8, aoeRadius: 0, ranged: true },
+    levels: {
+      1: {
+        name: 'Lula',
+        quote: 'Tinta na areia, mistério no mar... sumo de fininho, sem rastro deixar!',
+        sprite: 'assets/sprites/polvo-1.webp',
+        badge: { code: 'L1', label: 'Lula', fill: '#b36bff' },
+      },
+      2: {
+        name: 'Polvo',
+        quote: 'Oito braços: quatro pra defender e quatro pra fazer castelinho!',
+        sprite: 'assets/sprites/polvo-2.webp',
+        badge: { code: 'P2', label: 'Polvo', fill: '#9333ea' },
+      },
+      3: {
+        name: 'Kraken',
+        quote: 'Nas profundezas do mar, eu acordo pra areia guardar.',
+        sprite: 'assets/sprites/polvo-3.webp',
+        badge: { code: 'K3', label: 'Kraken', fill: '#6b21a8' },
+      },
+    },
+  },
 };
 
-// Sprites finais já validados (famílias siri, gaivota e polvo). Chave de textura ->
-// caminho em public/. Criaturas fora deste mapa usam o badge programático
-// do BootScene como fallback.
-export const DEFENDER_SPRITES = {
-  siri_1: 'assets/sprites/siri-1.webp',
-  siri_2: 'assets/sprites/siri-2.webp',
-  siri_3: 'assets/sprites/siri-3.webp',
-  gaivota_1: 'assets/sprites/gaivota-1.webp',
-  gaivota_2: 'assets/sprites/gaivota-2.webp',
-  gaivota_3: 'assets/sprites/gaivota-3.webp',
-  polvo_1: 'assets/sprites/polvo-1.webp',
-  polvo_2: 'assets/sprites/polvo-2.webp',
-  polvo_3: 'assets/sprites/polvo-3.webp',
+// Catálogo único dos inimigos e chefes (chaves = enemyId)
+export const ENEMY_CATALOG = {
+  cobra: {
+    id: 'cobra',
+    team: 'enemy',
+    world: 'day',
+    name: 'Cobra Malandra',
+    quote: 'Super rápida e esperta, desliza pela areia antes que você possa piscar!',
+    sprite: 'assets/sprites/cobra.webp',
+    badge: { code: 'CO', label: 'Cobra', fill: '#1e7a46' },
+    targeting: 'nearest',
+    attackFx: 'bite',
+    stats: { hp: 85, damage: 12, attackIntervalMs: 800, range: 0.8, speed: 2.0, ranged: false, armor: 0 },
+    generator: { power: 1, maxPerStage: 3, row: 1 }, // Meio
+  },
+  arvore: {
+    id: 'arvore',
+    team: 'enemy',
+    world: 'day',
+    name: 'Árvore Malvada',
+    quote: 'Anda devagarinho, mas é mais teimosa que raiz presa no balde!',
+    sprite: 'assets/sprites/arvore.webp',
+    badge: { code: 'AR', label: 'Árvore', fill: '#65a30d' },
+    targeting: 'nearest',
+    attackFx: 'leaf_slam',
+    stats: { hp: 420, damage: 20, attackIntervalMs: 1400, range: 0.8, speed: 0.7, ranged: false, armor: 0 },
+    generator: { power: 4, maxPerStage: 3, row: 2 }, // Frente
+  },
+  coruja: {
+    id: 'coruja',
+    team: 'enemy',
+    world: 'night',
+    name: 'Coruja Sombria',
+    quote: 'Fica acordada a noite toda, de olhinho bem aberto lá no fundão!',
+    sprite: 'assets/sprites/coruja.webp',
+    badge: { code: 'CR', label: 'Coruja', fill: '#2b2f36' },
+    targeting: 'farthest',
+    attackFx: 'feather',
+    stats: { hp: 260, damage: 34, attackIntervalMs: 1200, range: 3.0, speed: 1.2, ranged: true, armor: 0, fallbackDamage: 26 },
+    generator: { power: 4, maxPerStage: 2, row: 0 }, // Fundo
+  },
+  tatu: {
+    id: 'tatu',
+    team: 'enemy',
+    world: 'day',
+    name: 'Tatu-bola',
+    quote: 'Armadura natural, bola perfeita! Tenta me derrubar que vai cansar!',
+    sprite: 'assets/sprites/tatu.webp',
+    badge: { code: 'TA', label: 'Tatu', fill: '#92400e' },
+    targeting: 'nearest',
+    attackFx: 'shell_roll',
+    stats: { hp: 280, damage: 19, attackIntervalMs: 1200, range: 0.8, speed: 1.0, ranged: false, armor: 4 },
+    generator: { power: 4, maxPerStage: 3, row: 2 }, // Frente
+  },
+  javali: {
+    id: 'javali',
+    team: 'enemy',
+    world: 'day',
+    name: 'Javali Colossal',
+    quote: 'Quando dá uma pisada, voa areia até dentro do lanche!',
+    sprite: 'assets/sprites/javali.webp',
+    badge: { code: 'JA', label: 'Javali', fill: '#be185d' },
+    targeting: 'nearest',
+    attackFx: 'boar_charge',
+    isBoss: true,
+    bossStars: 2,
+    rewardPower: 8,
+    scale: 2.0,
+    stomp: { primaryDamage: 85, splashDamage: 40, radius: 1.5, firstAttack: 1, everyAttacks: 3 },
+    stats: { hp: 3400, damage: 85, attackIntervalMs: 1500, range: 1.2, speed: 0.6, ranged: false, armor: 0 },
+  },
+  javali_rei: {
+    id: 'javali_rei',
+    team: 'enemy',
+    world: 'night',
+    name: 'Javali Rei',
+    quote: 'Chegou de jaqueta de espinhos achando que é dono da praia toda!',
+    sprite: 'assets/sprites/javali-rei.webp',
+    badge: { code: 'JR', label: 'Javali Rei', fill: '#1f2937', bossRing: true },
+    targeting: 'nearest',
+    attackFx: 'boar_king_charge',
+    isBoss: true,
+    bossStars: 3,
+    rewardPower: 0,
+    scale: 2.2,
+    stomp: { primaryDamage: 122, splashDamage: 70, radius: 1.7, firstAttack: 1, everyAttacks: 3 },
+    stats: { hp: 5100, damage: 122, attackIntervalMs: 1500, range: 1.2, speed: 0.6, ranged: false, armor: 0 },
+  },
 };
 
 // Chaves de textura: uma por evolução (9 defensores)
@@ -92,8 +198,50 @@ export function defenderTextureKey(familyId, level) {
   return `${familyId}_${level}`;
 }
 
+// Exports legados derivados automaticamente dos catálogos (retrocompatibilidade V1)
+export const DEFENDER_FAMILIES = Object.keys(DEFENDER_CATALOG);
+
+export const FAMILY_COLORS = Object.fromEntries(
+  Object.values(DEFENDER_CATALOG).map((d) => [d.id, d.color])
+);
+
+export const PRIORITY_ALLY_ROW = Object.fromEntries(
+  Object.values(DEFENDER_CATALOG).map((d) => [d.id, d.priorityRow])
+);
+
+export const DEFENDER_NAMES = Object.fromEntries(
+  Object.values(DEFENDER_CATALOG).map((d) => [
+    d.id,
+    Object.fromEntries([1, 2, 3].map((lvl) => [lvl, d.levels[lvl].name])),
+  ])
+);
+
+export const DEFENDER_QUOTES = Object.fromEntries(
+  Object.values(DEFENDER_CATALOG).map((d) => [
+    d.id,
+    Object.fromEntries([1, 2, 3].map((lvl) => [lvl, d.levels[lvl].quote])),
+  ])
+);
+
+export const DEFENDER_BASE_STATS = Object.fromEntries(
+  Object.values(DEFENDER_CATALOG).map((d) => [d.id, d.baseStats])
+);
+
+export const DEFENDER_BADGES = Object.fromEntries(
+  Object.values(DEFENDER_CATALOG).flatMap((d) =>
+    [1, 2, 3].map((lvl) => [defenderTextureKey(d.id, lvl), d.levels[lvl].badge])
+  )
+);
+
+export const DEFENDER_SPRITES = Object.fromEntries(
+  Object.values(DEFENDER_CATALOG).flatMap((d) =>
+    [1, 2, 3].map((lvl) => [defenderTextureKey(d.id, lvl), d.levels[lvl].sprite])
+  )
+);
+
 export function getDefenderStats(familyId, level) {
-  const base = DEFENDER_BASE_STATS[familyId];
+  const def = DEFENDER_CATALOG[familyId];
+  const base = def?.baseStats;
   const mult = LEVEL_MULTIPLIERS[level - 1] || 1.0;
   return {
     familyId,
@@ -105,8 +253,10 @@ export function getDefenderStats(familyId, level) {
     speed: base.speed,
     aoeRadius: base.aoeRadius,
     ranged: base.ranged,
-    name: DEFENDER_NAMES[familyId][level] || familyId,
-    color: FAMILY_COLORS[familyId],
+    targeting: def.targeting || 'nearest',
+    attackFx: def.attackFx || null,
+    name: def.levels[level]?.name || familyId,
+    color: def.color,
     textureKey: defenderTextureKey(familyId, level),
     scale: DEFENDER_SCALE[level] || 1.0,
     investedCost: getUnitInvestedCost(level),
@@ -124,21 +274,33 @@ export function getUnitSellValue(level) {
   return Math.round(getUnitInvestedCost(level) * 0.5);
 }
 
-// Inimigos (calibrados no simulador Node)
-// ranged: gaivota, polvo e coruja são true; siri, cobra, arvore, tatu e javali são false.
-export const ENEMIES = {
-  cobra: { hp: 85, damage: 12, attackIntervalMs: 800, range: 0.8, speed: 2.0, ranged: false, armor: 0 },
-  arvore: { hp: 420, damage: 20, attackIntervalMs: 1400, range: 0.8, speed: 0.7, ranged: false, armor: 0 },
-  coruja: { hp: 260, damage: 34, attackIntervalMs: 1200, range: 3.0, speed: 1.2, ranged: true, armor: 0, fallbackDamage: 26 },
-  tatu: { hp: 280, damage: 19, attackIntervalMs: 1200, range: 0.8, speed: 1.0, ranged: false, armor: 4 },
-  javali: { hp: 3400, damage: 85, attackIntervalMs: 1500, range: 1.2, speed: 0.6, ranged: false, armor: 0, scale: 2.0, isBoss: true, name: 'Javali Colossal',
-    stomp: { primaryDamage: 85, splashDamage: 40, radius: 1.5, firstAttack: 1, everyAttacks: 3 } },
-  javali_rei: { hp: 5100, damage: 122, attackIntervalMs: 1500, range: 1.2, speed: 0.6, ranged: false, armor: 0, scale: 2.2, isBoss: true, name: 'Javali Rei',
-    stomp: { primaryDamage: 122, splashDamage: 70, radius: 1.7, firstAttack: 1, everyAttacks: 3 } },
-};
+export const ENEMIES = Object.fromEntries(
+  Object.values(ENEMY_CATALOG).map((e) => [
+    e.id,
+    {
+      ...e.stats,
+      name: e.name,
+      targeting: e.targeting,
+      attackFx: e.attackFx,
+      ...(e.isBoss ? { isBoss: true, bossStars: e.bossStars, scale: e.scale, stomp: e.stomp } : {}),
+    },
+  ])
+);
+
+export const ENEMY_NAMES = Object.fromEntries(
+  Object.values(ENEMY_CATALOG).map((e) => [e.id, e.name])
+);
+
+export const ENEMY_QUOTES = Object.fromEntries(
+  Object.values(ENEMY_CATALOG).map((e) => [e.id, e.quote])
+);
+
+export const ENEMY_BADGES = Object.fromEntries(
+  Object.values(ENEMY_CATALOG).map((e) => [e.id, e.badge])
+);
 
 export function isBossEnemy(enemyId) {
-  return Boolean(ENEMIES[enemyId]?.isBoss);
+  return Boolean(ENEMY_CATALOG[enemyId]?.isBoss);
 }
 
 export function getEnemyStats(enemyId, overrides = {}) {
@@ -158,19 +320,14 @@ export const VALID_DISCOVERED_KEYS = (() => {
 })();
 
 // Chaves de textura dos inimigos e do castelo (para referência no BootScene)
-export const ENEMY_TEXTURE_KEYS = { cobra: 'cobra', arvore: 'arvore', coruja: 'coruja', tatu: 'tatu', javali: 'javali', javali_rei: 'javali_rei' };
+export const ENEMY_TEXTURE_KEYS = Object.fromEntries(
+  Object.keys(ENEMY_CATALOG).map((id) => [id, id])
+);
 
-// Sprites finais já validados dos inimigos. Chave de textura -> caminho em
-// public/. Inimigo fora deste mapa usa o badge programático do BootScene
-// como fallback. Comuns em 256x256; bosses (javali e javali_rei) em 512x512.
-export const ENEMY_SPRITES = {
-  cobra: 'assets/sprites/cobra.webp',
-  arvore: 'assets/sprites/arvore.webp',
-  coruja: 'assets/sprites/coruja.webp',
-  tatu: 'assets/sprites/tatu.webp',
-  javali: 'assets/sprites/javali.webp',
-  javali_rei: 'assets/sprites/javali-rei.webp',
-};
+export const ENEMY_SPRITES = Object.fromEntries(
+  Object.values(ENEMY_CATALOG).map((e) => [e.id, e.sprite])
+);
+
 export const CASTLE_TEXTURE_KEYS = { intact: 'castle_intact', cracked: 'castle_cracked', collapsed: 'castle_collapsed' };
 
 // Sprites finais do castelo nos 3 estados (512x340 transparentes, proporção do

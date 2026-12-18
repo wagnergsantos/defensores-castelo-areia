@@ -171,18 +171,19 @@ function spawnCorujaRanged(scene, fromX, fromY, toX, toY, angle, onImpact) {
   })
 }
 
-export function spawnRangedAttack(scene, { attackerKind, level = 1, fromX, fromY, toX, toY, onImpact }) {
+export function spawnRangedAttack(scene, { attackerKind, attackFx, level = 1, fromX, fromY, toX, toY, onImpact }) {
   const angle = Math.atan2(toY - fromY, toX - fromX)
+  const fx = attackFx || { polvo: 'ink', gaivota: 'wind', coruja: 'feather' }[attackerKind]
 
-  if (attackerKind === 'polvo') {
+  if (fx === 'ink') {
     spawnPolvoRanged(scene, level, fromX, fromY, toX, toY, angle, onImpact)
     return
   }
-  if (attackerKind === 'gaivota') {
+  if (fx === 'wind') {
     spawnGaivotaRanged(scene, level, fromX, fromY, toX, toY, onImpact)
     return
   }
-  if (attackerKind === 'coruja') {
+  if (fx === 'feather') {
     spawnCorujaRanged(scene, fromX, fromY, toX, toY, angle, onImpact)
     return
   }
@@ -202,10 +203,15 @@ export function spawnRangedAttack(scene, { attackerKind, level = 1, fromX, fromY
   })
 }
 
-export function spawnMeleeImpact(scene, { attackerKind, level = 1, fromX, fromY, toX, toY }) {
+export function spawnMeleeImpact(scene, { attackerKind, attackFx, level = 1, fromX, fromY, toX, toY }) {
   const angle = Math.atan2(toY - fromY, toX - fromX)
+  const fx =
+    attackFx ||
+    { siri: 'pincer', cobra: 'bite', arvore: 'leaf_slam', tatu: 'shell_roll', javali: 'boar_charge', javali_rei: 'boar_king_charge' }[
+      attackerKind
+    ]
 
-  if (attackerKind === 'siri') {
+  if (fx === 'pincer') {
     const scale = level >= 3 ? 1.3 : level === 2 ? 1.12 : 0.95
     if (level >= 3) {
       const bio = scene.trackTransient(scene.add.circle(toX, toY, 14, 0x38f6ff, 0.35))
@@ -244,7 +250,7 @@ export function spawnMeleeImpact(scene, { attackerKind, level = 1, fromX, fromY,
     return
   }
 
-  if (attackerKind === 'cobra') {
+  if (fx === 'bite') {
     const g = createTrackedGraphics(scene, toX, toY, 13)
     g.setRotation(angle)
     g.lineStyle(3.5, 0x4ade80, 1)
@@ -268,7 +274,7 @@ export function spawnMeleeImpact(scene, { attackerKind, level = 1, fromX, fromY,
     return
   }
 
-  if (attackerKind === 'arvore') {
+  if (fx === 'leaf_slam') {
     const burst = scene.trackTransient(scene.add.circle(toX, toY, 12, 0x65a30d, 0.55))
     burst.setStrokeStyle(2.5, 0x84cc16, 0.9)
     burst.setDepth(12)
@@ -299,7 +305,7 @@ export function spawnMeleeImpact(scene, { attackerKind, level = 1, fromX, fromY,
     return
   }
 
-  if (attackerKind === 'tatu') {
+  if (fx === 'shell_roll') {
     const g = createTrackedGraphics(scene, toX, toY, 13)
     g.setRotation(angle)
     g.lineStyle(4, 0xb45309, 0.95)
@@ -322,8 +328,8 @@ export function spawnMeleeImpact(scene, { attackerKind, level = 1, fromX, fromY,
     return
   }
 
-  if (attackerKind === 'javali' || attackerKind === 'javali_rei') {
-    const isKing = attackerKind === 'javali_rei'
+  if (fx === 'boar_charge' || fx === 'boar_king_charge') {
+    const isKing = fx === 'boar_king_charge'
     const g = createTrackedGraphics(scene, toX, toY, 13)
     g.setRotation(angle)
     if (isKing) {

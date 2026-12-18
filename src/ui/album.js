@@ -10,44 +10,16 @@ import {
   defenderTextureKey,
   DEFENDER_SPRITES,
   FAMILY_COLORS,
-  ENEMY_TEXTURE_KEYS,
-  ENEMY_SPRITES,
+  ENEMY_CATALOG,
   CASTLE_TEXTURE_KEYS,
   CASTLE_SPRITES,
 } from '../data/units.js'
-import { FIXED_STAGE_COMPOSITIONS } from '../data/stages.js'
-
-const ENEMY_NAMES = {
-  cobra: 'Cobra Malandra',
-  arvore: 'Árvore Malvada',
-  coruja: 'Coruja Sombria',
-  tatu: 'Tatu-bola',
-  javali: 'Javali Colossal',
-  javali_rei: 'Javali Rei',
-}
-
-const ENEMY_QUOTES = {
-  cobra: 'Super rápida e esperta, desliza pela areia antes que você possa piscar!',
-  arvore: 'Anda devagarinho, mas é mais teimosa que raiz presa no balde!',
-  coruja: 'Fica acordada a noite toda, de olhinho bem aberto lá no fundão!',
-  tatu: 'Armadura natural, bola perfeita! Tenta me derrubar que vai cansar!',
-  javali: 'Quando dá uma pisada, voa areia até dentro do lanche!',
-  javali_rei: 'Chegou de jaqueta de espinhos achando que é dono da praia toda!',
-}
+import { getEnemyStages } from '../data/stages.js'
 
 const CASTLE_QUOTES = {
   intact: 'Baldinho caprichado, torres retinhas — orgulho da praia!',
   cracked: 'Opa, abriu uma rachadura! Segura firme, time!',
   collapsed: 'Virou montinho de areia… hora de reconstruir mais forte!',
-}
-
-const ENEMY_STAGES = {
-  cobra: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10],
-  arvore: [2, 3, 4, 6, 7, 8, 9, 10],
-  coruja: [3, 4, 6, 7, 8, 9, 10],
-  tatu: [4, 6, 7, 8, 9, 10],
-  javali: [5],
-  javali_rei: [10],
 }
 
 export function mountAlbum(store, onClose) {
@@ -114,17 +86,17 @@ export function mountAlbum(store, onClose) {
     }
 
     // Inimigos da floresta (desbloqueados conforme a fase)
-    for (const [enemyId, key] of Object.entries(ENEMY_TEXTURE_KEYS)) {
-      const stages = ENEMY_STAGES[enemyId] || []
+    for (const enemy of Object.values(ENEMY_CATALOG)) {
+      const stages = getEnemyStages(enemy.id)
       const unlocked = vitrine || stages.some((s) => s <= state.unlockedStage)
-      const enemyStars = enemyId === 'javali_rei' ? 3 : enemyId === 'javali' ? 2 : 1
+      const enemyStars = enemy.bossStars || 1
       entries.push({
         kind: 'enemy',
-        key: enemyId,
-        name: ENEMY_NAMES[enemyId] || enemyId,
-        quote: ENEMY_QUOTES[enemyId] || '',
-        texture: key,
-        sprite: ENEMY_SPRITES[key] || null,
+        key: enemy.id,
+        name: enemy.name,
+        quote: enemy.quote,
+        texture: enemy.id,
+        sprite: enemy.sprite || null,
         color: '',
         unlocked,
         stars: enemyStars,

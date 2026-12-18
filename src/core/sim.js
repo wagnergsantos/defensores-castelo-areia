@@ -1,7 +1,7 @@
 // Defensores do Castelo de Areia — Motor de batalha determinístico (JS puro, zero DOM/Phaser).
 // Sem geração aleatória nem relógio. Passo fixo TICK_MS = 50 ms, limite duro MAX_BATTLE_MS = 45000.
 
-import { ENEMIES, getEnemyStats, DEFENDER_BASE_STATS, LEVEL_MULTIPLIERS, BUY_COST } from '../data/units.js';
+import { ENEMIES, getEnemyStats, DEFENDER_CATALOG, DEFENDER_BASE_STATS, LEVEL_MULTIPLIERS, BUY_COST } from '../data/units.js';
 import { FIXED_STAGE_COMPOSITIONS, STAGE_META } from '../data/stages.js';
 
 export const TICK_MS = 50;
@@ -56,7 +56,7 @@ export function createBattleState(allyBoard, stageId, stageComposition, override
     const hp = enemyHpOverride !== undefined ? enemyHpOverride : Math.round(base.hp * mult);
     const damage = enemyDamageOverride !== undefined ? enemyDamageOverride : Math.round(base.damage * mult);
     const armor = Math.round((base.armor || 0) * mult);
-    const enemyLevel = slot.enemyId === 'javali_rei' ? 3 : slot.enemyId === 'javali' ? 2 : (stageMeta.enemyStars || 1);
+    const enemyLevel = base.bossStars || stageMeta.enemyStars || 1;
     enemies.push({
       id,
       team: 'enemy',
@@ -65,6 +65,8 @@ export function createBattleState(allyBoard, stageId, stageComposition, override
       level: enemyLevel,
       isBoss: Boolean(base.isBoss),
       stomp: base.stomp ? { ...base.stomp } : null,
+      targeting: base.targeting || 'nearest',
+      attackFx: base.attackFx || null,
       x: slot.col + 0.5,
       y: slot.row + 0.5,
       hp,
@@ -102,6 +104,9 @@ export function createBattleState(allyBoard, stageId, stageComposition, override
       damage: stats.damage,
       range: stats.range,
       speed: stats.speed,
+      aoeRadius: stats.aoeRadius || 0,
+      targeting: stats.targeting || 'nearest',
+      attackFx: stats.attackFx || null,
       attackIntervalMs: stats.attackIntervalMs,
       attackCooldownMs: 0,
       attackCount: 0,
@@ -144,8 +149,9 @@ function cellToGrid(cell) {
 }
 
 function getDefenderStatsForSim(familyId, level) {
+  const def = DEFENDER_CATALOG[familyId];
   const base = DEFENDER_BASE_STATS[familyId];
-  if (!base) return { hp: 50, damage: 5, range: 1, speed: 1, attackIntervalMs: 1000, ranged: false };
+  if (!base) return { hp: 50, damage: 5, range: 1, speed: 1, attackIntervalMs: 1000, aoeRadius: 0, ranged: false, targeting: 'nearest', attackFx: null };
   const mult = levelMultiplier(level);
   return {
     hp: Math.round(base.hp * mult),
@@ -153,18 +159,21 @@ function getDefenderStatsForSim(familyId, level) {
     range: base.range,
     speed: base.speed,
     attackIntervalMs: base.attackIntervalMs,
+    aoeRadius: base.aoeRadius || 0,
     ranged: base.ranged,
+    targeting: def?.targeting || 'nearest',
+    attackFx: def?.attackFx || null,
   };
 }
 
 // Seleção de alvo (sticky). O alvo só troca quando morre.
-// Padrão: inimigo vivo mais próximo; desempate menor HP atual → menor id.
-// Coruja: defensor vivo mais distante; mesmo desempate.
+// Padrão ('nearest'): inimigo vivo mais próximo; desempate menor HP atual → menor id.
+// 'farthest' (ex.: Coruja): defensor vivo mais distante; mesmo desempate.
 export function selectTarget(unit, entities) {
   const alive = entities.filter((e) => e.alive && e.team !== unit.team);
   if (alive.length === 0) return null;
 
-  if (unit.enemyId === 'coruja') {
+  if (unit.targeting === 'farthest' || unit.enemyId === 'coruja') {
     // Mais distante
     let best = null;
     for (const c of alive) {
@@ -371,7 +380,7 @@ export function stepBattle(simState) {
     // Verificar habilidades especiais
     if (attacker.stomp && attacker.attackCount % attacker.stomp.everyAttacks === attacker.stomp.firstAttack) {
       special = 'javali_stomp';
-    } else if (attacker.familyId === 'gaivota') {
+    } else if ((attacker.aoeRadius || 0) > 0 || attacker.familyId === 'gaivota') {
       special = 'gaivota_aoe';
     }
 
@@ -446,7 +455,7 @@ export function stepBattle(simState) {
       });
     } else if (special === 'gaivota_aoe') {
       aoeCenter = { x: target.x, y: target.y };
-      aoeRadius = 1.2;
+      aoeRadius = attacker.aoeRadius || 1.2;
       aoeSpecial = 'gaivota_aoe';
 
       // AoE: 100% do dano uma única vez em cada inimigo vivo a <= 1,2 de (target.x, target.y), sem duplicar no alvo principal

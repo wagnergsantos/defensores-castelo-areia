@@ -1,26 +1,21 @@
 // Defensores do Castelo de Areia — Barra de depuração ?debug=1 (Etapa 2).
 // Exposta somente quando a query string ?debug=1 está presente.
 
-const LEGEND_ALLIES = [
-  { code: 'S1', name: 'Siri', fill: '#e85d5d' },
-  { code: 'S2', name: 'Caranguejo-Aranha', fill: '#d94848' },
-  { code: 'S3', name: 'Caranguejo Abissal', fill: '#b83232' },
-  { code: 'G1', name: 'Gaivota', fill: '#7ab3ff' },
-  { code: 'G2', name: 'Albatroz', fill: '#4d94ff' },
-  { code: 'G3', name: 'Pássaro da Tempestade', fill: '#2563eb' },
-  { code: 'L1', name: 'Lula', fill: '#b36bff' },
-  { code: 'P2', name: 'Polvo', fill: '#9333ea' },
-  { code: 'K3', name: 'Kraken', fill: '#6b21a8' },
-]
+import { DEFENDER_CATALOG, ENEMY_CATALOG } from '../data/units.js'
 
-const LEGEND_ENEMIES = [
-  { code: 'CO', name: 'Cobra Malandra', fill: '#1e7a46' },
-  { code: 'AR', name: 'Árvore Malvada', fill: '#65a30d' },
-  { code: 'CR', name: 'Coruja Sombria', fill: '#2b2f36' },
-  { code: 'TA', name: 'Tatu-bola', fill: '#92400e' },
-  { code: 'JA', name: 'Javali Colossal', fill: '#be185d' },
-  { code: 'JR', name: 'Javali Rei', fill: '#1f2937' },
-]
+const LEGEND_ALLIES = Object.values(DEFENDER_CATALOG).flatMap((d) =>
+  [1, 2, 3].map((lvl) => ({
+    code: d.levels[lvl].badge.code,
+    name: d.levels[lvl].name,
+    fill: d.levels[lvl].badge.fill,
+  }))
+)
+
+const LEGEND_ENEMIES = Object.values(ENEMY_CATALOG).map((e) => ({
+  code: e.badge.code,
+  name: e.name,
+  fill: e.badge.fill,
+}))
 
 function renderChips(items) {
   return items

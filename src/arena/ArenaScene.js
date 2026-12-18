@@ -803,12 +803,14 @@ export class ArenaScene extends Phaser.Scene {
     const toX = targetEntry.sprite.x
     const toY = targetEntry.sprite.y
     const level = attackerEntry.data?.level || 1
+    const attackFx = attackerEntry.data?.attackFx || null
 
     if (ev.ranged) {
       // Pulso de disparo no atacante para deixar claro o ataque à distância
       this.pulseTarget(attackerEntry, 1.12, 90)
       spawnRangedAttack(this, {
         attackerKind: ev.attackerKind,
+        attackFx,
         level,
         fromX,
         fromY,
@@ -826,6 +828,7 @@ export class ArenaScene extends Phaser.Scene {
       const triggerHit = () => {
         spawnMeleeImpact(this, {
           attackerKind: ev.attackerKind,
+          attackFx,
           level,
           fromX,
           fromY,

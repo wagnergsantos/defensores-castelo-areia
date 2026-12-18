@@ -9,6 +9,7 @@ import {
   DEFENDER_BADGES,
   DEFENDER_SPRITES,
   defenderTextureKey,
+  ENEMY_BADGES,
   ENEMY_TEXTURE_KEYS,
   ENEMY_SPRITES,
   CASTLE_TEXTURE_KEYS,
@@ -26,12 +27,9 @@ const CREATURE_BADGES = {
     Object.entries(DEFENDER_BADGES).map(([key, meta]) => [key, { ...meta, isEnemy: false }])
   ),
   // Inimigos (borda escura)
-  cobra: { code: 'CO', label: 'Cobra', fill: '#1e7a46', isEnemy: true },
-  arvore: { code: 'AR', label: 'Árvore', fill: '#65a30d', isEnemy: true },
-  coruja: { code: 'CR', label: 'Coruja', fill: '#2b2f36', isEnemy: true },
-  tatu: { code: 'TA', label: 'Tatu', fill: '#92400e', isEnemy: true },
-  javali: { code: 'JA', label: 'Javali', fill: '#be185d', isEnemy: true },
-  javali_rei: { code: 'JR', label: 'Javali Rei', fill: '#1f2937', isEnemy: true, bossRing: true },
+  ...Object.fromEntries(
+    Object.entries(ENEMY_BADGES).map(([key, meta]) => [key, { ...meta, isEnemy: true }])
+  ),
 }
 
 export class BootScene extends Phaser.Scene {
