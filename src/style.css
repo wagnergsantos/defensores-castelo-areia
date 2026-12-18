@@ -498,8 +498,21 @@ body {
   font-size: 12px;
   font-family: ui-monospace, monospace;
 }
-.debug-bar.visible { display: flex; flex-wrap: wrap; }
+.debug-bar.visible { display: flex; flex-wrap: wrap; align-items: center; }
 .debug-bar .btn { font-size: 12px; padding: 4px 8px; }
+.debug-select {
+  font: inherit;
+  font-size: 12px;
+  padding: 3px 6px;
+  border-radius: 6px;
+  border: 1px solid #666;
+  background: #222;
+  color: #fff;
+}
+.debug-btn-active {
+  background: var(--green);
+  color: #fff;
+}
 
 .debug-legend {
   display: none;
