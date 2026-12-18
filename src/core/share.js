@@ -2,8 +2,8 @@
 // Etapa 2.
 
 const MAX_HASH_LENGTH = 160
-const PREFIX = 'v1:'
-const TOKEN_REGEX = /^[sgp]\.[1-3]\.(1[01]|[0-9])$/
+const PREFIX = 'v2:'
+const TOKEN_REGEX = /^[sgp]\.[1-6]\.(1[01]|[0-9])$/
 const FAMILY_BY_LETTER = { s: 'siri', g: 'gaivota', p: 'polvo' }
 
 // Nickname encoding: UTF-8 -> Base64URL, max 20 chars
@@ -40,10 +40,11 @@ function decodeNickname(encoded) {
 }
 
 export function encodeSharedArmy(board, nickname = '') {
-  if (!board || board.length === 0) return '#exercito=v1:'
+  if (!board || board.length === 0) return `#exercito=${PREFIX}`
   const tokens = board.map((u) => {
     const letter = Object.entries(FAMILY_BY_LETTER).find(([, f]) => f === u.familyId)
-    return `${letter[0]}.${u.level}.${u.cell}`
+    const tier = u.tier ?? u.level ?? 1
+    return `${letter[0]}.${tier}.${u.cell}`
   })
   const baseBody = `${PREFIX}${tokens.join(',')}`
   const nickEnc = encodeNickname(nickname)
@@ -77,15 +78,15 @@ export function parseSharedArmy(hash) {
 
   for (const token of tokens) {
     if (!TOKEN_REGEX.test(token)) return { ok: false, reason: 'bad_token' }
-    const [familyLetter, levelStr, cellStr] = token.split('.')
+    const [familyLetter, tierStr, cellStr] = token.split('.')
     const familyId = FAMILY_BY_LETTER[familyLetter]
-    const level = parseInt(levelStr, 10)
+    const tier = parseInt(tierStr, 10)
     const cell = parseInt(cellStr, 10)
 
     if (seenCells.has(cell)) return { ok: false, reason: 'duplicate_cell' }
     seenCells.add(cell)
 
-    board.push({ cell, familyId, level })
+    board.push({ cell, familyId, tier })
   }
 
   // Parse nickname if present

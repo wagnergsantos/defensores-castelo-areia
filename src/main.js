@@ -12,6 +12,7 @@ import { mountHUD } from './ui/hud.js'
 import { mountAlbum } from './ui/album.js'
 import { mountDebugBar } from './ui/debugBar.js'
 import { mountSharedArmyModal } from './ui/sharedArmyModal.js'
+import { mountBossIntroModal } from './ui/bossIntroModal.js'
 import { createArena } from './arena/createArena.js'
 
 const storage = createStorage()
@@ -103,6 +104,7 @@ mountDebugBar(store, { matchLog })
 
 mountHUD(store, { onOpenAlbum: openAlbum, onCloseAlbum: closeAlbum })
 createArena(store)
+mountBossIntroModal(store, { skipInitial: vitrine })
 
 // Se VIEW_SHARED, exibir modal somente com a formação compartilhada
 if (initialMode === 'VIEW_SHARED' && sharedBoard) {

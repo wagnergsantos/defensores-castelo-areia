@@ -54,7 +54,7 @@ export function applySell(state, cell) {
   const unit = getUnitAt(state.board, cell);
   if (!unit) return { ok: false, state, reason: 'no_unit' };
 
-  const sellValue = getUnitSellValue(unit.level);
+  const sellValue = getUnitSellValue(unit.tier ?? unit.level ?? 1);
   const next = {
     ...state,
     shells: state.shells + sellValue,

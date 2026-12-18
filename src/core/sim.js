@@ -1,7 +1,7 @@
 // Defensores do Castelo de Areia — Motor de batalha determinístico (JS puro, zero DOM/Phaser).
 // Sem geração aleatória nem relógio. Passo fixo TICK_MS = 50 ms, limite duro MAX_BATTLE_MS = 45000.
 
-import { ENEMIES, getEnemyStats, DEFENDER_CATALOG, DEFENDER_BASE_STATS, LEVEL_MULTIPLIERS, BUY_COST } from '../data/units.js';
+import { ENEMIES, getEnemyStats, DEFENDER_CATALOG, DEFENDER_BASE_STATS, getTierMeta, tierToSpeciesLevel, tierToStars, BUY_COST } from '../data/units.js';
 import { FIXED_STAGE_COMPOSITIONS, STAGE_META } from '../data/stages.js';
 
 export const TICK_MS = 50;
@@ -32,8 +32,8 @@ function clamp(value, min, max) {
   return Math.min(max, Math.max(min, value));
 }
 
-function levelMultiplier(level) {
-  return LEVEL_MULTIPLIERS[level - 1] || 1.0;
+function tierMultiplier(tier) {
+  return getTierMeta(tier).multiplier;
 }
 
 // Cria o estado inicial da batalha.
@@ -90,12 +90,18 @@ export function createBattleState(allyBoard, stageId, stageComposition, override
   for (const unit of allyBoard) {
     const grid = cellToGrid(unit.cell);
     if (!grid) continue;
-    const stats = getDefenderStatsForSim(unit.familyId, unit.level);
+    const tier = unit.tier ?? unit.level ?? 1;
+    const speciesLevel = tierToSpeciesLevel(tier);
+    const stars = tierToStars(tier);
+    const stats = getDefenderStatsForSim(unit.familyId, tier);
     allies.push({
       id,
       team: 'ally',
       familyId: unit.familyId,
-      level: unit.level,
+      tier,
+      speciesLevel,
+      stars,
+      level: speciesLevel,
       cell: unit.cell,
       x: grid.col + 0.5,
       y: grid.row + 0.5,
@@ -148,11 +154,11 @@ function cellToGrid(cell) {
   return { col: cell % 4, row: 3 + Math.floor(cell / 4) };
 }
 
-function getDefenderStatsForSim(familyId, level) {
+function getDefenderStatsForSim(familyId, tier) {
   const def = DEFENDER_CATALOG[familyId];
   const base = DEFENDER_BASE_STATS[familyId];
   if (!base) return { hp: 50, damage: 5, range: 1, speed: 1, attackIntervalMs: 1000, aoeRadius: 0, ranged: false, targeting: 'nearest', attackFx: null };
-  const mult = levelMultiplier(level);
+  const mult = tierMultiplier(tier);
   return {
     hp: Math.round(base.hp * mult),
     damage: Math.round(base.damage * mult),

@@ -3,6 +3,9 @@
 // Índice aliado: cell = (row - 3) * 4 + col, 0..11. Linha 3 (cells 0..3) = frente, 4 (4..7) = meio, 5 (8..11) = fundo.
 
 import { PRIORITY_ALLY_ROW } from '../data/units.js';
+import { findMergeResult, isMergeBlockedByWorld } from '../data/recipes.js';
+
+export { findMergeResult, isMergeBlockedByWorld };
 
 export const BOARD_COLS = 4;
 export const BOARD_ROWS = 6;
@@ -43,8 +46,8 @@ export function findBuyCell(board, familyId) {
 }
 
 // Coloca uma unidade numa célula (retorna novo board). Não valida ocupação — chamador garante.
-export function placeUnit(board, cell, familyId, level) {
-  return [...board, { cell, familyId, level }];
+export function placeUnit(board, cell, familyId, tier = 1) {
+  return [...board, { cell, familyId, tier }];
 }
 
 export function removeUnitAt(board, cell) {
@@ -55,9 +58,9 @@ export function getUnitAt(board, cell) {
   return board.find((u) => u.cell === cell);
 }
 
-// moveOrMergeOrSwap: retorna { board, action, mergedUnit? }
+// moveOrMergeOrSwap: retorna { board, action, mergedUnit?, mergeBlockedByWorld? }
 // action: 'NOOP' | 'MOVE' | 'MERGE' | 'SWAP'
-export function moveOrMergeOrSwap(board, fromCell, toCell) {
+export function moveOrMergeOrSwap(board, fromCell, toCell, { world = 'dia' } = {}) {
   if (
     !Number.isInteger(fromCell) || fromCell < 0 || fromCell > 11 ||
     !Number.isInteger(toCell) || toCell < 0 || toCell > 11 ||
@@ -79,17 +82,19 @@ export function moveOrMergeOrSwap(board, fromCell, toCell) {
     };
   }
 
-  // Célula ocupada: tentar fusão
-  const merged = findMergeResult(fromUnit, toUnit);
+  // Célula ocupada: tentar fusão respeitando a trava do mundo
+  const merged = findMergeResult(fromUnit, toUnit, { world });
   if (merged) {
-    // Remove a unidade de origem e evolve a de destino
+    // Remove a unidade de origem e evolui a de destino
     const next = board
       .filter((u) => u.cell !== fromCell)
-      .map((u) => (u.cell === toCell ? { ...u, familyId: merged.familyId, level: merged.level } : u));
+      .map((u) => (u.cell === toCell ? { ...u, familyId: merged.familyId, tier: merged.tier } : u));
     return { board: next, action: 'MERGE', mergedUnit: { ...merged, cell: toCell } };
   }
 
-  // Sem receita: swap automático de casas
+  const mergeBlockedByWorld = isMergeBlockedByWorld(fromUnit, toUnit, world);
+
+  // Sem fusão: swap automático de casas
   return {
     board: board.map((u) => {
       if (u.cell === fromCell) return { ...u, cell: toCell };
@@ -97,32 +102,15 @@ export function moveOrMergeOrSwap(board, fromCell, toCell) {
       return u;
     }),
     action: 'SWAP',
+    ...(mergeBlockedByWorld ? { mergeBlockedByWorld: true } : {}),
   };
 }
 
-export function findMergeResult(unitA, unitB) {
-  // Importação dinâmica evitada: receita resolvida via chave canônica replicada aqui para não criar ciclo
-  // (board.js não deve importar recipes.js se recipes.js importar board.js; aqui duplicamos a chave canônica)
-  const a = `${unitA.familyId}:${unitA.level}`;
-  const b = `${unitB.familyId}:${unitB.level}`;
-  const key = a < b ? `${a}+${b}` : `${b}+${a}`;
-
-  const recipes = {
-    'siri:1+siri:1': { familyId: 'siri', level: 2 },
-    'gaivota:1+gaivota:1': { familyId: 'gaivota', level: 2 },
-    'polvo:1+polvo:1': { familyId: 'polvo', level: 2 },
-    'siri:2+siri:2': { familyId: 'siri', level: 3 },
-    'gaivota:2+gaivota:2': { familyId: 'gaivota', level: 3 },
-    'polvo:2+polvo:2': { familyId: 'polvo', level: 3 },
-  };
-  return recipes[key] || null;
-}
-
-// Células fundíveis com a célula de origem (pares idênticos adjacentes ou quaisuais — destaque visual)
-export function getMergeableCells(board, sourceCell) {
+// Células fundíveis com a célula de origem no mundo atual (destaque visual)
+export function getMergeableCells(board, sourceCell, { world = 'dia' } = {}) {
   const source = getUnitAt(board, sourceCell);
-  if (!source || source.level >= 3) return [];
+  if (!source) return [];
   return board
-    .filter((u) => u.cell !== sourceCell && findMergeResult(source, u) !== null)
+    .filter((u) => u.cell !== sourceCell && findMergeResult(source, u, { world }) !== null)
     .map((u) => u.cell);
 }

@@ -20,10 +20,25 @@ import {
   ENEMY_TEXTURE_KEYS,
   CASTLE_SPRITES,
   BEACH_BG_SPRITE,
+  BOSS_CARD_SPRITES,
+  MAX_TIER,
+  DAY_MAX_TIER,
+  NIGHT_MAX_TIER,
+  TIER_CONFIG,
+  TIER_MULTIPLIERS,
+  DEFENDER_SCALE,
+  maxTierForWorld,
+  getTierMeta,
+  tierToSpeciesLevel,
+  tierToStars,
   defenderTextureKey,
+  defenderTextureKeyForTier,
   enemyTextureKey,
   getDefenderStats,
+  getUnitInvestedCost,
+  getUnitSellValue,
   getEnemySkin,
+  getEnemyStats,
   worldOfStage,
 } from '../src/data/units.js'
 import { ENEMY_POWER_RULES, BOSS_REWARD_POWER, getEnemyStages } from '../src/data/stages.js'
@@ -54,6 +69,63 @@ describe('Catálogo único de unidades (units.js + stages.js)', () => {
         assert.strictEqual(stats.attackFx, def.attackFx)
       }
     }
+  })
+
+  it('escada de tiers 1..6 mapeia multiplicadores, investido/venda, espécie, estrelas, escala e trava de mundo', () => {
+    assert.strictEqual(MAX_TIER, 6)
+    assert.strictEqual(DAY_MAX_TIER, 3)
+    assert.strictEqual(NIGHT_MAX_TIER, 6)
+    assert.strictEqual(maxTierForWorld('dia'), 3)
+    assert.strictEqual(maxTierForWorld('noite'), 6)
+    assert.deepStrictEqual(TIER_MULTIPLIERS, [1.0, 1.7, 2.9, 4.8, 7.0, 10.0])
+
+    const expectedSpecies = [1, 1, 1, 2, 2, 3]
+    const expectedStars = [1, 2, 3, 1, 2, 1]
+    const expectedInvested = [10, 20, 40, 80, 160, 320]
+    const expectedSell = [5, 10, 20, 40, 80, 160]
+    const expectedScale = [0.85, 0.92, 1.0, 1.08, 1.16, 1.25]
+
+    for (let tier = 1; tier <= 6; tier += 1) {
+      const idx = tier - 1
+      assert.ok(TIER_CONFIG[tier])
+      assert.strictEqual(tierToSpeciesLevel(tier), expectedSpecies[idx])
+      assert.strictEqual(tierToStars(tier), expectedStars[idx])
+      assert.strictEqual(getUnitInvestedCost(tier), expectedInvested[idx])
+      assert.strictEqual(getUnitSellValue(tier), expectedSell[idx])
+      assert.strictEqual(DEFENDER_SCALE[tier], expectedScale[idx])
+      assert.strictEqual(getTierMeta(tier).multiplier, TIER_MULTIPLIERS[idx])
+
+      const siri = getDefenderStats('siri', tier)
+      assert.strictEqual(siri.tier, tier)
+      assert.strictEqual(siri.speciesLevel, expectedSpecies[idx])
+      assert.strictEqual(siri.stars, expectedStars[idx])
+      assert.strictEqual(siri.hp, Math.round(120 * TIER_MULTIPLIERS[idx]))
+      assert.strictEqual(siri.damage, Math.round(8 * TIER_MULTIPLIERS[idx]))
+      assert.strictEqual(siri.investedCost, expectedInvested[idx])
+      assert.strictEqual(siri.sellValue, expectedSell[idx])
+      assert.strictEqual(siri.scale, expectedScale[idx])
+      assert.strictEqual(siri.textureKey, defenderTextureKeyForTier('siri', tier))
+      assert.strictEqual(siri.name, DEFENDER_NAMES.siri[expectedSpecies[idx]])
+    }
+  })
+
+  it('cards e habilidades de chefões estão registrados em ENEMY_CATALOG e existem em public/', () => {
+    const expectedCards = {
+      javali_dia: 'assets/sprites/card-capivara.webp',
+      javali_noite: 'assets/sprites/card-javali.webp',
+      javali_rei_dia: 'assets/sprites/card-onca-rainha.webp',
+      javali_rei_noite: 'assets/sprites/card-javali-rei.webp',
+    }
+    assert.deepStrictEqual(BOSS_CARD_SPRITES, expectedCards)
+    for (const [key, cardPath] of Object.entries(BOSS_CARD_SPRITES)) {
+      assert.ok(existsSync(`public/${cardPath}`), `Card ausente em public/: ${cardPath} (${key})`)
+    }
+    assert.strictEqual(getEnemySkin('javali', 'dia').card, expectedCards.javali_dia)
+    assert.strictEqual(getEnemySkin('javali', 'noite').card, expectedCards.javali_noite)
+    assert.strictEqual(getEnemySkin('javali_rei', 'dia').card, expectedCards.javali_rei_dia)
+    assert.strictEqual(getEnemySkin('javali_rei', 'noite').card, expectedCards.javali_rei_noite)
+    assert.strictEqual(getEnemyStats('javali').ability?.name, 'Pisada em área')
+    assert.strictEqual(getEnemyStats('javali_rei').ability?.name, 'Pisada em área')
   })
 
   it('ENEMY_CATALOG possui peles dia/noite completas, mapeamento correto e exports derivados', () => {

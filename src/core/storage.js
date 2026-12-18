@@ -3,11 +3,11 @@
 // Encapsulado em try/catch com fallback em memória para modo privado/cota esgotada.
 
 import { FIXED_STAGE_COMPOSITIONS, MAX_STAGE, STAGE_META } from '../data/stages.js';
-import { VALID_DISCOVERED_KEYS } from '../data/units.js';
+import { DEFENDER_FAMILIES, MAX_TIER, VALID_DISCOVERED_KEYS } from '../data/units.js';
 import { isValidStageComposition } from './stageGenerator.js';
 
 export const STORAGE_KEY = 'dca_save_v1';
-export const SCHEMA_VERSION = 2;
+export const SCHEMA_VERSION = 3;
 export const INITIAL_SHELLS = 40;
 export const INITIAL_UNLOCKED_STAGE = 1;
 export { MAX_STAGE };
@@ -131,7 +131,7 @@ export function sanitizeSave(raw) {
   state.stageCompositions = compResult.result;
   if (compResult.anyDiscarded) discardedAnything = true;
 
-  // 5. board: mantém apenas entradas válidas (cell 0..11 sem duplicata, familyId válido, level 1..3)
+  // 5. board: mantém apenas entradas válidas (cell 0..11 sem duplicata, familyId válido, tier 1..MAX_TIER)
   const validBoard = [];
   const seenCells = new Set();
   if (Array.isArray(raw.board)) {
@@ -140,10 +140,11 @@ export function sanitizeSave(raw) {
         entry &&
         isIntegerIn(entry.cell, 0, 11) &&
         !seenCells.has(entry.cell) &&
-        VALID_DISCOVERED_KEYS.includes(`${entry.familyId}:${entry.level}`)
+        DEFENDER_FAMILIES.includes(entry.familyId) &&
+        isIntegerIn(entry.tier, 1, MAX_TIER)
       ) {
         seenCells.add(entry.cell);
-        validBoard.push({ cell: entry.cell, familyId: entry.familyId, level: entry.level });
+        validBoard.push({ cell: entry.cell, familyId: entry.familyId, tier: entry.tier });
       } else {
         discardedAnything = true;
       }
@@ -251,7 +252,7 @@ export function createStorage(adapter = globalThis.localStorage) {
         campaignSeed: state.campaignSeed,
         unlockedStage: state.unlockedStage,
         board: Array.isArray(state.board)
-          ? state.board.map((u) => ({ cell: u.cell, familyId: u.familyId, level: u.level }))
+          ? state.board.map((u) => ({ cell: u.cell, familyId: u.familyId, tier: u.tier ?? u.level ?? 1 }))
           : [],
         shells: state.shells,
         paidKills: Array.isArray(state.paidKills) ? [...state.paidKills] : [],

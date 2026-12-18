@@ -7,6 +7,7 @@ import { applyPurchase, applySell, applyFirstTimeKillReward, applyPostBattleOutc
 import { moveOrMergeOrSwap as boardMoveOrMergeOrSwap, findBuyCell, placeUnit, removeUnitAt, getMergeableCells } from './board.js';
 import { generateCampaignStages } from './stageGenerator.js';
 import { FIXED_STAGE_COMPOSITIONS, MAX_STAGE } from '../data/stages.js';
+import { worldOfStage, tierToSpeciesLevel } from '../data/units.js';
 import { MAX_BATTLE_MS } from './sim.js';
 
 export const MODE_PREP = 'PREP';
@@ -165,7 +166,8 @@ export function createGameStore({
   function moveOrMergeOrSwap(fromCell, toCell) {
     if (state.paused) return { ok: false, reason: 'paused' };
     if (state.mode !== MODE_PREP) return { ok: false, reason: 'not_prep' };
-    const result = boardMoveOrMergeOrSwap(state.board, fromCell, toCell);
+    const world = worldOfStage(state.unlockedStage);
+    const result = boardMoveOrMergeOrSwap(state.board, fromCell, toCell, { world });
     if (result.action === 'NOOP') return { ok: false, reason: 'noop' };
 
     const next = {
@@ -175,9 +177,10 @@ export function createGameStore({
     };
 
     if (result.action === 'MERGE') {
+      const speciesLvl = tierToSpeciesLevel(result.mergedUnit.tier);
       next.discoveredUnits = addDiscovered(
         state.discoveredUnits,
-        `${result.mergedUnit.familyId}:${result.mergedUnit.level}`
+        `${result.mergedUnit.familyId}:${speciesLvl}`
       );
       state = ensurePrepMinimumShells(next);
       emit(EVENT_MERGE, state);
@@ -186,7 +189,11 @@ export function createGameStore({
     if (result.action === 'SWAP') {
       state = ensurePrepMinimumShells(next);
       emit(EVENT_SWAP, state);
-      return { ok: true, action: 'SWAP' };
+      return {
+        ok: true,
+        action: 'SWAP',
+        ...(result.mergeBlockedByWorld ? { mergeBlockedByWorld: true } : {}),
+      };
     }
     state = ensurePrepMinimumShells(next);
     emit(EVENT_MOVE, state);
@@ -231,7 +238,7 @@ export function createGameStore({
     return { ok: true };
   }
 
-  function setBossHp(hp, maxHp, name = 'Javali Colossal') {
+  function setBossHp(hp, maxHp, name = 'Chefe') {
     state = { ...state, bossHp: { hp: Math.max(0, hp), maxHp, name } };
     emit(EVENT_BOSS_HP, state);
   }

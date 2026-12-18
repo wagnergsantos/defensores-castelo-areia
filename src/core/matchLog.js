@@ -10,12 +10,21 @@ const ALLY_CODES = {
   siri_1: 'S1',
   siri_2: 'S2',
   siri_3: 'S3',
+  siri_4: 'S4',
+  siri_5: 'S5',
+  siri_6: 'S6',
   gaivota_1: 'G1',
   gaivota_2: 'G2',
   gaivota_3: 'G3',
+  gaivota_4: 'G4',
+  gaivota_5: 'G5',
+  gaivota_6: 'G6',
   polvo_1: 'L1',
-  polvo_2: 'P2',
-  polvo_3: 'K3',
+  polvo_2: 'L2',
+  polvo_3: 'L3',
+  polvo_4: 'P4',
+  polvo_5: 'P5',
+  polvo_6: 'K6',
 }
 
 const ENEMY_CODES = {
@@ -40,7 +49,10 @@ function groupSummary(codes) {
 
 export function summarizeBoard(board) {
   if (!Array.isArray(board) || board.length === 0) return 'vazio'
-  const codes = board.map((u) => ALLY_CODES[`${u.familyId}_${u.level}`] || `${u.familyId}:${u.level}`)
+  const codes = board.map((u) => {
+    const tier = u.tier ?? u.level ?? 1
+    return ALLY_CODES[`${u.familyId}_${tier}`] || `${u.familyId}:${tier}`
+  })
   return groupSummary(codes)
 }
 
@@ -102,7 +114,7 @@ export function createMatchLogger(store, { storageAdapter = globalThis.localStor
       const board = Array.isArray(state.board) ? state.board.map((u) => ({ ...u })) : []
       const composition =
         (state.stageCompositions && state.stageCompositions[String(state.unlockedStage)]) || []
-      const boardCost = board.reduce((acc, u) => acc + getUnitInvestedCost(u.level), 0)
+      const boardCost = board.reduce((acc, u) => acc + getUnitInvestedCost(u.tier ?? u.level ?? 1), 0)
 
       pendingBattle = {
         type: 'BATTLE',
@@ -129,7 +141,7 @@ export function createMatchLogger(store, { storageAdapter = globalThis.localStor
         shellsBefore: state.shells,
         unitCount: Array.isArray(state.board) ? state.board.length : 0,
         boardCost: Array.isArray(state.board)
-          ? state.board.reduce((acc, u) => acc + getUnitInvestedCost(u.level), 0)
+          ? state.board.reduce((acc, u) => acc + getUnitInvestedCost(u.tier ?? u.level ?? 1), 0)
           : 0,
         board: Array.isArray(state.board) ? state.board.map((u) => ({ ...u })) : [],
         boardSummary: summarizeBoard(state.board),

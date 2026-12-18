@@ -3,9 +3,10 @@
 
 import {
   DEFENDER_BADGES,
-  DEFENDER_NAMES,
   DEFENDER_SPRITES,
-  defenderTextureKey,
+  defenderTextureKeyForTier,
+  getDefenderStats,
+  tierToStars,
   CASTLE_SPRITES,
   BEACH_BG_SPRITE,
 } from '../data/units.js'
@@ -34,12 +35,12 @@ function buildCastleImg() {
   return img
 }
 
-function buildUnitBadgeSvg(badge, fullName, starsText, level) {
+function buildUnitBadgeSvg(badge, fullName, starsText, tier) {
   const svg = createSvgEl('svg', {
     class: 'shared-unit-svg',
     viewBox: '0 0 128 128',
     role: 'img',
-    'aria-label': `${fullName}, nível ${level}`,
+    'aria-label': `${fullName}, tier ${tier}`,
   })
 
   const titleEl = createSvgEl('title')
@@ -94,32 +95,34 @@ function buildUnitBadgeSvg(badge, fullName, starsText, level) {
 }
 
 function buildUnitNode(unit) {
-  const key = defenderTextureKey(unit.familyId, unit.level)
+  const tier = unit.tier ?? unit.level ?? 1
+  const key = defenderTextureKeyForTier(unit.familyId, tier)
   const badge = DEFENDER_BADGES[key] || { code: '?', label: unit.familyId, fill: '#cccccc' }
-  const fullName = (DEFENDER_NAMES[unit.familyId] && DEFENDER_NAMES[unit.familyId][unit.level]) || badge.label
-  const starsText = '★'.repeat(unit.level)
+  const stats = getDefenderStats(unit.familyId, tier)
+  const fullName = stats?.name || badge.label
+  const starsText = '★'.repeat(tierToStars(tier))
 
   const unitEl = document.createElement('div')
-  unitEl.className = `shared-unit shared-unit-level-${unit.level}`
+  unitEl.className = `shared-unit shared-unit-tier-${tier}`
 
   const spritePath = DEFENDER_SPRITES[key]
   if (spritePath) {
     const img = document.createElement('img')
     img.className = 'shared-unit-sprite'
     img.src = `${import.meta.env.BASE_URL}${spritePath}`
-    img.alt = `${fullName}, nível ${unit.level}`
+    img.alt = `${fullName}, tier ${tier}`
     img.title = `${fullName} (${starsText})`
     img.loading = 'lazy'
     img.addEventListener(
       'error',
       () => {
-        img.replaceWith(buildUnitBadgeSvg(badge, fullName, starsText, unit.level))
+        img.replaceWith(buildUnitBadgeSvg(badge, fullName, starsText, tier))
       },
       { once: true }
     )
     unitEl.appendChild(img)
   } else {
-    unitEl.appendChild(buildUnitBadgeSvg(badge, fullName, starsText, unit.level))
+    unitEl.appendChild(buildUnitBadgeSvg(badge, fullName, starsText, tier))
   }
 
   const starsEl = document.createElement('div')
@@ -134,7 +137,7 @@ function buildUnitNode(unit) {
 export function mountSharedArmyModal(sharedBoard = [], { onClose, childNickname } = {}) {
   const board = Array.isArray(sharedBoard) ? sharedBoard : []
   const unitCount = board.length
-  const totalStars = board.reduce((acc, u) => acc + u.level, 0)
+  const totalStars = board.reduce((acc, u) => acc + tierToStars(u.tier ?? u.level ?? 1), 0)
   const summaryText = `Somente visualização • ${unitCount} ${unitCount === 1 ? 'defensor' : 'defensores'} • ${totalStars} ★`
   const displayName = (childNickname && childNickname.trim()) ? childNickname.trim() : 'Defensor'
   const titleText = `Exército do ${displayName}`

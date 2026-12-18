@@ -6,7 +6,11 @@
 import Phaser from 'phaser'
 import { createBattleState, stepBattle, TICK_MS, MAX_BATTLE_MS } from '../core/sim.js'
 import {
-  defenderTextureKey,
+  defenderTextureKeyForTier,
+  getTierMeta,
+  tierToStars,
+  maxTierForWorld,
+  MAX_TIER,
   enemyTextureKey,
   getEnemySkin,
   worldOfStage,
@@ -171,20 +175,20 @@ export class ArenaScene extends Phaser.Scene {
 
     const board = state.board || []
     const mode = state.mode
+    const world = worldOfStage(state.unlockedStage)
 
     // Defensores
     for (const unit of board) {
       const grid = this.cellToGridFromCell(unit.cell)
       if (!grid) continue
       const pos = this.cellToPos(grid.col, grid.row)
-      this.addDefenderSprite(unit, pos.x, pos.y)
+      this.addDefenderSprite(unit, pos.x, pos.y, world)
     }
 
     // Inimigos da fase atual (somente leitura para planejamento, linhas 0..2)
     if (mode === 'PREP' || mode === 'RESULT') {
       const composition = this.getCurrentComposition(state)
       const stageMeta = STAGE_META[String(state.unlockedStage)] || { enemyStars: 1 }
-      const world = worldOfStage(state.unlockedStage)
       for (const slot of composition) {
         const pos = this.cellToPos(slot.col, slot.row)
         this.addEnemySprite(slot, pos.x, pos.y, stageMeta.enemyStars || 1, world)
@@ -205,9 +209,10 @@ export class ArenaScene extends Phaser.Scene {
     return comp || []
   }
 
-  addDefenderSprite(unit, x, y) {
-    const key = defenderTextureKey(unit.familyId, unit.level)
-    const scale = [0.85, 1.0, 1.25][unit.level - 1] || 1.0
+  addDefenderSprite(unit, x, y, world = 'dia') {
+    const tier = unit.tier ?? unit.level ?? 1
+    const key = defenderTextureKeyForTier(unit.familyId, tier)
+    const scale = getTierMeta(tier).scale
     const displaySize = 100 * scale
 
     const sprite = this.add.image(x, y, key)
@@ -222,8 +227,11 @@ export class ArenaScene extends Phaser.Scene {
     hpFill.setOrigin(0, 0.5)
     hpFill.setDepth(11)
 
-    // Estrelas (nível)
-    const stars = this.add.text(x, y + displaySize / 2 + 8, '★'.repeat(unit.level), {
+    // Estrelas da escada + indicador de trava noturna no teto do mundo dia
+    const starsCount = tierToStars(tier)
+    const cappedByWorld = tier >= maxTierForWorld(world) && tier < MAX_TIER
+    const starsLabel = '★'.repeat(starsCount) + (cappedByWorld ? ' 🌙' : '')
+    const stars = this.add.text(x, y + displaySize / 2 + 8, starsLabel, {
       fontSize: '14px',
       color: '#f4c542',
       stroke: '#000000',
@@ -334,6 +342,11 @@ export class ArenaScene extends Phaser.Scene {
       if (targetCell !== -1 && targetCell !== sourceCell) {
         const res = this.store.moveOrMergeOrSwap(sourceCell, targetCell)
         if (res.ok) {
+          if (res.mergeBlockedByWorld) {
+            try {
+              window.dispatchEvent(new CustomEvent('dca:toast', { detail: 'Evolui à noite 🌙' }))
+            } catch (e) { /* ignore */ }
+          }
           // renderBoard() já recriou todos os sprites — não tocar no sprite destruído
           return
         }
@@ -394,7 +407,12 @@ export class ArenaScene extends Phaser.Scene {
     } else if (selected === cell) {
       this.store.selectCell(null)
     } else {
-      this.store.moveOrMergeOrSwap(selected, cell)
+      const res = this.store.moveOrMergeOrSwap(selected, cell)
+      if (res.ok && res.mergeBlockedByWorld) {
+        try {
+          window.dispatchEvent(new CustomEvent('dca:toast', { detail: 'Evolui à noite 🌙' }))
+        } catch (e) { /* ignore */ }
+      }
     }
   }
 
@@ -426,12 +444,15 @@ export class ArenaScene extends Phaser.Scene {
       this.selectionRing.setDepth(5)
     }
 
-    // Nível 3 já é máximo — não destaca pares fundíveis
-    if (source.level >= 3) return
+    // Teto do mundo atual atingido — não destaca pares fundíveis
+    const world = worldOfStage(state.unlockedStage)
+    const sourceTier = source.tier ?? source.level ?? 1
+    if (sourceTier >= maxTierForWorld(world)) return
 
     const mergeable = []
     for (const u of board) {
-      if (u.cell !== selected && u.familyId === source.familyId && u.level === source.level) {
+      const uTier = u.tier ?? u.level ?? 1
+      if (u.cell !== selected && u.familyId === source.familyId && uTier === sourceTier) {
         mergeable.push(u.cell)
       }
     }
@@ -573,11 +594,12 @@ export class ArenaScene extends Phaser.Scene {
     let starsText = ''
 
     if (e.team === 'ally') {
-      key = defenderTextureKey(e.familyId, e.level)
-      const scale = [0.85, 1.0, 1.25][e.level - 1] || 1.0
+      const tier = e.tier ?? e.level ?? 1
+      key = defenderTextureKeyForTier(e.familyId, tier)
+      const scale = getTierMeta(tier).scale
       displaySize = 100 * scale
       hpColor = 0x6abf69
-      starsText = '★'.repeat(e.level)
+      starsText = '★'.repeat(e.stars || tierToStars(tier))
     } else {
       key = getEnemySkin(e.enemyId, world)?.textureKey || enemyTextureKey(e.enemyId, world)
       const stats = getEnemyStats(e.enemyId)
@@ -808,7 +830,7 @@ export class ArenaScene extends Phaser.Scene {
     const fromY = attackerEntry.sprite.y
     const toX = targetEntry.sprite.x
     const toY = targetEntry.sprite.y
-    const level = attackerEntry.data?.level || 1
+    const level = attackerEntry.data?.speciesLevel || attackerEntry.data?.level || 1
     const attackFx = attackerEntry.data?.attackFx || null
 
     if (ev.ranged) {
