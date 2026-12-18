@@ -32,9 +32,21 @@ export const DEFENDER_NAMES = {
 
 // Frases engraçadas para o Álbum da Praia (Etapa 2)
 export const DEFENDER_QUOTES = {
-  siri: { 1: 'Siri: pinças afiadas, coração de concha.', 2: 'Caranguejo-Aranha: oito pernas, zero piedade.', 3: 'Caranguejo Abissal: as luzinhas do fundo do mar vieram defender a praia.' },
-  gaivota: { 1: 'Gaivota: rouba seu lanche e seu coração.', 2: 'Albatroz: as asas longas, a brisa leve.', 3: 'Pássaro da Tempestade: o trovão voa baixo.' },
-  polvo: { 1: 'Lula: tinta na areia, mistério no mar.', 2: 'Polvo: oito braços, muitos abraços.', 3: 'Kraken: o fundo do oceano veio à tona.' },
+  siri: {
+    1: 'Pinças afiadas, coração de concha.',
+    2: 'Pernas bem compridas para alcançar e espantar quem tentar passar!',
+    3: 'As luzinhas do fundo do mar vieram defender a praia.',
+  },
+  gaivota: {
+    1: 'Bico afiado e olho vivo! A minha praia, ninguém invade!',
+    2: 'Quando bate as asas, até o guarda-sol sai voando!',
+    3: 'Trouxe nuvem, raio e vento forte... mas só para lavar a areia e espantar a bagunça!',
+  },
+  polvo: {
+    1: 'Tinta na areia, mistério no mar... sumo de fininho, sem rastro deixar!',
+    2: 'Oito braços: quatro pra defender e quatro pra fazer castelinho!',
+    3: 'Nas profundezas do mar, eu acordo pra areia guardar.',
+  },
 };
 
 // Atributos base por família (Nv1). HP e dano escalam por nível com LEVEL_MULTIPLIERS.

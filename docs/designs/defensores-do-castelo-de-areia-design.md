@@ -57,8 +57,8 @@ Construir um primeiro jogo em conjunto com uma criança e compartilhá-lo pelo W
 
 ## Open Questions
 
-*   **Frases engraçadas do Álbum da Praia, apelido nos créditos e validação final com a criança (Etapa 2):** revisar/ajustar as frases dos inimigos em `album.js` e defensores em `units.js`, confirmar o apelido padrão nos créditos e validar nomes, desenhos e dificuldade em teste real no celular.
-    *   *Status:* infraestrutura (`album.js`, modal, renderização, `childNickname` persistido em `storage.js` e codificado em UTF-8 no `#exercito=...`) **pronta no código**; falta validação final de conteúdo com a criança.
+*   **Validação final no celular (Etapa 2):** confirmar nomes, desenhos, apelido e jogabilidade em teste real no celular via link do WhatsApp.
+    *   *Status:* infraestrutura, sprites, áudio, calibração e frases do Álbum **prontos no código**; falta apenas o teste final em aparelho real.
 
 ## Status de Implementação
 
@@ -66,7 +66,7 @@ A aplicação contém a Etapa 1 concluída e a Etapa 2 quase totalmente implemen
 
 - ✅ **V1 (Etapa 1 — completa e jogável):** todos os itens listados em *Goals > Etapa 1* foram implementados e testados: tabuleiro 4×6, compra/fusão/venda, simulação determinística em `sim.js`, fases fixas em `stageCompositions` (expandidas de 5 para **10 fases**, com Javali Colossal na F5 e Javali Rei na F10), salvamento cirúrgico em `storage.js` (`schemaVersion: 2`), recomeço em 2 toques em `hud.js`, validador Node em `scripts/balance.mjs`, build limpo e deploy estático no **GitHub Pages** (`.github/workflows/deploy.yml`). **Pronto para jogar agora.**
 
-- 🚧 **V2 (Etapa 2 — implementada e calibrada no código, aguardando validação final com a criança):** `stageGenerator.js` (**já ativo** na campanha via `useStageGenerator = true`, calibrado com `31` composições válidas nas 10 fases e `0` fora da meta em `scripts/balance.mjs`), `share.js` + `sharedArmyModal.js` (`#exercito=...` com apelido UTF-8), `album.js` (Álbum da Praia `?vitrine=1`), `debugBar.js` (`?debug=1` + `matchLog.js`), 5 SFX reais (`.mp3`/`.m4a`) + `musica.m4a` em loop + mudo e sliders de volume separados, sprites WebP finais, `og-cover-v3.jpg` e onboarding hand. **Pendências para fechar a Etapa 2:** (1) revisar frases engraçadas no Álbum e validar nomes/desenhos/apelido com a criança; (2) validar E2E em celular real via WhatsApp; (3) opcionalmente recomprimir `musica.m4a` (`944 KB`) caso queira reduzir `dist/` de `3,46 MB` para `< 3 MB`.
+- 🚧 **V2 (Etapa 2 — implementada e calibrada no código, aguardando validação E2E no celular):** `stageGenerator.js` (**já ativo** na campanha via `useStageGenerator = true`, calibrado com `31` composições válidas nas 10 fases e `0` fora da meta em `scripts/balance.mjs`), `share.js` + `sharedArmyModal.js` (`#exercito=...` com apelido UTF-8), `album.js` (Álbum da Praia `?vitrine=1` com frases revisadas para defensores, invasores e castelo), `debugBar.js` (`?debug=1` + `matchLog.js`), 5 SFX reais (`.mp3`/`.m4a`) + `musica.m4a` em loop + mudo e sliders de volume separados, sprites WebP finais, `og-cover-v3.jpg` e onboarding hand. **Pendências para fechar a Etapa 2:** (1) validar E2E em celular real via WhatsApp; (2) opcionalmente recomprimir `musica.m4a` (`944 KB`) caso queira reduzir `dist/` de `3,46 MB` para `< 3 MB`.
 
 - 📝 **Explicitamente fora do escopo (Non-Goals):** fusão cruzada entre famílias, gráficos 3D, backend/Supabase, analytics, contas de usuário, login, cookies ou anúncios. Estes itens não serão implementados na V1/V2, mas `recipes.js` mantém estrutura extensível para evolução futura.
 

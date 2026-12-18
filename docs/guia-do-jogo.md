@@ -160,8 +160,8 @@ O chefão final na **Fase 10**, usando jaqueta de espinhos, tamanho **2,2×** e 
 
 ## 🎨 Missões do Co-Criador (o que falta validar juntos!)
 
-O jogo já está quase todo pronto! Só falta testar e revisar alguns detalhes juntos:
+O jogo já está quase todo pronto! Só falta testar no celular:
 
-1. **Revisar e deixar mais engraçadas as frases** de cada criatura no Álbum da Praia (`src/data/units.js` e `src/ui/album.js`), especialmente dos invasores da floresta!
+1. [x] **Revisar e deixar mais engraçadas as frases** de cada criatura no Álbum da Praia (`src/data/units.js` e `src/ui/album.js`).
 2. **Confirmar o apelido** no Menu (*"Seu nome no exército"*) para aparecer nos créditos do Álbum e no link compartilhado.
 3. **Jogar e testar no celular** (e no link do WhatsApp) para ver se alguma fase sorteada ou algum bicho está fácil ou difícil demais!

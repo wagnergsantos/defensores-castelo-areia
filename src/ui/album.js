@@ -27,12 +27,18 @@ const ENEMY_NAMES = {
 }
 
 const ENEMY_QUOTES = {
-  cobra: 'Rápida e venenosa. Não dê mole.',
-  arvore: 'Tanque lento, mas difícil de derrubar.',
-  coruja: 'Mira a retaguarda. Cuidado com os atiradores.',
-  tatu: 'Armadura pesada reduz o dano recebido.',
-  javali: 'Chefão da praia. Pisada levanta areia.',
-  javali_rei: 'Rei da floresta de jaqueta de espinhos. Pisada colossal treme a praia toda.',
+  cobra: 'Super rápida e esperta, desliza pela areia antes que você possa piscar!',
+  arvore: 'Anda devagarinho, mas é mais teimosa que raiz presa no balde!',
+  coruja: 'Fica acordada a noite toda, de olhinho bem aberto lá no fundão!',
+  tatu: 'Armadura natural, bola perfeita! Tenta me derrubar que vai cansar!',
+  javali: 'Quando dá uma pisada, voa areia até dentro do lanche!',
+  javali_rei: 'Chegou de jaqueta de espinhos achando que é dono da praia toda!',
+}
+
+const CASTLE_QUOTES = {
+  intact: 'Baldinho caprichado, torres retinhas — orgulho da praia!',
+  cracked: 'Opa, abriu uma rachadura! Segura firme, time!',
+  collapsed: 'Virou montinho de areia… hora de reconstruir mais forte!',
 }
 
 const ENEMY_STAGES = {
@@ -131,7 +137,7 @@ export function mountAlbum(store, onClose) {
         kind: 'castle',
         key: stateKey,
         name: { intact: 'Castelo de Areia', cracked: 'Castelo Rachado', collapsed: 'Castelo Desmoronado' }[stateKey] || stateKey,
-        quote: 'O castelo reflete o estado da batalha.',
+        quote: CASTLE_QUOTES[stateKey] || '',
         texture: key,
         sprite: CASTLE_SPRITES[key] || null,
         color: '',
