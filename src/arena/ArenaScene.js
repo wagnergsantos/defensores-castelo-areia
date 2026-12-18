@@ -13,6 +13,12 @@ import {
   getEnemyStats,
 } from '../data/units.js'
 import { STAGE_META } from '../data/stages.js'
+import {
+  spawnRangedAttack,
+  spawnMeleeImpact,
+  spawnAoeEffect,
+  spawnHitFlash,
+} from './attackEffects.js'
 
 const GRID_X = 20
 const GRID_Y = 24
@@ -89,6 +95,7 @@ export class ArenaScene extends Phaser.Scene {
         this.storeUnsub = null
       }
       this.tweens.killAll()
+      if (this.cameras && this.cameras.main) this.cameras.main.resetFX()
     })
 
     // Listener único para soltar fora da área do canvas durante drag
@@ -623,6 +630,7 @@ export class ArenaScene extends Phaser.Scene {
 
   clearUnits() {
     this.tweens.killAll()
+    if (this.cameras && this.cameras.main) this.cameras.main.resetFX()
     this.isDragging = false
     this.didDrag = false
     this.dragSourceId = null
@@ -794,23 +802,19 @@ export class ArenaScene extends Phaser.Scene {
     const fromY = attackerEntry.sprite.y
     const toX = targetEntry.sprite.x
     const toY = targetEntry.sprite.y
+    const level = attackerEntry.data?.level || 1
 
     if (ev.ranged) {
       // Pulso de disparo no atacante para deixar claro o ataque à distância
       this.pulseTarget(attackerEntry, 1.12, 90)
-
-      const colorMap = { polvo: 0xb36bff, gaivota: 0x90e0ef, coruja: 0x4b5563 }
-      const projColor = colorMap[ev.attackerKind] || 0xf4c542
-      const projectile = this.trackTransient(this.add.circle(fromX, fromY, 10, projColor, 1))
-      projectile.setStrokeStyle(2, 0xffffff, 0.95)
-      projectile.setDepth(12)
-      this.tweens.add({
-        targets: projectile,
-        x: toX,
-        y: toY,
-        duration: 160,
-        onComplete: () => {
-          this.destroyTransient(projectile)
+      spawnRangedAttack(this, {
+        attackerKind: ev.attackerKind,
+        level,
+        fromX,
+        fromY,
+        toX,
+        toY,
+        onImpact: () => {
           this.playSfx('sfx_hit')
           this.pulseTarget(targetEntry, 1.12, 90)
         },
@@ -819,6 +823,18 @@ export class ArenaScene extends Phaser.Scene {
       const dx = toX - fromX
       const dy = toY - fromY
       const len = Math.sqrt(dx * dx + dy * dy)
+      const triggerHit = () => {
+        spawnMeleeImpact(this, {
+          attackerKind: ev.attackerKind,
+          level,
+          fromX,
+          fromY,
+          toX: targetEntry.sprite.active ? targetEntry.sprite.x : toX,
+          toY: targetEntry.sprite.active ? targetEntry.sprite.y : toY,
+        })
+        this.playSfx('sfx_hit')
+        this.pulseTarget(targetEntry, 1.1, 80)
+      }
       if (len > 1) {
         const dirX = dx / len
         const dirY = dy / len
@@ -830,33 +846,24 @@ export class ArenaScene extends Phaser.Scene {
             { x: dirX * hitDist, y: dirY * hitDist, duration: 60 },
             { x: 0, y: 0, duration: 60 },
           ],
-          onComplete: () => {
-            this.playSfx('sfx_hit')
-            this.pulseTarget(targetEntry, 1.1, 80)
-          },
+          onComplete: triggerHit,
         })
       } else {
-        this.playSfx('sfx_hit')
-        this.pulseTarget(targetEntry, 1.1, 80)
+        triggerHit()
       }
     }
   }
 
   onAOE(ev) {
     const { x: cx, y: cy } = this.simToPos(ev.center.x, ev.center.y)
-    const color = ev.special === 'javali_stomp' ? 0xe8833a : 0x90e0ef
     const targetRadius = ev.radius * ((CELL_W + CELL_H) / 2)
-    const circle = this.trackTransient(this.add.circle(cx, cy, 4, color, 0.55))
-    circle.setStrokeStyle(3, color, 0.9)
-    circle.setDepth(8)
-    this.tweens.add({
-      targets: circle,
-      radius: targetRadius,
-      alpha: 0,
-      duration: 400,
-      onComplete: () => {
-        this.destroyTransient(circle)
-      },
+    spawnAoeEffect(this, {
+      special: ev.special,
+      attackerKind: ev.attackerKind,
+      level: ev.attackerLevel || 1,
+      cx,
+      cy,
+      targetRadius,
     })
   }
 
@@ -899,6 +906,8 @@ export class ArenaScene extends Phaser.Scene {
     if (pct < 0.3) {
       entry.hpFill.setFillStyle(0xd9534f, 1)
     }
+
+    spawnHitFlash(this, entry)
   }
 
   handleBattleEnd(state) {
