@@ -47,7 +47,7 @@ Não usar: `preFX`, `postFX`, `setPipeline`, `setTintFill`, `Geom.Point`, `Math.
 
 ## CI / deploy
 
-- `.github/workflows/deploy.yml`: push em `master` → `npm ci` (Node 22) → `npm run build` → GitHub Pages (`dist/`). `workflow_dispatch` também disponível.
+- `.github/workflows/deploy.yml`: push em `master` → `npm ci` (Node 22) → `npm test` → `npm run balance` → `npm run build` → GitHub Pages (`dist/`). `workflow_dispatch` também disponível.
 - `vite.config.js` define `base: '/defensores-castelo-areia/'` (subpath do GitHub Pages). Em dev o Vite serve na raiz.
 
 ## O que não existe neste repo (não inventar)

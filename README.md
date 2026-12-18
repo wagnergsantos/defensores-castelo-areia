@@ -5,7 +5,7 @@ Jogo web 2D no gênero *merge auto-battler* com visual cartoon de praia, criado 
 ## Status
 
 - ✅ **V1 (Etapa 1):** concluída e jogável. Inclui: tabuleiro 4×6, compra/fusão/venda, simulação determinística, fases fixas persistidas em `stageCompositions` (expandido de 5 para 10 fases), salvamento cirúrgico local (`schemaVersion: 2`), recomeço em 2 toques, testes unitários (`121` testes em `node:test`), balanceamento das fases fixas aprovado e deploy estático no **GitHub Pages**.
-- ✅ **V2 (Etapa 2):** concluída e validada no celular (`stageGenerator.js` ativo na campanha com `31` composições válidas e `0` fora da meta em `balance.mjs`, `share.js` + `sharedArmyModal.js`, `album.js` `?vitrine=1` com frases finais, `debugBar.js` `?debug=1`, 5 SFX reais em `.mp3`/`.m4a` + `musica.m4a` em loop com mudo e volumes separados, sprites WebP finais, `og-cover-v3.jpg`, onboarding com mãozinha, apelido `childNickname` persistido e E2E real via WhatsApp validado; `dist/` atual em `~3,46 MB` incluindo `musica.m4a`).
+- ✅ **V2 (Etapa 2):** concluída e validada no celular (`stageGenerator.js` ativo na campanha com `31` composições válidas e `0` fora da meta em `balance.mjs`, `share.js` + `sharedArmyModal.js`, `album.js` `?vitrine=1` com frases finais, `debugBar.js` `?debug=1`, 5 SFX reais em `.mp3`/`.m4a` + `musica.m4a` em loop com mudo e volumes separados, sprites WebP finais, `og-cover-v3.jpg`, onboarding com mãozinha, apelido `childNickname` persistido e E2E real via WhatsApp validado; `dist/` em `~2,96 MB` (`< 3 MB`) após recompressão de `musica.m4a` para `~427 KB`).
 
 ## Stack
 
