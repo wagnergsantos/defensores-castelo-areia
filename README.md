@@ -5,7 +5,7 @@ Jogo web 2D no gênero *merge auto-battler* com visual cartoon de praia, criado 
 ## Status
 
 - ✅ **V1 (Etapa 1):** concluída e jogável. Inclui: tabuleiro 4×6, compra/fusão/venda, simulação determinística, fases fixas persistidas em `stageCompositions` (expandido de 5 para 10 fases), salvamento cirúrgico local (`schemaVersion: 2`), recomeço em 2 toques, testes unitários (`121` testes em `node:test`), balanceamento das fases fixas aprovado e deploy estático no **GitHub Pages**.
-- 🚧 **V2 (Etapa 2):** infraestrutura, assets, frases do Álbum e calibração concluídos no código (`stageGenerator.js` ativo na campanha com `31` composições válidas e `0` fora da meta em `balance.mjs`, `share.js` + `sharedArmyModal.js`, `album.js` `?vitrine=1`, `debugBar.js` `?debug=1`, 5 SFX reais em `.mp3`/`.m4a` + `musica.m4a` em loop com mudo e volumes separados, sprites WebP finais, `og-cover-v3.jpg`, onboarding com mãozinha e apelido `childNickname` persistido). Pendente para fechamento: validação E2E real no celular (WhatsApp) e redução opcional de `musica.m4a` (`dist/` atual em `3,46 MB`, meta original `< 3 MB`).
+- ✅ **V2 (Etapa 2):** concluída e validada no celular (`stageGenerator.js` ativo na campanha com `31` composições válidas e `0` fora da meta em `balance.mjs`, `share.js` + `sharedArmyModal.js`, `album.js` `?vitrine=1` com frases finais, `debugBar.js` `?debug=1`, 5 SFX reais em `.mp3`/`.m4a` + `musica.m4a` em loop com mudo e volumes separados, sprites WebP finais, `og-cover-v3.jpg`, onboarding com mãozinha, apelido `childNickname` persistido e E2E real via WhatsApp validado; `dist/` atual em `~3,46 MB` incluindo `musica.m4a`).
 
 ## Stack
 
@@ -41,7 +41,7 @@ npm run balance  # runner CLI de balanceamento
 ## Etapas planejadas
 
 - **Etapa 1 (obrigatória — concluída):** tabuleiro 4×6, compra, fusão, venda, simulação pura (`sim.js`), fases fixas (5 iniciais, expandidas para 10 até o Javali Rei), salvamento cirúrgico local, Recomeçar em 2 toques, validador Node, publicação estática.
-- **Etapa 2 (quase concluída):** fases variadas por nível de poder (`stageGenerator.js`), Álbum da Praia (`?vitrine=1`), compartilhamento (`#exercito=...` com `sharedArmyModal.js`), onboarding sem texto, 5 SFX + `musica.m4a` + mudo/volumes separados, castelo em 3 estados, Open Graph (`og-cover-v3.jpg`), apelido nos créditos e modo `?debug=1`.
+- **Etapa 2 (concluída):** fases variadas por nível de poder (`stageGenerator.js`), Álbum da Praia (`?vitrine=1`), compartilhamento (`#exercito=...` com `sharedArmyModal.js`), onboarding sem texto, 5 SFX + `musica.m4a` + mudo/volumes separados, castelo em 3 estados, Open Graph (`og-cover-v3.jpg`), apelido nos créditos e modo `?debug=1`.
 
 ## Testes
 
