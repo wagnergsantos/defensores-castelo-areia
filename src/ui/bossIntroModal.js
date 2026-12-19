@@ -81,18 +81,18 @@ export function mountBossIntroModal(store, { skipInitial = false } = {}) {
     elName.textContent = skin.name
     elQuote.textContent = `“${skin.quote}”`
 
-    const abilityName = stats.ability?.name || 'Pisada em área'
+    const abilityName = skin.ability?.name || ''
     const abilityDesc = stats.stomp
       ? `A cada ${stats.stomp.everyAttacks} ataques, causa ${Math.round(stats.stomp.splashDamage * bossMult)} de dano em área ao redor do alvo.`
-      : (stats.ability?.description || '')
+      : ''
     elStats.innerHTML = `
       <div class="boss-intro-stat-row">
         <span class="boss-intro-stat">❤️ HP <strong>${hp}</strong></span>
         <span class="boss-intro-stat">⚔️ Dano <strong>${damage}</strong></span>
       </div>
-      <div class="boss-intro-ability" title="${escapeAttr(abilityDesc)}">
+      ${abilityName ? `<div class="boss-intro-ability" title="${escapeAttr(abilityDesc)}">
         💥 <strong>${escapeHtml(abilityName)}</strong>${abilityDesc ? ` — ${escapeHtml(abilityDesc)}` : ''}
-      </div>
+      </div>` : ''}
     `
     return true
   }

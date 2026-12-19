@@ -124,8 +124,12 @@ describe('Catálogo único de unidades (units.js + stages.js)', () => {
     assert.strictEqual(getEnemySkin('javali', 'noite').card, expectedCards.javali_noite)
     assert.strictEqual(getEnemySkin('javali_rei', 'dia').card, expectedCards.javali_rei_dia)
     assert.strictEqual(getEnemySkin('javali_rei', 'noite').card, expectedCards.javali_rei_noite)
-    assert.strictEqual(getEnemyStats('javali').ability?.name, 'Pisada em área')
-    assert.strictEqual(getEnemyStats('javali_rei').ability?.name, 'Pisada em área')
+    assert.deepStrictEqual(getEnemySkin('javali', 'dia').ability, { name: 'Mordida Múltipla', vfx: 'multi_bite' })
+    assert.deepStrictEqual(getEnemySkin('javali', 'noite').ability, { name: 'Pisada', vfx: 'stomp' })
+    assert.deepStrictEqual(getEnemySkin('javali_rei', 'dia').ability, { name: 'Garra Giratória', vfx: 'claw_spin' })
+    assert.deepStrictEqual(getEnemySkin('javali_rei', 'noite').ability, { name: 'Pisada', vfx: 'stomp' })
+    assert.strictEqual(ENEMIES.javali.ability, undefined)
+    assert.strictEqual(ENEMIES.javali_rei.ability, undefined)
   })
 
   it('ENEMY_CATALOG possui peles dia/noite completas, mapeamento correto e exports derivados', () => {
@@ -179,6 +183,10 @@ describe('Catálogo único de unidades (units.js + stages.js)', () => {
       for (const world of ENEMY_WORLDS) {
         const skin = enemy.skins[world]
         assert.ok(skin && skin.name && skin.quote && skin.sprite, `Pele ${world} ausente em ${enemy.id}`)
+        if (enemy.isBoss) {
+          assert.ok(typeof skin.ability?.name === 'string' && skin.ability.name.length > 0, `Habilidade ausente em ${enemy.id}:${world}`)
+          assert.ok(typeof skin.ability?.vfx === 'string' && skin.ability.vfx.length > 0, `VFX ausente em ${enemy.id}:${world}`)
+        }
         assert.strictEqual(skin.name, expectedSkins[enemy.id][world].name)
         assert.strictEqual(skin.sprite, expectedSkins[enemy.id][world].sprite)
         assert.ok(existsSync(`public/${skin.sprite}`), `Sprite ausente em public/: ${skin.sprite}`)

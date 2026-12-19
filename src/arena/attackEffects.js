@@ -10,20 +10,6 @@ function createTrackedGraphics(scene, x, y, depth = 12) {
   return g
 }
 
-function drawSpiral(g, turns, maxRadius, pointsCount = 34) {
-  g.beginPath()
-  for (let i = 0; i <= pointsCount; i += 1) {
-    const t = i / pointsCount
-    const theta = t * TAU * turns
-    const r = 4 + (maxRadius - 4) * t
-    const px = Math.cos(theta) * r
-    const py = Math.sin(theta) * r
-    if (i === 0) g.moveTo(px, py)
-    else g.lineTo(px, py)
-  }
-  g.strokePath()
-}
-
 function spawnPolvoRanged(scene, level, fromX, fromY, toX, toY, angle, onImpact) {
   const scale = level >= 3 ? 1.45 : level === 2 ? 1.15 : 0.9
   const proj = createTrackedGraphics(scene, fromX, fromY, 13)
@@ -95,50 +81,6 @@ function spawnInkSplat(scene, x, y, scale) {
   }
 }
 
-function spawnGaivotaRanged(scene, level, fromX, fromY, toX, toY, onImpact) {
-  const g = createTrackedGraphics(scene, fromX, fromY, 13)
-  const scale = level >= 3 ? 1.25 : level === 2 ? 1.1 : 1.0
-  g.setScale(scale)
-
-  // 2 arcos de vento azul-claro/branco girando
-  g.lineStyle(3, 0x90e0ef, 0.95)
-  g.beginPath()
-  g.arc(0, 0, 12, 0, Math.PI * 0.85)
-  g.strokePath()
-
-  g.lineStyle(2.5, 0xffffff, 0.95)
-  g.beginPath()
-  g.arc(0, 0, 8, Math.PI, Math.PI * 1.85)
-  g.strokePath()
-
-  if (level >= 2) {
-    g.fillStyle(0xe6be8a, 0.95)
-    g.fillCircle(9, -6, 2.5)
-    g.fillCircle(-9, 6, 2.5)
-  }
-  if (level >= 3) {
-    g.lineStyle(2, 0xfde047, 1)
-    g.beginPath()
-    g.moveTo(-4, -5)
-    g.lineTo(2, 0)
-    g.lineTo(-2, 2)
-    g.lineTo(5, 6)
-    g.strokePath()
-  }
-
-  scene.tweens.add({
-    targets: g,
-    x: toX,
-    y: toY,
-    rotation: Math.PI * 2.5,
-    duration: 120,
-    onComplete: () => {
-      scene.destroyTransient(g)
-      if (onImpact) onImpact()
-    },
-  })
-}
-
 function spawnCorujaRanged(scene, fromX, fromY, toX, toY, angle, onImpact) {
   const g = createTrackedGraphics(scene, fromX, fromY, 13)
   g.setRotation(angle)
@@ -180,7 +122,7 @@ export function spawnRangedAttack(scene, { attackerKind, attackFx, level = 1, fr
     return
   }
   if (fx === 'wind') {
-    spawnGaivotaRanged(scene, level, fromX, fromY, toX, toY, onImpact)
+    if (onImpact) onImpact()
     return
   }
   if (fx === 'feather') {
@@ -374,131 +316,313 @@ export function spawnMeleeImpact(scene, { attackerKind, attackFx, level = 1, fro
   }
 }
 
-export function spawnAoeEffect(scene, { special, attackerKind, level = 1, cx, cy, targetRadius }) {
-  if (special === 'javali_stomp') {
-    const isKing = attackerKind === 'javali_rei'
+function spawnBossStomp(scene, { attackerKind, cx, cy, targetRadius }) {
+  const isKing = attackerKind === 'javali_rei'
 
-    const outer = scene.trackTransient(scene.add.circle(cx, cy, 8, 0xe8833a, 0.42))
-    outer.setStrokeStyle(4, isKing ? 0xf97316 : 0xe8833a, 0.95)
-    outer.setDepth(8)
+  const outer = scene.trackTransient(scene.add.circle(cx, cy, 8, 0xe8833a, 0.42))
+  outer.setStrokeStyle(4, isKing ? 0xf97316 : 0xe8833a, 0.95)
+  outer.setDepth(8)
+  scene.tweens.add({
+    targets: outer,
+    radius: targetRadius,
+    alpha: 0,
+    duration: 440,
+    onComplete: () => scene.destroyTransient(outer),
+  })
+
+  const inner = scene.trackTransient(scene.add.circle(cx, cy, 6, 0xf3cfa0, 0.45))
+  inner.setStrokeStyle(3, 0xf3cfa0, 0.95)
+  inner.setDepth(8)
+  scene.tweens.add({
+    targets: inner,
+    radius: targetRadius * 0.72,
+    alpha: 0,
+    duration: 340,
+    onComplete: () => scene.destroyTransient(inner),
+  })
+
+  // 8 partículas de areia levantando em arco
+  for (let i = 0; i < 8; i += 1) {
+    const a = (i / 8) * TAU + 0.15
+    const dist = targetRadius * (0.45 + (i % 3) * 0.2)
+    const sand = scene.trackTransient(
+      scene.add.circle(cx, cy, 4 + (i % 2) * 2, i % 2 === 0 ? 0xd9a066 : 0xf3cfa0, 0.92)
+    )
+    sand.setDepth(12)
     scene.tweens.add({
-      targets: outer,
-      radius: targetRadius,
+      targets: sand,
+      x: cx + Math.cos(a) * dist,
+      y: cy + Math.sin(a) * dist * 0.7 - (24 + (i % 3) * 11),
       alpha: 0,
-      duration: 440,
-      onComplete: () => scene.destroyTransient(outer),
+      scale: 0.45,
+      duration: 420,
+      onComplete: () => scene.destroyTransient(sand),
     })
-
-    const inner = scene.trackTransient(scene.add.circle(cx, cy, 6, 0xf3cfa0, 0.45))
-    inner.setStrokeStyle(3, 0xf3cfa0, 0.95)
-    inner.setDepth(8)
-    scene.tweens.add({
-      targets: inner,
-      radius: targetRadius * 0.72,
-      alpha: 0,
-      duration: 340,
-      onComplete: () => scene.destroyTransient(inner),
-    })
-
-    // 8 partículas de areia levantando em arco
-    for (let i = 0; i < 8; i += 1) {
-      const a = (i / 8) * TAU + 0.15
-      const dist = targetRadius * (0.45 + (i % 3) * 0.2)
-      const sand = scene.trackTransient(
-        scene.add.circle(cx, cy, 4 + (i % 2) * 2, i % 2 === 0 ? 0xd9a066 : 0xf3cfa0, 0.92)
-      )
-      sand.setDepth(12)
-      scene.tweens.add({
-        targets: sand,
-        x: cx + Math.cos(a) * dist,
-        y: cy + Math.sin(a) * dist * 0.7 - (24 + (i % 3) * 11),
-        alpha: 0,
-        scale: 0.45,
-        duration: 420,
-        onComplete: () => scene.destroyTransient(sand),
-      })
-    }
-
-    if (scene.cameras && scene.cameras.main) {
-      scene.cameras.main.shake(isKing ? 220 : 160, isKing ? 0.008 : 0.004)
-    }
-    return
   }
 
-  // gaivota_aoe: escala por nível (1 = ventinho espiral, 2 = redemoinho c/ areia, 3 = tornado c/ nuvens e raios)
-  const duration = level >= 3 ? 480 : level === 2 ? 450 : 420
-  const ringColor = level >= 3 ? 0x2563eb : level === 2 ? 0x38bdf8 : 0x90e0ef
+  if (scene.cameras && scene.cameras.main) {
+    scene.cameras.main.shake(isKing ? 220 : 160, isKing ? 0.008 : 0.004)
+  }
+}
 
-  const ring = scene.trackTransient(scene.add.circle(cx, cy, 6, ringColor, 0.22))
-  ring.setStrokeStyle(2.5, ringColor, 0.85)
+function spawnBossMultiBite(scene, { cx, cy, targetRadius, targets }) {
+  const pulse = scene.trackTransient(scene.add.circle(cx, cy, 8, 0xb45309, 0.16))
+  pulse.setStrokeStyle(3, 0xf59e0b, 0.75)
+  pulse.setDepth(8)
+  scene.tweens.add({
+    targets: pulse,
+    radius: targetRadius,
+    alpha: 0,
+    duration: 320,
+    onComplete: () => scene.destroyTransient(pulse),
+  })
+
+  const biteTargets = targets && targets.length > 0 ? targets : [{ x: cx, y: cy }]
+  biteTargets.forEach((pt, idx) => {
+    const delay = idx * 45
+    const upper = createTrackedGraphics(scene, pt.x, pt.y - 14, 13)
+    upper.lineStyle(3.5, 0xd97706, 0.95)
+    upper.beginPath()
+    upper.arc(0, 8, 17, Math.PI * 1.15, Math.PI * 1.85)
+    upper.strokePath()
+    upper.fillStyle(0xfffbeb, 1)
+    upper.lineStyle(1.5, 0x78350f, 1)
+    upper.fillTriangle(-6, -4, -2, -4, -4, 4)
+    upper.strokeTriangle(-6, -4, -2, -4, -4, 4)
+    upper.fillTriangle(2, -4, 6, -4, 4, 4)
+    upper.strokeTriangle(2, -4, 6, -4, 4, 4)
+
+    const lower = createTrackedGraphics(scene, pt.x, pt.y + 14, 13)
+    lower.lineStyle(3.5, 0xd97706, 0.95)
+    lower.beginPath()
+    lower.arc(0, -8, 17, Math.PI * 0.15, Math.PI * 0.85)
+    lower.strokePath()
+    lower.fillStyle(0xfffbeb, 1)
+    lower.lineStyle(1.5, 0x78350f, 1)
+    lower.fillTriangle(-6, 4, -2, 4, -4, -4)
+    lower.strokeTriangle(-6, 4, -2, 4, -4, -4)
+    lower.fillTriangle(2, 4, 6, 4, 4, -4)
+    lower.strokeTriangle(2, 4, 6, 4, 4, -4)
+
+    scene.tweens.add({
+      targets: upper,
+      y: pt.y - 3,
+      alpha: 0,
+      duration: 180,
+      delay,
+      onComplete: () => scene.destroyTransient(upper),
+    })
+    scene.tweens.add({
+      targets: lower,
+      y: pt.y + 3,
+      alpha: 0,
+      duration: 180,
+      delay,
+      onComplete: () => scene.destroyTransient(lower),
+    })
+
+    const snap = scene.trackTransient(scene.add.circle(pt.x, pt.y, 10, 0xfde68a, 0.75))
+    snap.setDepth(12)
+    scene.tweens.add({
+      targets: snap,
+      scale: 1.8,
+      alpha: 0,
+      duration: 160,
+      delay: delay + 60,
+      onComplete: () => scene.destroyTransient(snap),
+    })
+  })
+
+  if (scene.cameras && scene.cameras.main) {
+    scene.cameras.main.shake(150, 0.004)
+  }
+}
+
+function spawnBossClawSpin(scene, { cx, cy, targetRadius }) {
+  const ring = scene.trackTransient(scene.add.circle(cx, cy, 8, 0xf59e0b, 0.22))
+  ring.setStrokeStyle(4, 0xfde047, 0.95)
   ring.setDepth(8)
   scene.tweens.add({
     targets: ring,
     radius: targetRadius,
     alpha: 0,
-    duration,
+    duration: 420,
     onComplete: () => scene.destroyTransient(ring),
   })
 
-  const spiral = createTrackedGraphics(scene, cx, cy, 9)
-  spiral.setScale(0.25)
-  spiral.setAlpha(0.9)
+  const spin = createTrackedGraphics(scene, cx, cy, 13)
+  spin.setScale(0.45)
+  const radii = [targetRadius * 0.55, targetRadius * 0.75, targetRadius * 0.92]
+  const colors = [0xf59e0b, 0xfde047, 0xffffff]
+  const widths = [4.5, 3.5, 2.5]
 
-  if (level === 1) {
-    spiral.lineStyle(3, 0x90e0ef, 0.95)
-    drawSpiral(spiral, 2, targetRadius * 0.85)
-    spiral.lineStyle(2, 0xffffff, 0.9)
-    drawSpiral(spiral, 1.5, targetRadius * 0.55)
-  } else if (level === 2) {
-    spiral.lineStyle(3.5, 0x38bdf8, 0.95)
-    drawSpiral(spiral, 2.2, targetRadius * 0.92)
-    spiral.lineStyle(2.5, 0xe0f2fe, 0.95)
-    drawSpiral(spiral, 1.8, targetRadius * 0.68)
+  for (let arm = 0; arm < 3; arm += 1) {
+    const baseAngle = (arm / 3) * TAU
+    for (let i = 0; i < 3; i += 1) {
+      spin.lineStyle(widths[i], colors[i], 0.95)
+      spin.beginPath()
+      spin.arc(0, 0, radii[i], baseAngle + i * 0.08, baseAngle + Math.PI * 0.45 + i * 0.08)
+      spin.strokePath()
+    }
+  }
 
+  scene.tweens.add({
+    targets: spin,
+    scale: 1.1,
+    rotation: Math.PI * 1.85,
+    alpha: 0,
+    duration: 380,
+    ease: 'Cubic.easeOut',
+    onComplete: () => scene.destroyTransient(spin),
+  })
+
+  for (let i = 0; i < 6; i += 1) {
+    const a = (i / 6) * TAU + 0.25
+    const dist = targetRadius * 0.95
+    const spark = scene.trackTransient(
+      scene.add.circle(cx, cy, 4 + (i % 2), i % 2 === 0 ? 0xfde047 : 0xf97316, 0.95)
+    )
+    spark.setDepth(12)
+    scene.tweens.add({
+      targets: spark,
+      x: cx + Math.cos(a) * dist,
+      y: cy + Math.sin(a) * dist,
+      scale: 0.35,
+      alpha: 0,
+      duration: 340,
+      onComplete: () => scene.destroyTransient(spark),
+    })
+  }
+
+  if (scene.cameras && scene.cameras.main) {
+    scene.cameras.main.shake(210, 0.007)
+  }
+}
+
+function spawnGaivotaCone(scene, { level = 1, fromX, fromY, cx, cy, targetRadius }) {
+  const dx = cx - fromX
+  const dy = cy - fromY
+  const distToTarget = Math.sqrt(dx * dx + dy * dy)
+  const angle = distToTarget > 1 ? Math.atan2(dy, dx) : -Math.PI / 2
+  const coneLen = Math.max(distToTarget + targetRadius * 0.75, targetRadius * 1.35)
+  const halfSpread = level >= 3 ? 0.62 : level === 2 ? 0.56 : 0.50
+  const duration = level >= 3 ? 420 : level === 2 ? 380 : 340
+
+  const mainColor = level >= 3 ? 0x2563eb : level === 2 ? 0x38bdf8 : 0x90e0ef
+  const accentColor = level >= 3 ? 0x93c5fd : level === 2 ? 0xe0f2fe : 0xffffff
+
+  const fan = createTrackedGraphics(scene, fromX, fromY, 8)
+  fan.setRotation(angle)
+  fan.setScale(0.25)
+  fan.setAlpha(0.95)
+  fan.fillStyle(mainColor, level >= 3 ? 0.24 : 0.20)
+  fan.beginPath()
+  fan.moveTo(0, 0)
+  fan.arc(0, 0, coneLen, -halfSpread, halfSpread)
+  fan.closePath()
+  fan.fillPath()
+  fan.lineStyle(2.5, accentColor, 0.85)
+  fan.beginPath()
+  fan.arc(0, 0, coneLen, -halfSpread, halfSpread)
+  fan.strokePath()
+
+  scene.tweens.add({
+    targets: fan,
+    scale: 1.05,
+    alpha: 0,
+    duration,
+    ease: 'Cubic.easeOut',
+    onComplete: () => scene.destroyTransient(fan),
+  })
+
+  const gusts = createTrackedGraphics(scene, fromX, fromY, 10)
+  gusts.setRotation(angle)
+  gusts.setScale(0.3)
+  gusts.setAlpha(0.95)
+
+  const arcRadii = [coneLen * 0.42, coneLen * 0.68, coneLen * 0.94]
+  for (let i = 0; i < arcRadii.length; i += 1) {
+    gusts.lineStyle(i === 1 ? 3 : 2.5, i % 2 === 0 ? accentColor : mainColor, 0.95)
+    gusts.beginPath()
+    gusts.arc(0, 0, arcRadii[i], -halfSpread * 0.9, halfSpread * 0.9)
+    gusts.strokePath()
+  }
+
+  for (const rayRatio of [-0.55, 0, 0.55]) {
+    const ra = halfSpread * rayRatio
+    gusts.lineStyle(2, accentColor, 0.8)
+    gusts.lineBetween(
+      Math.cos(ra) * coneLen * 0.25,
+      Math.sin(ra) * coneLen * 0.25,
+      Math.cos(ra) * coneLen * 0.85,
+      Math.sin(ra) * coneLen * 0.85
+    )
+  }
+
+  scene.tweens.add({
+    targets: gusts,
+    scale: 1.08,
+    alpha: 0,
+    duration,
+    ease: 'Cubic.easeOut',
+    onComplete: () => scene.destroyTransient(gusts),
+  })
+
+  if (level >= 2) {
+    // Albatroz / Tempestade: grãos de areia varridos dentro do leque do vento
     for (let i = 0; i < 7; i += 1) {
-      const a = (i / 7) * TAU
-      const r = targetRadius * (0.45 + (i % 3) * 0.2)
+      const a = angle + ((i / 6) - 0.5) * halfSpread * 1.8
+      const r = coneLen * (0.55 + (i % 3) * 0.2)
       const grain = scene.trackTransient(
-        scene.add.circle(cx, cy, 3.2 + (i % 2), i % 2 === 0 ? 0xe6be8a : 0xc89b5c, 0.95)
+        scene.add.circle(fromX, fromY, 3.2 + (i % 2), i % 2 === 0 ? 0xe6be8a : 0xc89b5c, 0.95)
       )
       grain.setDepth(10)
       scene.tweens.add({
         targets: grain,
-        x: cx + Math.cos(a) * r,
-        y: cy + Math.sin(a) * r,
+        x: fromX + Math.cos(a) * r,
+        y: fromY + Math.sin(a) * r,
         alpha: 0,
         duration,
         onComplete: () => scene.destroyTransient(grain),
       })
     }
-  } else {
-    spiral.lineStyle(4, 0x2563eb, 0.95)
-    drawSpiral(spiral, 2.4, targetRadius * 0.95)
-    spiral.lineStyle(2.5, 0x93c5fd, 0.95)
-    drawSpiral(spiral, 2.0, targetRadius * 0.72)
+  }
 
-    // 3 nuvenzinhas no topo do vórtice
+  if (level >= 3) {
+    // Pássaro da Tempestade: nuvens na boca do cone e raios dentro da rajada
+    const mouthR = coneLen * 0.78
     for (let i = 0; i < 3; i += 1) {
-      const ox = (i - 1) * 18
-      const oy = -targetRadius * 0.35 - (i === 1 ? 8 : 0)
+      const ca = angle + (i - 1) * halfSpread * 0.75
       const cloud = scene.trackTransient(
-        scene.add.circle(cx + ox, cy + oy, i === 1 ? 16 : 12, i === 1 ? 0x64748b : 0xcbd5e1, 0.85)
+        scene.add.circle(
+          fromX + Math.cos(ca) * mouthR * 0.65,
+          fromY + Math.sin(ca) * mouthR * 0.65,
+          i === 1 ? 15 : 11,
+          i === 1 ? 0x64748b : 0xcbd5e1,
+          0.85
+        )
       )
       cloud.setDepth(10)
       scene.tweens.add({
         targets: cloud,
-        x: cx + ox * 1.4,
-        y: cy + oy - 10,
+        x: fromX + Math.cos(ca) * mouthR * 1.05,
+        y: fromY + Math.sin(ca) * mouthR * 1.05,
         alpha: 0,
         duration,
         onComplete: () => scene.destroyTransient(cloud),
       })
     }
 
-    // 2 raios amarelos dentro do raio
     for (let i = 0; i < 2; i += 1) {
       const side = i === 0 ? -1 : 1
-      const bolt = createTrackedGraphics(scene, cx + side * targetRadius * 0.3, cy - targetRadius * 0.2, 11)
+      const ba = angle + side * halfSpread * 0.45
+      const br = coneLen * 0.68
+      const bolt = createTrackedGraphics(
+        scene,
+        fromX + Math.cos(ba) * br,
+        fromY + Math.sin(ba) * br,
+        11
+      )
       bolt.lineStyle(3.5, 0xfde047, 1)
       bolt.beginPath()
       bolt.moveTo(0, -16)
@@ -522,14 +646,30 @@ export function spawnAoeEffect(scene, { special, attackerKind, level = 1, cx, cy
       })
     }
   }
+}
 
-  scene.tweens.add({
-    targets: spiral,
-    scale: 1.0,
-    rotation: level >= 2 ? Math.PI * 3 : Math.PI * 2.2,
-    alpha: 0,
-    duration,
-    onComplete: () => scene.destroyTransient(spiral),
+export function spawnAoeEffect(scene, { special, attackerKind, abilityVfx, targets, level = 1, fromX, fromY, cx, cy, targetRadius }) {
+  if (special === 'javali_stomp') {
+    if (abilityVfx === 'multi_bite') {
+      spawnBossMultiBite(scene, { cx, cy, targetRadius, targets })
+      return
+    }
+    if (abilityVfx === 'claw_spin') {
+      spawnBossClawSpin(scene, { cx, cy, targetRadius })
+      return
+    }
+    spawnBossStomp(scene, { attackerKind, cx, cy, targetRadius })
+    return
+  }
+
+  // gaivota_aoe: vento das asas em cone (nível 1 = brisa, 2 = rajada c/ areia, 3 = vendaval c/ nuvens e raios)
+  spawnGaivotaCone(scene, {
+    level,
+    fromX: fromX ?? cx,
+    fromY: fromY ?? cy + 90,
+    cx,
+    cy,
+    targetRadius,
   })
 }
 

@@ -9,6 +9,7 @@ import {
   defenderTextureKeyForTier,
   getTierMeta,
   tierToStars,
+  tierToSpeciesLevel,
   maxTierForWorld,
   MAX_TIER,
   enemyTextureKey,
@@ -813,7 +814,7 @@ export class ArenaScene extends Phaser.Scene {
           this.onAttack(ev)
           break
         case 'AOE':
-          this.onAOE(ev)
+          this.onAOE(ev, events)
           break
         case 'KILL':
           this.onKill(ev)
@@ -868,6 +869,13 @@ export class ArenaScene extends Phaser.Scene {
     const attackFx = attackerEntry.data?.attackFx || null
 
     if (ev.ranged) {
+      if (ev.special === 'gaivota_aoe' || attackFx === 'wind') {
+        // Rajada em cone sai direto das asas (sem projétil); onAOE desenha o leque
+        this.pulseTarget(attackerEntry, 1.15, 95)
+        this.playSfx('sfx_hit')
+        this.pulseTarget(targetEntry, 1.12, 90)
+        return
+      }
       // Pulso de disparo no atacante para deixar claro o ataque à distância
       this.pulseTarget(attackerEntry, 1.12, 90)
       spawnRangedAttack(this, {
@@ -919,13 +927,48 @@ export class ArenaScene extends Phaser.Scene {
     }
   }
 
-  onAOE(ev) {
+  onAOE(ev, tickEvents = []) {
     const { x: cx, y: cy } = this.simToPos(ev.center.x, ev.center.y)
     const targetRadius = ev.radius * ((CELL_W + CELL_H) / 2)
+    const attackerEntry = this.battleEntities.get(ev.attackerId)
+    let fromX = cx
+    let fromY = cy + 90
+    if (attackerEntry?.sprite?.active) {
+      fromX = attackerEntry.sprite.x
+      fromY = attackerEntry.sprite.y
+    } else {
+      const attackerEnt = this.simState?.entities?.find((e) => e.id === ev.attackerId)
+      if (attackerEnt) {
+        const pos = this.simToPos(attackerEnt.x, attackerEnt.y)
+        fromX = pos.x
+        fromY = pos.y
+      }
+    }
+    const level = attackerEntry?.data?.speciesLevel || tierToSpeciesLevel(ev.attackerLevel || 1)
+    const skin = ev.attackerKind ? getEnemySkin(ev.attackerKind, this.currentBattleWorld) : null
+    const abilityVfx = skin?.ability?.vfx || null
+    const targets = []
+    if (ev.special === 'javali_stomp') {
+      targets.push({ x: cx, y: cy })
+      for (const d of tickEvents) {
+        if (d.type !== 'DAMAGE' || d.special !== 'javali_stomp' || d.attackerId !== ev.attackerId) continue
+        const entry = this.battleEntities.get(d.targetId)
+        if (entry?.sprite?.active) {
+          targets.push({ x: entry.sprite.x, y: entry.sprite.y })
+        } else {
+          const ent = this.simState?.entities?.find((e) => e.id === d.targetId)
+          if (ent) targets.push(this.simToPos(ent.x, ent.y))
+        }
+      }
+    }
     spawnAoeEffect(this, {
       special: ev.special,
       attackerKind: ev.attackerKind,
-      level: ev.attackerLevel || 1,
+      abilityVfx,
+      targets,
+      level,
+      fromX,
+      fromY,
       cx,
       cy,
       targetRadius,
