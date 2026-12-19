@@ -22,6 +22,18 @@ const WORLD_META = {
   noite: { icon: '🌙', name: 'Praia à Noite' },
 }
 
+const BOSS_MID_SVG = `
+  <svg class="wave-boss-icon" width="11" height="11" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+    <path fill-rule="evenodd" d="M8 1.5a5 5 0 0 0-5 5c0 1.85.95 3.45 2.3 4.35V13a1 1 0 0 0 1 1h3.4a1 1 0 0 0 1-1v-2.15A5 5 0 0 0 13 6.5a5 5 0 0 0-5-5ZM6.1 7.6a1.1 1.1 0 1 1 0-2.2 1.1 1.1 0 0 1 0 2.2Zm3.8 0a1.1 1.1 0 1 1 0-2.2 1.1 1.1 0 0 1 0 2.2Z" />
+  </svg>
+`.trim()
+
+const BOSS_FINAL_SVG = `
+  <svg class="wave-boss-icon" width="12" height="12" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+    <path d="M2.2 12.2h11.6v1.8H2.2zM2.2 11L1.4 4.8l3.7 3L8 3l2.9 4.8 3.7-3-.8 6.2H2.2z" />
+  </svg>
+`.trim()
+
 const CROSSED_SWORDS_SVG = `
   <svg class="fight-swords-icon" width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
     <path d="M14.5 17.5 3 6V3h3l11.5 11.5" />
@@ -73,7 +85,6 @@ let elNicknameInput, elBtnNicknameConfirm, elBtnNicknameEdit
 let elOnboardingEl
 
 let lastRenderedResultRef = null
-let lastStepperWorld = null
 let resetArmed = false
 let resetArmTimer = null
 let nicknameEditing = false
@@ -114,14 +125,17 @@ function shopButton(family) {
 function buildWaveStepperHTML() {
   const nodes = []
   for (let wave = 1; wave <= DAY_MAX_STAGE; wave += 1) {
-    const isBoss = wave === 5 || wave === DAY_MAX_STAGE
-    if (isBoss) {
+    if (wave === 5) {
       nodes.push(
-        `<li class="wave-node boss upcoming" data-wave="${wave}" aria-label="Onda ${wave}: Chefão"><img class="wave-boss-thumb" alt="" aria-hidden="true" /><span class="wave-boss-badge">${wave}</span></li>`
+        `<li class="wave-node boss boss-mid upcoming" data-wave="${wave}" aria-label="Onda ${wave}: Chefão">${BOSS_MID_SVG}</li>`
+      )
+    } else if (wave === DAY_MAX_STAGE) {
+      nodes.push(
+        `<li class="wave-node boss boss-final upcoming" data-wave="${wave}" aria-label="Onda ${wave}: Chefão Final">${BOSS_FINAL_SVG}</li>`
       )
     } else {
       nodes.push(
-        `<li class="wave-node upcoming" data-wave="${wave}" aria-label="Onda ${wave}">${wave}</li>`
+        `<li class="wave-node upcoming" data-wave="${wave}" aria-label="Onda ${wave}"></li>`
       )
     }
   }
@@ -185,7 +199,6 @@ function buildDOM() {
   elBossLabel = document.getElementById('boss-label')
   elBossBar = document.getElementById('boss-fill')
   elBossNum = document.getElementById('boss-num')
-  lastStepperWorld = null
 
   // Divisa central da arena: botão grande vermelho com espadas cruzadas (sem texto) + vender contextual à direita
   arenaDivider.className = 'arena-divider'
@@ -545,8 +558,6 @@ function renderWaveStepper(state, world) {
   if (!elWaveNodes || elWaveNodes.length === 0) return
   const currentWave = waveInWorld(state.unlockedStage)
   const allCleared = Boolean(state.lastResult?.isChampion)
-  const worldChanged = lastStepperWorld !== world
-  const base = import.meta.env.BASE_URL || '/'
 
   for (const node of elWaveNodes) {
     const wave = Number(node.dataset.wave)
@@ -566,10 +577,6 @@ function renderWaveStepper(state, world) {
 
     if (isBoss) {
       const skin = getWorldBossSkin(world, wave)
-      const img = node.querySelector('.wave-boss-thumb')
-      if (worldChanged && img && skin?.sprite) {
-        img.src = `${base}${skin.sprite}`
-      }
       const bossLabel = skin?.name || `Chefão onda ${wave}`
       const statusText = isCompleted ? 'vencida' : isCurrent ? 'atual' : 'futura'
       node.title = `Onda ${wave} — ${bossLabel}`
@@ -579,8 +586,6 @@ function renderWaveStepper(state, world) {
       node.setAttribute('aria-label', `Onda ${wave} (${statusText})`)
     }
   }
-
-  lastStepperWorld = world
 
   if (elWaveStepper) {
     elWaveStepper.setAttribute('aria-label', `Progresso das ondas — Onda ${currentWave} de ${DAY_MAX_STAGE}`)

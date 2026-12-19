@@ -142,7 +142,7 @@ export class ArenaScene extends Phaser.Scene {
     const gridW = 4 * cellW // 680
     const gridX = Math.round((gameW - gridW) / 2)
 
-    let measuredTopReserve = 180
+    let measuredTopReserve = 148
     try {
       const host = document.getElementById('arena-host')
       const topPanel = document.querySelector('#hud-top .hud-top-panel')
@@ -154,7 +154,7 @@ export class ArenaScene extends Phaser.Scene {
       // ambiente sem DOM — ignora
     }
 
-    const topReserve = Math.max(176, measuredTopReserve) // barra translúcida + caminhada de passos
+    const topReserve = Math.max(132, measuredTopReserve) // barra translúcida + caminhada fina de passos
     const bottomReserve = 296 // loja compacta (~30% menor) + castelo + linha do mar
     const dividerGap = 80 // faixa dedicada ao botão de lutar na divisa
 
