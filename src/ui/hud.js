@@ -1,14 +1,57 @@
-// Defensores do Castelo de Areia — Controlador DOM do HUD, loja, modais (Etapa 1 + Etapa 2).
-// Etapa 2: importa share.js para Compartilhar; album.js é controlado via callbacks do main.js.
+// Defensores do Castelo de Areia — Controlador DOM do HUD flutuante, loja e modais.
+// Topo translúcido fixo + caminhada de 10 ondas + botão de lutar na divisa + loja só com ícone e custo.
 
 import { MAX_STAGE, STAGE_META } from '../data/stages.js'
-import { BUY_COST, DAY_MAX_STAGE, getUnitSellValue, DEFENDER_SPRITES, defenderTextureKey, getEnemySkin, worldOfStage } from '../data/units.js'
+import {
+  BUY_COST,
+  DAY_MAX_STAGE,
+  DEFENDER_BADGES,
+  DEFENDER_SPRITES,
+  defenderTextureKey,
+  getEnemySkin,
+  getUnitSellValue,
+  worldOfStage,
+} from '../data/units.js'
 import { encodeSharedArmy } from '../core/share.js'
+import { MAX_BATTLE_MS } from '../core/sim.js'
 
 const FAMILY_LABELS = { siri: 'Siri', gaivota: 'Gaivota', polvo: 'Lula' }
 
+const WORLD_META = {
+  dia: { icon: '☀️', name: 'Praia de Dia' },
+  noite: { icon: '🌙', name: 'Praia à Noite' },
+}
+
+const CROSSED_SWORDS_SVG = `
+  <svg class="fight-swords-icon" width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+    <path d="M14.5 17.5 3 6V3h3l11.5 11.5" />
+    <path d="M13 19l6-6" />
+    <path d="M16 16l4 4" />
+    <path d="M19 21l2-2" />
+    <path d="M14.5 6.5 18 3h3v3l-3.5 3.5" />
+    <path d="M5 14l4 4" />
+    <path d="M7 17l-3 3" />
+    <path d="M3 19l2 2" />
+    <path d="M9.5 14.5 6 18" />
+    <path d="M11 13l-1.5 1.5" />
+  </svg>
+`.trim()
+
 function waveInWorld(stageId) {
   return stageId > DAY_MAX_STAGE ? stageId - DAY_MAX_STAGE : stageId
+}
+
+function formatTimer(ms) {
+  const totalSec = Math.max(0, Math.ceil(ms / 1000))
+  const min = Math.floor(totalSec / 60)
+  const sec = totalSec % 60
+  return `${min}:${String(sec).padStart(2, '0')}`
+}
+
+function getWorldBossSkin(world, waveInWorldNum) {
+  const stageId = (world === 'noite' ? DAY_MAX_STAGE : 0) + waveInWorldNum
+  const bossId = STAGE_META[String(stageId)]?.bossId || (waveInWorldNum === 5 ? 'javali' : 'javali_rei')
+  return getEnemySkin(bossId, world)
 }
 
 let store
@@ -16,8 +59,11 @@ let unsub
 let onOpenAlbum
 let onCloseAlbum
 
-let elStage, elStageWorldIcon, elShells, elTimerWrap, elTimerNum, elBossLabel, elBossBar, elBossWrap, elBossNum
-let elBtnFight, elBtnMenu, elMenuModal, elBtnMenuContinue
+let elStage, elStageWorldIcon, elWorldName, elShells, elTimerWrap, elTimerNum
+let elWaveTrackFill, elWaveNodes
+let elBossLabel, elBossBar, elBossWrap, elBossNum
+let elDividerBar, elHudBottom
+let elBtnFight, elBtnAlbumTop, elBtnBattleSpeed, elBtnMenu, elMenuModal, elBtnMenuContinue
 let elBtnReset, elResetLabel, elResetHint
 let elShopSiri, elShopGaivota, elShopPolvo
 let elBtnSell, elSellValue
@@ -27,6 +73,7 @@ let elNicknameInput, elBtnNicknameConfirm, elBtnNicknameEdit
 let elOnboardingEl
 
 let lastRenderedResultRef = null
+let lastStepperWorld = null
 let resetArmed = false
 let resetArmTimer = null
 let nicknameEditing = false
@@ -52,58 +99,122 @@ export function mountHUD(gameStore, { onOpenAlbum: oa, onCloseAlbum: oca } = {})
   render(store.getState(), 'INIT')
 }
 
-// Botão da loja com a miniatura do sprite de nível 1 (o que a compra entrega).
-// Se a imagem falhar, o nome + custo continuam identificando o botão.
+// Botão da loja flutuante: apenas miniatura nível 1 + custo em conchas, borda na cor da família.
+// Sem nome visível nos botões; aria-label preserva descrição acessível.
 function shopButton(family) {
-  const sprite = DEFENDER_SPRITES[defenderTextureKey(family, 1)]
+  const key = defenderTextureKey(family, 1)
+  const sprite = DEFENDER_SPRITES[key]
+  const fallbackCode = DEFENDER_BADGES[key]?.code || family.slice(0, 2).toUpperCase()
   const icon = sprite
-    ? `<img class="shop-icon" src="${import.meta.env.BASE_URL}${sprite}" alt="" aria-hidden="true" loading="lazy" onerror="this.remove()" />`
-    : ''
-  return `<button id="shop-${family}" class="shop-btn" type="button" aria-label="Comprar ${FAMILY_LABELS[family]} por ${BUY_COST} conchas">${icon}<span class="shop-text"><span class="shop-name">${FAMILY_LABELS[family]}</span><span class="shop-cost">🐚 ${BUY_COST}</span></span></button>`
+    ? `<img class="shop-icon" src="${import.meta.env.BASE_URL}${sprite}" alt="" aria-hidden="true" loading="lazy" onerror="this.hidden=true;this.nextElementSibling.hidden=false" /><span class="shop-fallback-code" aria-hidden="true" hidden>${fallbackCode}</span>`
+    : `<span class="shop-fallback-code" aria-hidden="true">${fallbackCode}</span>`
+  return `<button id="shop-${family}" class="shop-btn shop-btn-${family}" type="button" aria-label="Comprar ${FAMILY_LABELS[family]} por ${BUY_COST} conchas" title="Comprar ${FAMILY_LABELS[family]} (${BUY_COST} conchas)">${icon}<span class="shop-cost-pill" aria-hidden="true"><span class="shop-cost-shell">🐚</span><span class="shop-cost-num">${BUY_COST}</span></span></button>`
+}
+
+function buildWaveStepperHTML() {
+  const nodes = []
+  for (let wave = 1; wave <= DAY_MAX_STAGE; wave += 1) {
+    const isBoss = wave === 5 || wave === DAY_MAX_STAGE
+    if (isBoss) {
+      nodes.push(
+        `<li class="wave-node boss upcoming" data-wave="${wave}" aria-label="Onda ${wave}: Chefão"><img class="wave-boss-thumb" alt="" aria-hidden="true" /><span class="wave-boss-badge">${wave}</span></li>`
+      )
+    } else {
+      nodes.push(
+        `<li class="wave-node upcoming" data-wave="${wave}" aria-label="Onda ${wave}">${wave}</li>`
+      )
+    }
+  }
+  return `
+    <ol class="wave-stepper" id="wave-stepper" aria-label="Progresso das ondas">
+      <li class="wave-track" aria-hidden="true"><span class="wave-track-fill" id="wave-track-fill"></span></li>
+      ${nodes.join('')}
+    </ol>
+  `
 }
 
 function buildDOM() {
   const hudTop = document.getElementById('hud-top')
   const hudBottom = document.getElementById('hud-bottom')
+  const gameArea = document.getElementById('game-area')
+  let arenaDivider = document.getElementById('arena-divider')
+  if (!arenaDivider && gameArea) {
+    arenaDivider = document.createElement('div')
+    arenaDivider.id = 'arena-divider'
+    gameArea.insertBefore(arenaDivider, hudBottom)
+  }
 
-  // HUD topo (1 linha: fase, timer de batalha, conchas e engrenagem)
+  // Topo translúcido fixo: timer à esquerda | mundo + onda no centro | conchas + álbum/velocidade + configurações à direita
   hudTop.innerHTML = `
-    <div class="hud-row">
-      <div class="stage-badge" id="stage-badge"><span id="stage-world-icon">☀️</span> Onda <span id="stage-num">1</span>/${DAY_MAX_STAGE}</div>
-      <div class="battle-timer" id="battle-timer" hidden aria-live="off">⏱️ <span id="timer-num">45</span>s</div>
+    <div class="hud-top-bar">
+      <div class="battle-timer idle" id="battle-timer" aria-live="off"><span id="timer-num">${formatTimer(MAX_BATTLE_MS)}</span></div>
+      <div class="hud-world-title" id="stage-badge">
+        <div class="world-heading"><span id="stage-world-icon" aria-hidden="true">☀️</span><span id="world-name">Praia de Dia</span></div>
+        <div class="stage-wave">Onda <span id="stage-num">1</span> de ${DAY_MAX_STAGE}</div>
+      </div>
       <div class="hud-right">
-        <div class="shells" id="shells">🐚 <span id="shells-num">40</span></div>
-        <button id="btn-menu" class="btn btn-icon" type="button" aria-label="Abrir menu" aria-haspopup="dialog" aria-controls="menu-modal" title="Menu">⚙️</button>
+        <div class="shells" id="shells" aria-label="Conchas"><span class="shells-icon" aria-hidden="true">🐚</span><span id="shells-num">40</span></div>
+        <button id="btn-album-top" class="btn btn-top-icon" type="button" aria-label="Abrir Álbum da Praia" title="Álbum">📖</button>
+        <button id="btn-battle-speed" class="btn btn-top-icon btn-speed" type="button" hidden aria-label="Alternar velocidade da batalha" title="Velocidade">1×</button>
+        <button id="btn-menu" class="btn btn-top-icon" type="button" aria-label="Abrir configurações" aria-haspopup="dialog" aria-controls="menu-modal" title="Configurações">⚙️</button>
       </div>
     </div>
-  `
-
-  // Barra de HP do chefe como overlay no topo da arena (não empurra o HUD topo)
-  const arenaHost = document.getElementById('arena-host')
-  const bossOverlay = document.createElement('div')
-  bossOverlay.className = 'boss-hp-wrap'
-  bossOverlay.id = 'boss-wrap'
-  bossOverlay.innerHTML = `
-    <div class="boss-hp-header">
-      <span class="boss-hp-label" id="boss-label">Chefe</span>
-      <span class="boss-hp-num" id="boss-num"></span>
+    ${buildWaveStepperHTML()}
+    <div class="boss-hp-wrap" id="boss-wrap">
+      <div class="boss-hp-header">
+        <span class="boss-hp-label" id="boss-label">Chefe</span>
+        <span class="boss-hp-num" id="boss-num"></span>
+      </div>
+      <div class="boss-hp-bar"><div class="boss-hp-fill" id="boss-fill" style="width:100%"></div></div>
     </div>
-    <div class="boss-hp-bar"><div class="boss-hp-fill" id="boss-fill" style="width:100%"></div></div>
   `
-  arenaHost.appendChild(bossOverlay)
 
-  elStage = document.getElementById('stage-num')
-  elStageWorldIcon = document.getElementById('stage-world-icon')
-  elShells = document.getElementById('shells-num')
   elTimerWrap = document.getElementById('battle-timer')
   elTimerNum = document.getElementById('timer-num')
+  elStageWorldIcon = document.getElementById('stage-world-icon')
+  elWorldName = document.getElementById('world-name')
+  elStage = document.getElementById('stage-num')
+  elShells = document.getElementById('shells-num')
+  elBtnAlbumTop = document.getElementById('btn-album-top')
+  elBtnBattleSpeed = document.getElementById('btn-battle-speed')
+  elBtnMenu = document.getElementById('btn-menu')
+  elWaveTrackFill = document.getElementById('wave-track-fill')
+  elWaveNodes = Array.from(hudTop.querySelectorAll('.wave-node[data-wave]'))
   elBossWrap = document.getElementById('boss-wrap')
   elBossLabel = document.getElementById('boss-label')
   elBossBar = document.getElementById('boss-fill')
   elBossNum = document.getElementById('boss-num')
-  elBtnMenu = document.getElementById('btn-menu')
+  lastStepperWorld = null
 
-  // Menu de pausa (engrenagem)
+  // Divisa central da arena: botão grande vermelho com espadas cruzadas (sem texto) + vender contextual à direita
+  arenaDivider.className = 'arena-divider'
+  arenaDivider.innerHTML = `
+    <button id="btn-fight" class="btn btn-fight-divider" type="button" aria-label="Iniciar batalha" title="Lutar">
+      ${CROSSED_SWORDS_SVG}
+    </button>
+    <button id="btn-sell" class="btn btn-sell-divider" type="button" hidden aria-label="Vender defensor">🗑️ +<span id="sell-value">0</span></button>
+  `
+  elDividerBar = arenaDivider
+  elBtnFight = document.getElementById('btn-fight')
+  elBtnSell = document.getElementById('btn-sell')
+  elSellValue = document.getElementById('sell-value')
+
+  // Loja flutuante acima do castelo: apenas 3 botões (ícone nível 1 + custo)
+  hudBottom.innerHTML = `
+    <div class="onboarding" id="onboarding"><div class="hand">👇</div></div>
+    <div class="shop-row" id="shop-row">
+      ${shopButton('siri')}
+      ${shopButton('gaivota')}
+      ${shopButton('polvo')}
+    </div>
+  `
+  elHudBottom = hudBottom
+  elOnboardingEl = document.getElementById('onboarding')
+  elShopSiri = document.getElementById('shop-siri')
+  elShopGaivota = document.getElementById('shop-gaivota')
+  elShopPolvo = document.getElementById('shop-polvo')
+
+  // Menu de configurações / pausa (engrenagem ou pausa)
   const menuModal = document.createElement('div')
   menuModal.className = 'modal menu-modal'
   menuModal.id = 'menu-modal'
@@ -183,28 +294,7 @@ function buildDOM() {
 
   syncNicknameUI()
 
-  // HUD bottom: loja compacta + ação única (Lutar + Vender lado a lado)
-  hudBottom.innerHTML = `
-    <div class="shop-row" id="shop-row">
-      ${shopButton('siri')}
-      ${shopButton('gaivota')}
-      ${shopButton('polvo')}
-    </div>
-    <div class="action-row">
-      <button id="btn-fight" class="btn btn-fight btn-primary" type="button">⚔️ Lutar</button>
-      <button id="btn-sell" class="btn btn-sell btn-danger" type="button" hidden>Vender (+<span id="sell-value">0</span>)</button>
-    </div>
-  `
-
-  elShopSiri = document.getElementById('shop-siri')
-  elShopGaivota = document.getElementById('shop-gaivota')
-  elShopPolvo = document.getElementById('shop-polvo')
-  elBtnFight = document.getElementById('btn-fight')
-  elBtnSell = document.getElementById('btn-sell')
-  elSellValue = document.getElementById('sell-value')
-
-
-  // Modal
+  // Modal de resultado
   const modal = document.createElement('div')
   modal.className = 'modal'
   modal.id = 'result-modal'
@@ -220,16 +310,6 @@ function buildDOM() {
   elModalTitle = document.getElementById('modal-title')
   elModalSub = document.getElementById('modal-sub')
   elModalActions = document.getElementById('modal-actions')
-
-  // Onboarding sem texto (Etapa 2): mãozinha animada na Fase 1 (só em PREP)
-  const elOnboarding = document.createElement('div')
-  elOnboarding.className = 'onboarding'
-  elOnboarding.id = 'onboarding'
-  elOnboarding.innerHTML = `
-    <div class="hand">👇</div>
-  `
-  ;(document.getElementById('arena-host') || document.getElementById('game-area') || document.getElementById('app')).appendChild(elOnboarding)
-  elOnboardingEl = elOnboarding
 }
 
 function disarmReset() {
@@ -267,8 +347,7 @@ function bindEvents() {
 
   // Lutar
   elBtnFight.addEventListener('click', () => {
-    const res = store.startBattle()
-    if (!res.ok) return
+    store.startBattle()
   })
 
   // Vender
@@ -278,7 +357,20 @@ function bindEvents() {
     store.sellUnit(sellCell)
   })
 
-  // Menu (engrenagem) + pausa
+  // Álbum direto no topo (1 toque fora de batalha)
+  elBtnAlbumTop.addEventListener('click', () => {
+    if (store.getState().mode === 'BATTLE') return
+    if (onOpenAlbum) onOpenAlbum()
+  })
+
+  // Velocidade da batalha no topo (1× / 2×)
+  elBtnBattleSpeed.addEventListener('click', () => {
+    const current = store.getState().speedMultiplier || 1
+    const next = current >= 2 ? 1 : 2
+    store.setSpeedMultiplier(next)
+  })
+
+  // Menu / Configurações / Pausa
   elBtnMenu.addEventListener('click', () => {
     openMenu()
   })
@@ -312,7 +404,7 @@ function bindEvents() {
     store.resetProgress()
   })
 
-  // Álbum (desativado durante BATTLE)
+  // Álbum pelo menu (desativado durante BATTLE)
   elBtnAlbum.addEventListener('click', () => {
     if (store.getState().mode === 'BATTLE') return
     closeMenu()
@@ -416,7 +508,6 @@ function onShare() {
         await navigator.share(shareData)
         return
       }
-      // Fallback: copiar para área de transferência
       await navigator.clipboard.writeText(url)
       showToast('Link copiado!')
     } catch (e) {
@@ -449,45 +540,121 @@ function onBuy(familyId) {
   store.buyUnit(familyId)
 }
 
-function render(state, event) {
-  // Mundo + Onda (☀️/🌙 Onda X/10) + Tema escuro noturno
+function renderWaveStepper(state, world) {
+  if (!elWaveNodes || elWaveNodes.length === 0) return
+  const currentWave = waveInWorld(state.unlockedStage)
+  const allCleared = Boolean(state.lastResult?.isChampion)
+  const worldChanged = lastStepperWorld !== world
+  const base = import.meta.env.BASE_URL || '/'
+
+  for (const node of elWaveNodes) {
+    const wave = Number(node.dataset.wave)
+    const isBoss = wave === 5 || wave === DAY_MAX_STAGE
+    const isCompleted = allCleared || wave < currentWave
+    const isCurrent = !allCleared && wave === currentWave
+
+    node.classList.toggle('completed', isCompleted)
+    node.classList.toggle('current', isCurrent)
+    node.classList.toggle('upcoming', !isCompleted && !isCurrent)
+
+    if (isCurrent) {
+      node.setAttribute('aria-current', 'step')
+    } else {
+      node.removeAttribute('aria-current')
+    }
+
+    if (isBoss) {
+      const skin = getWorldBossSkin(world, wave)
+      const img = node.querySelector('.wave-boss-thumb')
+      if (worldChanged && img && skin?.sprite) {
+        img.src = `${base}${skin.sprite}`
+      }
+      const bossLabel = skin?.name || `Chefão onda ${wave}`
+      const statusText = isCompleted ? 'vencida' : isCurrent ? 'atual' : 'futura'
+      node.title = `Onda ${wave} — ${bossLabel}`
+      node.setAttribute('aria-label', `Onda ${wave}, chefão ${bossLabel} (${statusText})`)
+    } else {
+      const statusText = isCompleted ? 'vencida' : isCurrent ? 'atual' : 'futura'
+      node.setAttribute('aria-label', `Onda ${wave} (${statusText})`)
+    }
+  }
+
+  lastStepperWorld = world
+
+  if (elWaveTrackFill) {
+    const pct = ((allCleared ? DAY_MAX_STAGE - 1 : currentWave - 1) / (DAY_MAX_STAGE - 1)) * 100
+    elWaveTrackFill.style.width = `${Math.max(0, Math.min(100, pct))}%`
+  }
+}
+
+function render(state) {
   const world = worldOfStage(state.unlockedStage)
-  if (elStageWorldIcon) elStageWorldIcon.textContent = world === 'noite' ? '🌙' : '☀️'
+  const worldMeta = WORLD_META[world] || WORLD_META.dia
+
+  if (elStageWorldIcon) elStageWorldIcon.textContent = worldMeta.icon
+  if (elWorldName) elWorldName.textContent = worldMeta.name
   elStage.textContent = waveInWorld(state.unlockedStage)
   document.body.classList.toggle('theme-night', world === 'noite' && state.mode !== 'VIEW_SHARED')
+
+  // Caminhada de 10 ondas
+  renderWaveStepper(state, world)
 
   // Conchas
   elShells.textContent = state.shells
 
-  // Timer regressivo durante a batalha (45s → 0s)
-  if (state.mode === 'BATTLE' && state.battleTimeLeftMs !== null && state.battleTimeLeftMs !== undefined) {
+  // Timer fixo à esquerda: sempre ocupa o mesmo lugar
+  const inBattle = state.mode === 'BATTLE'
+  if (inBattle && state.battleTimeLeftMs !== null && state.battleTimeLeftMs !== undefined) {
     const sec = Math.ceil(state.battleTimeLeftMs / 1000)
-    elTimerNum.textContent = sec
-    elTimerWrap.hidden = false
+    elTimerNum.textContent = formatTimer(state.battleTimeLeftMs)
+    elTimerWrap.classList.remove('idle')
     elTimerWrap.classList.toggle('urgent', sec <= 10)
   } else {
-    elTimerWrap.hidden = true
+    elTimerNum.textContent = formatTimer(MAX_BATTLE_MS)
+    elTimerWrap.classList.add('idle')
     elTimerWrap.classList.remove('urgent')
   }
 
-  // Botão Lutar: desabilitado se tabuleiro vazio ou não em PREP
+  // Slots fixos no topo direito: Álbum fora de batalha / Velocidade durante batalha + Menu/Pausa
+  elBtnAlbumTop.hidden = inBattle
+  elBtnBattleSpeed.hidden = !inBattle
+  const speed = state.speedMultiplier || 1
+  elBtnBattleSpeed.textContent = `${speed}×`
+  elBtnBattleSpeed.classList.toggle('active', speed >= 2)
+  elBtnBattleSpeed.setAttribute('aria-label', `Velocidade da batalha: ${speed}×`)
+
+  if (inBattle) {
+    elBtnMenu.textContent = '⏸️'
+    elBtnMenu.setAttribute('aria-label', 'Pausar batalha e abrir configurações')
+    elBtnMenu.title = 'Pausar'
+  } else {
+    elBtnMenu.textContent = '⚙️'
+    elBtnMenu.setAttribute('aria-label', 'Abrir configurações')
+    elBtnMenu.title = 'Configurações'
+  }
+
   const boardEmpty = state.board.length === 0
   const inPrep = state.mode === 'PREP'
-  elBtnFight.disabled = boardEmpty || state.mode !== 'PREP'
 
-  // Loja ativa apenas em PREP, conchas >= 10 e tabuleiro não cheio
+  // Divisa central + loja: visíveis apenas no preparo; somem durante a batalha
+  if (elDividerBar) elDividerBar.hidden = !inPrep
+  if (elHudBottom) elHudBottom.hidden = !inPrep
+
+  elBtnFight.disabled = boardEmpty || !inPrep
+
   const canBuy = inPrep && state.shells >= BUY_COST && state.board.length < 12
   ;[elShopSiri, elShopGaivota, elShopPolvo].forEach((b) => {
-    b.disabled = !(inPrep && state.shells >= BUY_COST && state.board.length < 12)
+    b.disabled = !canBuy
   })
 
-  // Botão Vender contextual (usa state.selectedCell, a fonte da verdade)
+  // Botão Vender contextual na divisa (usa state.selectedCell)
   const sellCell = state.selectedCell
   if (sellCell !== null && inPrep) {
     const unit = state.board.find((u) => u.cell === sellCell)
     if (unit) {
       const sellValue = getUnitSellValue(unit.tier ?? unit.level ?? 1)
       elSellValue.textContent = sellValue
+      elBtnSell.setAttribute('aria-label', `Vender defensor por ${sellValue} conchas`)
       elBtnSell.hidden = false
     } else {
       elBtnSell.hidden = true
@@ -496,15 +663,15 @@ function render(state, event) {
     elBtnSell.hidden = true
   }
 
-  // Recomeçar e Álbum desativados durante BATTLE
-  elBtnReset.disabled = state.mode === 'BATTLE'
-  elBtnAlbum.disabled = state.mode === 'BATTLE'
-  if (state.mode === 'BATTLE') {
+  // Recomeçar e Álbum dentro do menu desativados durante BATTLE
+  elBtnReset.disabled = inBattle
+  elBtnAlbum.disabled = inBattle
+  if (inBattle) {
     disarmReset()
   }
 
   // Compartilhar desativado com tabuleiro vazio
-  elBtnShare.disabled = state.board.length === 0
+  elBtnShare.disabled = boardEmpty
 
   // Sincronizar visibilidade do menu com estado de pausa / resultado
   if (elMenuModal) {
@@ -524,7 +691,7 @@ function render(state, event) {
   // Ícone de mudo
   updateMuteIcon()
 
-  // Barra de HP do chefe (fases de chefe durante batalha)
+  // Barra de HP do chefe (abaixo da caminhada durante batalhas de chefe)
   if (state.bossHp) {
     elBossWrap.classList.add('visible')
     elBossLabel.textContent = state.bossHp.name || 'Chefe'
@@ -548,7 +715,7 @@ function render(state, event) {
 
   // Onboarding sem texto (Fase 1): mãozinha apenas em PREP até concluir o 1º combate da sessão
   const showOnboarding =
-    state.mode === 'PREP' &&
+    inPrep &&
     !state.hasCompletedFirstBattle &&
     state.unlockedStage === 1 &&
     state.paidKills.length === 0

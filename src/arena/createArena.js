@@ -1,13 +1,13 @@
 // Defensores do Castelo de Areia — Configuração e bootstrap do Phaser.Game (4.3.0).
 // Regras phaser4-core: sem preFX/postFX/setPipeline/setTintFill/Geom.Point/Math.PI2/tweens.timeline.
-// Arena restrita a <div id="arena-host">, Scale.FIT, sem física.
+// Arena restrita a <div id="arena-host">, Scale.EXPAND, sem física.
 
 import Phaser from 'phaser'
 import { BootScene } from './BootScene.js'
 import { ArenaScene } from './ArenaScene.js'
 
 const LOGICAL_WIDTH = 720
-const LOGICAL_HEIGHT = 960
+const LOGICAL_HEIGHT = 1280
 
 export function createArena(store) {
   const game = new Phaser.Game({
@@ -16,7 +16,7 @@ export function createArena(store) {
     width: LOGICAL_WIDTH,
     height: LOGICAL_HEIGHT,
     scale: {
-      mode: Phaser.Scale.FIT,
+      mode: Phaser.Scale.EXPAND,
       autoCenter: Phaser.Scale.CENTER_BOTH,
       expandParent: false,
     },
