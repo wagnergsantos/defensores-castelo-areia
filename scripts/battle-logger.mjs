@@ -3,18 +3,27 @@
 // Usado pelos scripts de simulação (Node), sem dependência de localStorage/Phaser.
 
 import { encodeSharedArmy } from '../src/core/share.js'
-import { getUnitInvestedCost } from '../src/data/units.js'
+import { getEnemySkin, getUnitInvestedCost, worldOfStage } from '../src/data/units.js'
 
 const ALLY_CODES = {
   siri_1: 'S1',
   siri_2: 'S2',
   siri_3: 'S3',
+  siri_4: 'S4',
+  siri_5: 'S5',
+  siri_6: 'S6',
   gaivota_1: 'G1',
   gaivota_2: 'G2',
   gaivota_3: 'G3',
+  gaivota_4: 'G4',
+  gaivota_5: 'G5',
+  gaivota_6: 'G6',
   polvo_1: 'L1',
-  polvo_2: 'P2',
-  polvo_3: 'K3',
+  polvo_2: 'L2',
+  polvo_3: 'L3',
+  polvo_4: 'P4',
+  polvo_5: 'P5',
+  polvo_6: 'K6',
 }
 
 const ENEMY_CODES = {
@@ -39,13 +48,18 @@ function groupSummary(codes) {
 
 export function summarizeBoard(board) {
   if (!Array.isArray(board) || board.length === 0) return 'vazio'
-  const codes = board.map((u) => ALLY_CODES[`${u.familyId}_${u.level}`] || `${u.familyId}:${u.level}`)
+  const codes = board.map((u) => {
+    const tier = u.tier ?? u.level ?? 1
+    return ALLY_CODES[`${u.familyId}_${tier}`] || `${u.familyId}:${tier}`
+  })
   return groupSummary(codes)
 }
 
-export function summarizeEnemies(composition) {
+export function summarizeEnemies(composition, world = 'dia') {
   if (!Array.isArray(composition) || composition.length === 0) return 'nenhum'
-  const codes = composition.map((s) => ENEMY_CODES[s.enemyId] || s.enemyId)
+  const codes = composition.map(
+    (s) => getEnemySkin(s.enemyId, world)?.name || ENEMY_CODES[s.enemyId] || s.enemyId
+  )
   return groupSummary(codes)
 }
 
@@ -62,17 +76,19 @@ export function formatBattleLine({
   alliesAlive,
   unitCount,
 }) {
-  const boardCost = board.reduce((acc, u) => acc + getUnitInvestedCost(u.level), 0)
+  const world = worldOfStage(stageId)
+  const worldIcon = world === 'noite' ? '🌙' : '☀️'
+  const boardCost = board.reduce((acc, u) => acc + getUnitInvestedCost(u.tier ?? u.level ?? 1), 0)
   const deltaSign = shellsAfter - shellsBefore >= 0 ? `+${shellsAfter - shellsBefore}` : String(shellsAfter - shellsBefore)
   const timeStr = elapsedMs !== null && elapsedMs !== undefined ? ` ${(elapsedMs / 1000).toFixed(1)}s` : ''
   const aliveStr =
     alliesAlive !== null && alliesAlive !== undefined ? ` (vivos: ${alliesAlive}/${unitCount})` : ''
 
   return (
-    `[#${index}] F${stageId} | ` +
+    `[#${index}] ${worldIcon} F${stageId} | ` +
     `Conchas: ${shellsBefore}→${shellsAfter} (${deltaSign}) | ` +
     `Time(${unitCount}, ${boardCost}c): ${summarizeBoard(board)} | ` +
-    `Inimigos(${composition.length}): ${summarizeEnemies(composition)} | ` +
+    `Inimigos(${composition.length}): ${summarizeEnemies(composition, world)} | ` +
     `${outcome}${timeStr}${aliveStr} | ` +
     `${encodeSharedArmy(board)}`
   )

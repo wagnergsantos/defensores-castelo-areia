@@ -16,6 +16,8 @@ import {
   CASTLE_SPRITES,
   BEACH_BG_TEXTURE_KEY,
   BEACH_BG_SPRITE,
+  NIGHT_BG_TEXTURE_KEY,
+  NIGHT_BG_SPRITE,
 } from '../data/units.js'
 
 const FAMILIES = ['siri', 'gaivota', 'polvo']
@@ -39,6 +41,7 @@ export class BootScene extends Phaser.Scene {
       this.load.image(key, `${base}${path}`)
     }
     this.load.image(BEACH_BG_TEXTURE_KEY, `${base}${BEACH_BG_SPRITE}`)
+    this.load.image(NIGHT_BG_TEXTURE_KEY, `${base}${NIGHT_BG_SPRITE}`)
     // SFX sintetizados (buy, merge, hit, win, lose). O Phaser escolhe o
     // primeiro formato suportado pelo navegador; se falhar, playSfx ignora.
     for (const sfx of ['buy', 'merge', 'hit', 'win', 'lose']) {
@@ -55,8 +58,8 @@ export class BootScene extends Phaser.Scene {
   create() {
     const expectedKeys = []
 
-    // Fundo
-    expectedKeys.push(BEACH_BG_TEXTURE_KEY)
+    // Fundos (Dia e Noite)
+    expectedKeys.push(BEACH_BG_TEXTURE_KEY, NIGHT_BG_TEXTURE_KEY)
 
     // Defensores (9 texturas — 1 por evolução)
     for (const family of FAMILIES) {
@@ -88,6 +91,10 @@ export class BootScene extends Phaser.Scene {
   generateFallbackTexture(key) {
     if (key === BEACH_BG_TEXTURE_KEY) {
       this.generateBeachBgTexture(key)
+      return
+    }
+    if (key === NIGHT_BG_TEXTURE_KEY) {
+      this.generateNightBeachBgTexture(key)
       return
     }
     if (
@@ -180,6 +187,44 @@ export class BootScene extends Phaser.Scene {
     graphics.destroy()
   }
 
+  generateNightBeachBgTexture(key) {
+    const w = 720
+    const h = 960
+    const graphics = this.add.graphics()
+
+    // Areia da praia sob luar (azul-acinzentada)
+    graphics.fillStyle(0x3a4864, 1)
+    graphics.fillRect(0, 0, w, h)
+
+    // Floresta noturna no topo
+    graphics.fillStyle(0x28374d, 1)
+    graphics.fillRect(0, 126, w, 16)
+    graphics.fillStyle(0x1b2b3e, 1)
+    graphics.fillRect(0, 0, w, 126)
+    graphics.fillStyle(0x121d2d, 1)
+    graphics.fillRect(0, 0, w, 72)
+
+    for (let x = 20; x <= w; x += 68) {
+      graphics.fillStyle(0x101c2b, 1)
+      graphics.fillCircle(x, 38, 36)
+      graphics.fillStyle(0x1a2d3f, 1)
+      graphics.fillCircle(x + 32, 52, 28)
+    }
+
+    // Mar noturno abaixo do castelo
+    graphics.fillStyle(0x2c3952, 1)
+    graphics.fillRect(0, 892, w, 20)
+    graphics.fillStyle(0x526b93, 1)
+    graphics.fillRect(0, 912, w, 10)
+    graphics.fillStyle(0x1b345c, 1)
+    graphics.fillRect(0, 922, w, 22)
+    graphics.fillStyle(0x102242, 1)
+    graphics.fillRect(0, 944, w, 16)
+
+    graphics.generateTexture(key, w, h)
+    graphics.destroy()
+  }
+
   generateCastleTexture(key) {
     const w = 180
     const h = 120
@@ -228,6 +273,44 @@ export class BootScene extends Phaser.Scene {
         graphics.strokePath()
       }
     }
+
+    graphics.generateTexture(key, w, h)
+    graphics.destroy()
+  }
+
+  generateNightBeachBgTexture(key) {
+    const w = 720
+    const h = 960
+    const graphics = this.add.graphics()
+
+    // Areia da praia sob luar (azul-acinzentada)
+    graphics.fillStyle(0x3a4864, 1)
+    graphics.fillRect(0, 0, w, h)
+
+    // Floresta noturna no topo
+    graphics.fillStyle(0x28374d, 1)
+    graphics.fillRect(0, 126, w, 16)
+    graphics.fillStyle(0x1b2b3e, 1)
+    graphics.fillRect(0, 0, w, 126)
+    graphics.fillStyle(0x121d2d, 1)
+    graphics.fillRect(0, 0, w, 72)
+
+    for (let x = 20; x <= w; x += 68) {
+      graphics.fillStyle(0x101c2b, 1)
+      graphics.fillCircle(x, 38, 36)
+      graphics.fillStyle(0x1a2d3f, 1)
+      graphics.fillCircle(x + 32, 52, 28)
+    }
+
+    // Mar noturno abaixo do castelo
+    graphics.fillStyle(0x2c3952, 1)
+    graphics.fillRect(0, 892, w, 20)
+    graphics.fillStyle(0x526b93, 1)
+    graphics.fillRect(0, 912, w, 10)
+    graphics.fillStyle(0x1b345c, 1)
+    graphics.fillRect(0, 922, w, 22)
+    graphics.fillStyle(0x102242, 1)
+    graphics.fillRect(0, 944, w, 16)
 
     graphics.generateTexture(key, w, h)
     graphics.destroy()

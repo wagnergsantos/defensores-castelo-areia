@@ -3,7 +3,7 @@
 // Mostra apenas uma vez por entrada na onda (não repete ao voltar do resultado sem trocar de fase).
 
 import { STAGE_META } from '../data/stages.js'
-import { getEnemySkin, getEnemyStats, worldOfStage } from '../data/units.js'
+import { DAY_MAX_STAGE, getEnemySkin, getEnemyStats, worldOfStage } from '../data/units.js'
 
 export function mountBossIntroModal(store, { skipInitial = false } = {}) {
   let lastShownBossStage = null
@@ -66,15 +66,18 @@ export function mountBossIntroModal(store, { skipInitial = false } = {}) {
     const stats = getEnemyStats(bossId)
     if (!skin || !stats) return false
 
-    const bossMult = STAGE_META[String(stageId)]?.bossMult ?? 1.0
+    const meta = STAGE_META[String(stageId)] || {}
+    const bossMult = meta.bossMult ?? 1.0
     const hp = Math.round(stats.hp * bossMult)
     const damage = Math.round(stats.damage * bossMult)
+    const wave = stageId > DAY_MAX_STAGE ? stageId - DAY_MAX_STAGE : stageId
+    const worldIcon = world === 'noite' ? '🌙' : '☀️'
 
     const base = import.meta.env.BASE_URL || '/'
     elArt.src = skin.card ? `${base}${skin.card}` : `${base}${skin.sprite}`
     elArt.alt = skin.name
-    elBadge.textContent = `⚠️ CHEFÃO · FASE ${stageId}`
-    elStars.textContent = '★'.repeat(stats.bossStars || 2)
+    elBadge.textContent = `⚠️ CHEFÃO · ${worldIcon} ONDA ${wave}/${DAY_MAX_STAGE}`
+    elStars.textContent = '★'.repeat(meta.bossStars || stats.bossStars || 2)
     elName.textContent = skin.name
     elQuote.textContent = `“${skin.quote}”`
 

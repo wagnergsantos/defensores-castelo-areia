@@ -64,7 +64,9 @@ export function createBattleState(allyBoard, stageId, stageComposition, override
           splashDamage: Math.round(base.stomp.splashDamage * mult),
         }
       : null;
-    const enemyLevel = base.bossStars || stageMeta.enemyStars || 1;
+    const enemyLevel = base.isBoss
+      ? (stageMeta.bossStars || base.bossStars || 2)
+      : (stageMeta.enemyStars || 1);
     enemies.push({
       id,
       team: 'enemy',

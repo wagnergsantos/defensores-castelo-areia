@@ -2,7 +2,7 @@
 // Registra estado pré-luta e resultado ao concluir cada combate para calibração de balanceamento.
 
 import { encodeSharedArmy } from './share.js'
-import { getUnitInvestedCost } from '../data/units.js'
+import { getEnemySkin, getUnitInvestedCost, worldOfStage } from '../data/units.js'
 
 export const MATCH_LOG_KEY = 'dca_match_log_v1'
 
@@ -56,9 +56,11 @@ export function summarizeBoard(board) {
   return groupSummary(codes)
 }
 
-export function summarizeEnemies(composition) {
+export function summarizeEnemies(composition, world = 'dia') {
   if (!Array.isArray(composition) || composition.length === 0) return 'nenhum'
-  const codes = composition.map((s) => ENEMY_CODES[s.enemyId] || s.enemyId)
+  const codes = composition.map(
+    (s) => getEnemySkin(s.enemyId, world)?.name || ENEMY_CODES[s.enemyId] || s.enemyId
+  )
   return groupSummary(codes)
 }
 
@@ -112,14 +114,17 @@ export function createMatchLogger(store, { storageAdapter = globalThis.localStor
   const unsub = store.subscribe((state, event) => {
     if (event === 'BATTLE_START') {
       const board = Array.isArray(state.board) ? state.board.map((u) => ({ ...u })) : []
+      const stageId = state.unlockedStage
+      const world = worldOfStage(stageId)
       const composition =
-        (state.stageCompositions && state.stageCompositions[String(state.unlockedStage)]) || []
+        (state.stageCompositions && state.stageCompositions[String(stageId)]) || []
       const boardCost = board.reduce((acc, u) => acc + getUnitInvestedCost(u.tier ?? u.level ?? 1), 0)
 
       pendingBattle = {
         type: 'BATTLE',
         at: new Date().toISOString(),
-        stageId: state.unlockedStage,
+        stageId,
+        world,
         shellsBefore: state.shells,
         unitCount: board.length,
         boardCost,
@@ -127,17 +132,19 @@ export function createMatchLogger(store, { storageAdapter = globalThis.localStor
         boardSummary: summarizeBoard(board),
         armyHash: encodeSharedArmy(board),
         enemiesTotal: composition.length,
-        enemiesSummary: summarizeEnemies(composition),
+        enemiesSummary: summarizeEnemies(composition, world),
       }
       return
     }
 
     if (event === 'BATTLE_END') {
       const res = state.lastResult || {}
+      const fallbackStage = res.stageId || state.unlockedStage
       const base = pendingBattle || {
         type: 'BATTLE',
         at: new Date().toISOString(),
-        stageId: res.stageId || state.unlockedStage,
+        stageId: fallbackStage,
+        world: worldOfStage(fallbackStage),
         shellsBefore: state.shells,
         unitCount: Array.isArray(state.board) ? state.board.length : 0,
         boardCost: Array.isArray(state.board)
@@ -160,6 +167,7 @@ export function createMatchLogger(store, { storageAdapter = globalThis.localStor
         killedCount: Array.isArray(res.killedSlotIds) ? res.killedSlotIds.length : 0,
         shellsAfter: state.shells,
         shellsDelta: state.shells - base.shellsBefore,
+        isDayChampion: Boolean(res.isDayChampion),
         isChampion: Boolean(res.isChampion),
       }
 
@@ -234,6 +242,8 @@ export function createMatchLogger(store, { storageAdapter = globalThis.localStor
 }
 
 function formatBattleLine(entry, index) {
+  const world = entry.world || worldOfStage(entry.stageId)
+  const worldIcon = world === 'noite' ? '🌙' : '☀️'
   const deltaSign = entry.shellsDelta >= 0 ? `+${entry.shellsDelta}` : String(entry.shellsDelta)
   const timeStr = entry.elapsedMs !== null && entry.elapsedMs !== undefined
     ? ` ${(entry.elapsedMs / 1000).toFixed(1)}s`
@@ -241,10 +251,12 @@ function formatBattleLine(entry, index) {
   const aliveStr = entry.alliesAlive !== null && entry.alliesAlive !== undefined
     ? ` (vivos: ${entry.alliesAlive}/${entry.unitCount})`
     : ''
-  const champStr = entry.isChampion ? ' [CAMPEÃO]' : ''
+  const champStr = entry.isChampion
+    ? ' [CAMPEÃO]'
+    : (entry.isDayChampion ? ' [DIA VENCIDO]' : '')
 
   return (
-    `[#${index}] F${entry.stageId} | ` +
+    `[#${index}] ${worldIcon} F${entry.stageId} | ` +
     `Conchas: ${entry.shellsBefore}→${entry.shellsAfter} (${deltaSign}) | ` +
     `Time(${entry.unitCount}, ${entry.boardCost}c): ${entry.boardSummary} | ` +
     `Inimigos(${entry.enemiesTotal}): ${entry.enemiesSummary} | ` +

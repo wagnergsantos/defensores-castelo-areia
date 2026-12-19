@@ -73,7 +73,12 @@ export function mountAlbum(store, onClose) {
       for (let speciesLevel = 1; speciesLevel <= 3; speciesLevel += 1) {
         const key = `${family}:${speciesLevel}`
         const unlocked = vitrine || discovered.has(key)
-        const nightLocked = speciesLevel >= 2
+        const nightLocked = speciesLevel >= 2 && !unlocked
+        const tag = speciesLevel === 1
+          ? '☀️ Dia · ★ a ★★★'
+          : (unlocked
+              ? (speciesLevel === 2 ? '🌙 Noite · ★ a ★★' : '🌙 Noite · ★ Final')
+              : 'Evolui à noite 🌙')
         defenderEntries.push({
           kind: 'defender',
           key,
@@ -84,7 +89,7 @@ export function mountAlbum(store, onClose) {
           color: FAMILY_COLORS[family] || '',
           unlocked,
           stars: 1,
-          tag: nightLocked ? 'Evolui à noite 🌙' : '☀️ Dia · ★ a ★★★',
+          tag,
           nightLocked,
         })
       }
@@ -99,7 +104,7 @@ export function mountAlbum(store, onClose) {
     for (const world of worlds) {
       const worldEntries = []
       for (const enemy of Object.values(ENEMY_CATALOG)) {
-        const stages = getEnemyStages(enemy.id)
+        const stages = getEnemyStages(enemy.id, world.id)
         const unlocked = vitrine || stages.some((s) => s <= state.unlockedStage)
         const enemyStars = enemy.bossStars || 1
         const skin = getEnemySkin(enemy.id, world.id)

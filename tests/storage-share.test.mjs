@@ -141,16 +141,19 @@ describe('storage.js sanitização', () => {
     ])
   })
 
-  it('paidKills: mantém apenas slotIds existentes nas stageCompositions efetivas', () => {
+  it('paidKills: mantém apenas chaves "<mundo>:<slotId>" existentes nas stageCompositions efetivas', () => {
     const adapter = {
       getItem: () =>
         JSON.stringify({
           schemaVersion: SCHEMA_VERSION,
-          unlockedStage: 1,
+          unlockedStage: 11,
           shells: 40,
           board: [],
-          paidKills: ['f1_cobra_1', 'slot_orfão'],
-          stageCompositions: { '1': [{ slotId: 'f1_cobra_1', enemyId: 'cobra', col: 1, row: 1, reward: 15 }] },
+          paidKills: ['dia:f1_cobra_1', 'noite:f11_cobra_1', 'f1_cobra_1', 'noite:slot_orfão'],
+          stageCompositions: {
+            '1': [{ slotId: 'f1_cobra_1', enemyId: 'cobra', col: 1, row: 1, reward: 30 }],
+            '11': [{ slotId: 'f11_cobra_1', enemyId: 'cobra', col: 1, row: 1, reward: 60 }],
+          },
           discoveredUnits: [],
           muted: false,
         }),
@@ -158,7 +161,7 @@ describe('storage.js sanitização', () => {
       removeItem: () => {},
     }
     const state = createStorage(adapter).load()
-    assert.deepStrictEqual(state.paidKills, ['f1_cobra_1']) // órfão removido
+    assert.deepStrictEqual(state.paidKills, ['dia:f1_cobra_1', 'noite:f11_cobra_1']) // legado sem prefixo e órfão removidos
   })
 
   it('discoveredUnits: mantém apenas chaves válidas', () => {

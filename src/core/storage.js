@@ -2,12 +2,12 @@
 // Interface: load(): SaveState, save(state): void, clear(): void sobre localStorage (chave dca_save_v1).
 // Encapsulado em try/catch com fallback em memória para modo privado/cota esgotada.
 
-import { FIXED_STAGE_COMPOSITIONS, MAX_STAGE, STAGE_META } from '../data/stages.js';
+import { FIXED_STAGE_COMPOSITIONS, MAX_STAGE, STAGE_META, paidKillKey } from '../data/stages.js';
 import { DEFENDER_FAMILIES, MAX_TIER, VALID_DISCOVERED_KEYS } from '../data/units.js';
 import { isValidStageComposition } from './stageGenerator.js';
 
 export const STORAGE_KEY = 'dca_save_v1';
-export const SCHEMA_VERSION = 3;
+export const SCHEMA_VERSION = 4;
 export const INITIAL_SHELLS = 40;
 export const INITIAL_UNLOCKED_STAGE = 1;
 export { MAX_STAGE };
@@ -154,11 +154,12 @@ export function sanitizeSave(raw) {
   }
   state.board = validBoard;
 
-  // 6. paidKills: apenas strings que correspondam a slotId existente nas stageCompositions efetivas
+  // 6. paidKills: apenas chaves "<mundo>:<slotId>" correspondentes às stageCompositions efetivas
   const allSlotIds = new Set();
   for (const key of Object.keys(state.stageCompositions)) {
+    const stageId = Number(key);
     for (const slot of state.stageCompositions[key]) {
-      allSlotIds.add(slot.slotId);
+      allSlotIds.add(paidKillKey(stageId, slot.slotId));
     }
   }
   if (Array.isArray(raw.paidKills)) {

@@ -1119,3 +1119,58 @@ body {
   font-size: 16px;
   margin-top: 2px;
 }
+
+/* Transição Dia -> Noite (F10) */
+.day-champion {
+  border-color: #4f64a8;
+  background: linear-gradient(180deg, #fffdf6 0%, #eef2ff 100%);
+}
+.day-champion .modal-title { color: #2b3a6e; }
+
+/* Tema escuro sutil para Praia à Noite (ondas 11-20) */
+body.theme-night {
+  background: #141c2e;
+  background-image:
+    radial-gradient(circle at 50% 0%, #243456 0%, transparent 55%),
+    radial-gradient(circle at 50% 100%, #0f1726 0%, transparent 55%);
+}
+body.theme-night #game-area {
+  background: #1b2438;
+}
+body.theme-night #arena-host {
+  background: #192338;
+}
+body.theme-night #hud-top,
+body.theme-night #hud-bottom {
+  background: #1d273d;
+  border-color: #334568;
+}
+body.theme-night .stage-badge {
+  color: #eef3ff;
+}
+body.theme-night .shells,
+body.theme-night .battle-timer,
+body.theme-night .btn-icon,
+body.theme-night .shop-btn {
+  background: #25334f;
+  color: #eef3ff;
+  border-color: #3d527a;
+}
+body.theme-night .shells {
+  color: #ffd369;
+}
+body.theme-night .shop-cost {
+  color: #ffbe73;
+}
+body.theme-night .battle-timer.urgent {
+  color: #ff9a96;
+  border-color: var(--red);
+  background: #421d23;
+}
+@media (hover: hover) {
+  body.theme-night .btn-icon:not(:disabled):hover,
+  body.theme-night .shop-btn:not(:disabled):hover {
+    background: #2f4063;
+    border-color: #6b8cc7;
+  }
+}

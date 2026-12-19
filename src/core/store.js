@@ -6,8 +6,8 @@ import { createStorage } from './storage.js';
 import { applyPurchase, applySell, applyFirstTimeKillReward, applyPostBattleOutcome, canBuyUnit, ensurePrepMinimumShells } from './economy.js';
 import { moveOrMergeOrSwap as boardMoveOrMergeOrSwap, findBuyCell, placeUnit, removeUnitAt, getMergeableCells } from './board.js';
 import { generateCampaignStages } from './stageGenerator.js';
-import { FIXED_STAGE_COMPOSITIONS, MAX_STAGE } from '../data/stages.js';
-import { worldOfStage, tierToSpeciesLevel } from '../data/units.js';
+import { FIXED_STAGE_COMPOSITIONS, MAX_STAGE, paidKillKey } from '../data/stages.js';
+import { DAY_MAX_STAGE, worldOfStage, tierToSpeciesLevel } from '../data/units.js';
 import { MAX_BATTLE_MS } from './sim.js';
 
 export const MODE_PREP = 'PREP';
@@ -268,9 +268,10 @@ export function createGameStore({
         // Buscar reward da composição da fase atual (antes de desbloquear próxima)
         const composition = next.stageCompositions[String(next.unlockedStage)] || [];
         const slot = composition.find((s) => s.slotId === slotId);
-        if (slot && !next.paidKills.includes(slotId)) {
+        const killKey = paidKillKey(next.unlockedStage, slotId);
+        if (slot && !next.paidKills.includes(killKey)) {
           next.shells += slot.reward;
-          next.paidKills.push(slotId);
+          next.paidKills.push(killKey);
         }
       }
     }
@@ -283,6 +284,7 @@ export function createGameStore({
       outcome,
       stageId: stageIdWon,
       shells: next.shells,
+      isDayChampion: outcome === 'WIN' && stageIdWon === DAY_MAX_STAGE,
       isChampion: outcome === 'WIN' && stageIdWon === MAX_STAGE,
       killedSlotIds: killedSlotIds || [],
       elapsedMs,

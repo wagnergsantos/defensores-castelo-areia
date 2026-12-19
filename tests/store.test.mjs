@@ -132,7 +132,7 @@ describe('GameStore', () => {
     assert.strictEqual(store.getState().shells, 10)
   })
 
-  it('finishBattle credita paidKills inéditos antes do piso (derrota)', () => {
+  it('finishBattle credita paidKills inéditos com prefixo de mundo antes do piso (derrota)', () => {
     const storage = makeStorage()
     const store = createGameStore({ storage })
     store.buyUnit('siri')
@@ -140,8 +140,8 @@ describe('GameStore', () => {
     // Cobras F1 pagam 15 cada na primeira morte
     store.finishBattle({ outcome: 'LOSS', killedSlotIds: ['f1_cobra_1', 'f1_cobra_2'] })
     const s = store.getState()
-    assert.ok(s.paidKills.includes('f1_cobra_1'))
-    assert.ok(s.paidKills.includes('f1_cobra_2'))
+    assert.ok(s.paidKills.includes('dia:f1_cobra_1'))
+    assert.ok(s.paidKills.includes('dia:f1_cobra_2'))
     // 1 siri comprado → shells 30; +15 +15 dos dois slots pagos = 60
     assert.strictEqual(s.shells, 60)
   })
@@ -284,7 +284,7 @@ describe('GameStore', () => {
     assert.deepStrictEqual(store.getState().bossHp, { hp: 0, maxHp: 5400, name: 'Javali Rei' })
   })
 
-  it(`Tela de Campeão: F5 e F9 não são campeão, vitória na F${MAX_STAGE} é campeão`, () => {
+  it(`Transição Dia→Noite e Campeão: F10 paga prêmio (isDayChampion), libera T4 na F11; campeão só na F${MAX_STAGE}`, () => {
     const baseSave = {
       ...createDefaultSave(),
       unlockedStage: 5,
@@ -297,32 +297,68 @@ describe('GameStore', () => {
     }
     const store = createGameStore({ storage })
 
-    // Vencer Fase 5 (mini-chefe)
+    // Vencer Fase 5 (mini-chefe do dia)
     store.startBattle()
     store.finishBattle({ outcome: 'WIN', killedSlotIds: ['f5_javali_1'] })
     const r5 = store.getState().lastResult
     assert.strictEqual(r5.stageId, 5)
+    assert.strictEqual(r5.isDayChampion, false)
     assert.strictEqual(r5.isChampion, false)
     assert.strictEqual(store.getState().unlockedStage, 6)
-    assert.ok(store.getState().paidKills.includes('f5_javali_1'))
+    assert.ok(store.getState().paidKills.includes('dia:f5_javali_1'))
     assert.ok(store.getState().shells > 40)
 
-    // Avançar até F9 e vencer F10
-    const save9 = { ...createDefaultSave(), unlockedStage: 9, board: [{ cell: 0, familyId: 'siri', tier: 3 }] }
-    const store9 = createGameStore({
-      storage: { load: () => JSON.parse(JSON.stringify(save9)), save: () => {}, clear: () => {} },
+    // Vencer F10: transição Dia -> Noite (isDayChampion: true, isChampion: false), paga prêmio de 60c e preserva time
+    const save10 = {
+      ...createDefaultSave(),
+      unlockedStage: 10,
+      shells: 25,
+      board: [
+        { cell: 0, familyId: 'siri', tier: 3 },
+        { cell: 1, familyId: 'siri', tier: 3 },
+      ],
+    }
+    const store10 = createGameStore({
+      storage: { load: () => JSON.parse(JSON.stringify(save10)), save: () => {}, clear: () => {} },
     })
-    store9.startBattle()
-    store9.finishBattle({ outcome: 'WIN', killedSlotIds: [] })
-    assert.strictEqual(store9.getState().lastResult.isChampion, false)
-    assert.strictEqual(store9.getState().unlockedStage, 10)
+    store10.startBattle()
+    const f10Slots = FIXED_STAGE_COMPOSITIONS['10'].map((s) => s.slotId)
+    store10.finishBattle({ outcome: 'WIN', killedSlotIds: f10Slots })
+    const r10 = store10.getState().lastResult
+    assert.strictEqual(r10.stageId, 10)
+    assert.strictEqual(r10.isDayChampion, true)
+    assert.strictEqual(r10.isChampion, false)
+    assert.strictEqual(store10.getState().unlockedStage, 11)
+    assert.strictEqual(store10.getState().shells, 85) // 25 + 60 do prêmio da F10
+    assert.strictEqual(store10.getState().board.length, 2)
 
-    store9.retryOrContinue()
-    store9.startBattle()
-    store9.finishBattle({ outcome: 'WIN', killedSlotIds: [] })
-    const r10 = store9.getState().lastResult
-    assert.strictEqual(r10.stageId, MAX_STAGE)
-    assert.strictEqual(r10.isChampion, true)
+    // Entrar na F11 e fundir T3+T3 -> T4 imediatamente
+    store10.retryOrContinue()
+    const mergeRes = store10.moveOrMergeOrSwap(0, 1)
+    assert.strictEqual(mergeRes.ok, true)
+    assert.strictEqual(mergeRes.action, 'MERGE')
+    assert.strictEqual(mergeRes.mergedUnit.tier, 4)
+
+    // Derrota na Noite (F15 e F20) garante piso de 10 conchas
+    const save15 = { ...createDefaultSave(), unlockedStage: 15, shells: 0, board: [{ cell: 0, familyId: 'siri', tier: 4 }] }
+    const store15 = createGameStore({
+      storage: { load: () => JSON.parse(JSON.stringify(save15)), save: () => {}, clear: () => {} },
+    })
+    store15.startBattle()
+    store15.finishBattle({ outcome: 'LOSS', killedSlotIds: [] })
+    assert.strictEqual(store15.getState().shells, 10)
+
+    // Vencer F20: único momento com isChampion: true
+    const save20 = { ...createDefaultSave(), unlockedStage: MAX_STAGE, shells: 100, board: [{ cell: 0, familyId: 'siri', tier: 6 }] }
+    const store20 = createGameStore({
+      storage: { load: () => JSON.parse(JSON.stringify(save20)), save: () => {}, clear: () => {} },
+    })
+    store20.startBattle()
+    store20.finishBattle({ outcome: 'WIN', killedSlotIds: [] })
+    const r20 = store20.getState().lastResult
+    assert.strictEqual(r20.stageId, MAX_STAGE)
+    assert.strictEqual(r20.isDayChampion, false)
+    assert.strictEqual(r20.isChampion, true)
   })
 
   it('resetProgress (useStageGenerator=false) usa composições fixas', () => {
