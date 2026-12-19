@@ -37,7 +37,14 @@ npm run balance  # runner CLI de balanceamento
 - `src/ui/` — controladores de UI DOM (`hud.js`, `album.js`, `debugBar.js`, `sharedArmyModal.js`)
 - `scripts/` — `balance.mjs` (runner de balanceamento Node) e utilitários de simulação/assets
 - `tests/` — testes unitários (`node:test`) e `smoke-runner.mjs` (fora do `npm test`)
-- `public/` — arquivos estáticos públicos (sprites WebP, áudio `.mp3`/`.m4a`, `og-cover-v3.jpg`, `favicon.svg`)
+- `public/` — arquivos estáticos públicos (sprites WebP, áudio `.mp3`/`.m4a`, `og-cover-v3.jpg`, `favicon.svg`). Sprites em `public/assets/sprites/` seguem o padrão:
+  - `herois/` — defensores (`siri-1..3`, `gaivota-1..3`, `polvo-1..3`)
+  - `castelo/` — estados do castelo (`intacto`, `rachado`, `desmoronado`)
+  - `fundos/` — fundos de arena por mundo (`praia-bg.webp`, `praia-noite-bg.webp`)
+  - `cards/` — cards dos chefões (`card-*.webp`)
+  - `viloes/<mundo>/` — inimigos e chefes por mundo (`dia/`, `noite/`)
+  - **Regra:** mundo novo nasce em `viloes/<mundo>/`, fundo em `fundos/`, card em `cards/`.
+- `docs/assets-futuros/` — rascunhos e sprites de mundos futuros fora do bundle de produção (`manguezal/`, `vulcao/`).
 - `.agents/skills/` e `skills-lock.json` — skills oficiais do Phaser 4
 
 ## Versões e etapas

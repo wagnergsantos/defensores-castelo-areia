@@ -1,6 +1,14 @@
 // Defensores do Castelo de Areia — Catálogo único de unidades e dados canônicos (JS puro, sem DOM/Phaser).
 // Fonte única de verdade para defensores, inimigos, chefes, sprites, badges, falas,
 // regras de geração e comportamentos declarativos (targeting, attackFx, world).
+//
+// Padrão de organização dos sprites em public/assets/sprites/:
+//   herois/         — defensores (siri-1..3, gaivota-1..3, polvo-1..3)
+//   castelo/        — estados do castelo (intacto, rachado, desmoronado)
+//   fundos/         — fundos de arena por mundo (ex.: praia-bg.webp, praia-noite-bg.webp)
+//   cards/          — cards de apresentação dos chefões (card-*.webp)
+//   viloes/<mundo>/ — inimigos e chefes por mundo (ex.: viloes/dia/, viloes/noite/)
+// Regra para expansão: mundo novo nasce em viloes/<mundo>/, fundo em fundos/, card em cards/.
 
 export const MAX_TIER = 6;
 export const DAY_MAX_TIER = 3;
@@ -40,19 +48,19 @@ export const DEFENDER_CATALOG = {
       1: {
         name: 'Siri',
         quote: 'Pinças afiadas, coração de concha.',
-        sprite: 'assets/sprites/siri-1.webp',
+        sprite: 'assets/sprites/herois/siri-1.webp',
         badge: { code: 'S1', label: 'Siri', fill: '#e85d5d' },
       },
       2: {
         name: 'Caranguejo-Aranha',
         quote: 'Pernas bem compridas para alcançar e espantar quem tentar passar!',
-        sprite: 'assets/sprites/siri-2.webp',
+        sprite: 'assets/sprites/herois/siri-2.webp',
         badge: { code: 'S2', label: 'Carang.', fill: '#d94848' },
       },
       3: {
         name: 'Caranguejo Abissal',
         quote: 'As luzinhas do fundo do mar vieram defender a praia.',
-        sprite: 'assets/sprites/siri-3.webp',
+        sprite: 'assets/sprites/herois/siri-3.webp',
         badge: { code: 'S3', label: 'Abissal', fill: '#b83232' },
       },
     },
@@ -69,19 +77,19 @@ export const DEFENDER_CATALOG = {
       1: {
         name: 'Gaivota',
         quote: 'Bico afiado e olho vivo! A minha praia, ninguém invade!',
-        sprite: 'assets/sprites/gaivota-1.webp',
+        sprite: 'assets/sprites/herois/gaivota-1.webp',
         badge: { code: 'G1', label: 'Gaivota', fill: '#7ab3ff' },
       },
       2: {
         name: 'Albatroz',
         quote: 'Quando bate as asas, até o guarda-sol sai voando!',
-        sprite: 'assets/sprites/gaivota-2.webp',
+        sprite: 'assets/sprites/herois/gaivota-2.webp',
         badge: { code: 'G2', label: 'Albatroz', fill: '#4d94ff' },
       },
       3: {
         name: 'Pássaro da Tempestade',
         quote: 'Trouxe nuvem, raio e vento forte... mas só para lavar a areia e espantar a bagunça!',
-        sprite: 'assets/sprites/gaivota-3.webp',
+        sprite: 'assets/sprites/herois/gaivota-3.webp',
         badge: { code: 'G3', label: 'Tempest.', fill: '#2563eb' },
       },
     },
@@ -98,19 +106,19 @@ export const DEFENDER_CATALOG = {
       1: {
         name: 'Lula',
         quote: 'Tinta na areia, mistério no mar... sumo de fininho, sem rastro deixar!',
-        sprite: 'assets/sprites/polvo-1.webp',
+        sprite: 'assets/sprites/herois/polvo-1.webp',
         badge: { code: 'L1', label: 'Lula', fill: '#b36bff' },
       },
       2: {
         name: 'Polvo',
         quote: 'Oito braços: quatro pra defender e quatro pra fazer castelinho!',
-        sprite: 'assets/sprites/polvo-2.webp',
+        sprite: 'assets/sprites/herois/polvo-2.webp',
         badge: { code: 'P2', label: 'Polvo', fill: '#9333ea' },
       },
       3: {
         name: 'Kraken',
         quote: 'Nas profundezas do mar, eu acordo pra areia guardar.',
-        sprite: 'assets/sprites/polvo-3.webp',
+        sprite: 'assets/sprites/herois/polvo-3.webp',
         badge: { code: 'K3', label: 'Kraken', fill: '#6b21a8' },
       },
     },
@@ -150,12 +158,12 @@ export const ENEMY_CATALOG = {
     skins: {
       dia: {
         name: 'Cobra Coral',
-        sprite: 'assets/sprites/cobra-coral.webp',
+        sprite: 'assets/sprites/viloes/dia/cobra-coral.webp',
         quote: 'Anéis de aviso: vermelho, amarelo... chegou perto, levou bote!',
       },
       noite: {
         name: 'Cobra Malandra',
-        sprite: 'assets/sprites/cobra-noite.webp',
+        sprite: 'assets/sprites/viloes/noite/cobra-noite.webp',
         quote: 'Super rápida e esperta, desliza pela areia antes que você possa piscar!',
       },
     },
@@ -171,12 +179,12 @@ export const ENEMY_CATALOG = {
     skins: {
       dia: {
         name: 'Árvore Malvada',
-        sprite: 'assets/sprites/arvore.webp',
+        sprite: 'assets/sprites/viloes/dia/arvore.webp',
         quote: 'Anda devagarinho, mas é mais teimosa que raiz presa no balde!',
       },
       noite: {
         name: 'Árvore Malvada',
-        sprite: 'assets/sprites/arvore-noite.webp',
+        sprite: 'assets/sprites/viloes/noite/arvore-noite.webp',
         quote: 'Anda devagarinho, mas é mais teimosa que raiz presa no balde!',
       },
     },
@@ -192,12 +200,12 @@ export const ENEMY_CATALOG = {
     skins: {
       dia: {
         name: 'Macaco-prego',
-        sprite: 'assets/sprites/macaco.webp',
+        sprite: 'assets/sprites/viloes/dia/macaco.webp',
         quote: 'De longe, jogando frutinha! Nem adianta esconder o lanche!',
       },
       noite: {
         name: 'Coruja Sombria',
-        sprite: 'assets/sprites/coruja.webp',
+        sprite: 'assets/sprites/viloes/noite/coruja.webp',
         quote: 'Fica acordada a noite toda, de olhinho bem aberto lá no fundão!',
       },
     },
@@ -213,12 +221,12 @@ export const ENEMY_CATALOG = {
     skins: {
       dia: {
         name: 'Jabuti',
-        sprite: 'assets/sprites/jabuti.webp',
+        sprite: 'assets/sprites/viloes/dia/jabuti.webp',
         quote: 'Casco duro, passo lento e paciência zero com castelo alheio!',
       },
       noite: {
         name: 'Tatu-bola',
-        sprite: 'assets/sprites/tatu.webp',
+        sprite: 'assets/sprites/viloes/noite/tatu.webp',
         quote: 'Armadura natural, bola perfeita! Tenta me derrubar que vai cansar!',
       },
     },
@@ -234,15 +242,15 @@ export const ENEMY_CATALOG = {
     skins: {
       dia: {
         name: 'Capivara Colossal',
-        sprite: 'assets/sprites/capivara.webp',
-        card: 'assets/sprites/card-capivara.webp',
+        sprite: 'assets/sprites/viloes/dia/capivara.webp',
+        card: 'assets/sprites/cards/card-capivara.webp',
         quote: 'Pisada de capivara levanta areia até o outro lado da praia!',
         ability: { name: 'Mordida Múltipla', vfx: 'multi_bite' },
       },
       noite: {
         name: 'Javali Colossal',
-        sprite: 'assets/sprites/javali.webp',
-        card: 'assets/sprites/card-javali.webp',
+        sprite: 'assets/sprites/viloes/noite/javali.webp',
+        card: 'assets/sprites/cards/card-javali.webp',
         quote: 'Quando dá uma pisada, voa areia até dentro do lanche!',
         ability: { name: 'Pisada', vfx: 'stomp' },
       },
@@ -263,15 +271,15 @@ export const ENEMY_CATALOG = {
     skins: {
       dia: {
         name: 'Onça Rainha',
-        sprite: 'assets/sprites/onca-rainha.webp',
-        card: 'assets/sprites/card-onca-rainha.webp',
+        sprite: 'assets/sprites/viloes/dia/onca-rainha.webp',
+        card: 'assets/sprites/cards/card-onca-rainha.webp',
         quote: 'Rainha da floresta de coroa dourada — rugiu, todo mundo treme!',
         ability: { name: 'Garra Giratória', vfx: 'claw_spin' },
       },
       noite: {
         name: 'Javali Rei',
-        sprite: 'assets/sprites/javali-rei.webp',
-        card: 'assets/sprites/card-javali-rei.webp',
+        sprite: 'assets/sprites/viloes/noite/javali-rei.webp',
+        card: 'assets/sprites/cards/card-javali-rei.webp',
         quote: 'Chegou de jaqueta de espinhos achando que é dono da praia toda!',
         ability: { name: 'Pisada', vfx: 'stomp' },
       },
@@ -480,15 +488,15 @@ export const CASTLE_TEXTURE_KEYS = { intact: 'castle_intact', cracked: 'castle_c
 // display 276x174 na arena, alinhados pela base). Chave de textura -> caminho
 // em public/. Se um arquivo falhar, o BootScene desenha o castelo programático.
 export const CASTLE_SPRITES = {
-  castle_intact: 'assets/sprites/castelo-intacto.webp',
-  castle_cracked: 'assets/sprites/castelo-rachado.webp',
-  castle_collapsed: 'assets/sprites/castelo-desmoronado.webp',
+  castle_intact: 'assets/sprites/castelo/castelo-intacto.webp',
+  castle_cracked: 'assets/sprites/castelo/castelo-rachado.webp',
+  castle_collapsed: 'assets/sprites/castelo/castelo-desmoronado.webp',
 };
 export const BEACH_BG_TEXTURE_KEY = 'beach_bg';
 
 // Fundo da praia da arena (720x960, medidas lógicas do canvas): floresta no
 // topo, areia limpa no centro para o grid, mar na faixa de baixo. Se o
 // arquivo falhar, o BootScene desenha o fundo programático como fallback.
-export const BEACH_BG_SPRITE = 'assets/sprites/praia-bg.webp';
+export const BEACH_BG_SPRITE = 'assets/sprites/fundos/praia-bg.webp';
 export const NIGHT_BG_TEXTURE_KEY = 'beach_night_bg';
-export const NIGHT_BG_SPRITE = 'assets/sprites/praia-noite-bg.webp';
+export const NIGHT_BG_SPRITE = 'assets/sprites/fundos/praia-noite-bg.webp';
