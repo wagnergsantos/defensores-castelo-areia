@@ -28,7 +28,7 @@ const WIN_TARGETS = {
 
 const FORMATIONS_PER_STAGE = 100
 const FAMILIES = ['siri', 'gaivota', 'polvo']
-const LEVELS = [1, 2, 3]
+const TIERS = [1, 2, 3]
 
 function randomFormation(rng, budget) {
   const board = []
@@ -44,13 +44,13 @@ function randomFormation(rng, budget) {
   for (const cell of cells) {
     const remaining = budget - spent
     if (remaining < 10) break
-    const affordableLevels = LEVELS.filter((lvl) => [10, 20, 40][lvl - 1] <= remaining)
-    if (affordableLevels.length === 0) break
+    const affordableTiers = TIERS.filter((t) => [10, 20, 40][t - 1] <= remaining)
+    if (affordableTiers.length === 0) break
 
     const family = FAMILIES[Math.floor(rng() * FAMILIES.length)]
-    const level = affordableLevels[Math.floor(rng() * affordableLevels.length)]
-    const cost = [10, 20, 40][level - 1]
-    board.push({ cell, familyId: family, level })
+    const tier = affordableTiers[Math.floor(rng() * affordableTiers.length)]
+    const cost = [10, 20, 40][tier - 1]
+    board.push({ cell, familyId: family, tier })
     spent += cost
   }
 
@@ -59,11 +59,11 @@ function randomFormation(rng, budget) {
   while (budget - spent >= 10 && guard < 60) {
     guard += 1
     const rem = budget - spent
-    const upgradable = board.filter((u) => (u.level === 1 && rem >= 10) || (u.level === 2 && rem >= 20))
+    const upgradable = board.filter((u) => (u.tier === 1 && rem >= 10) || (u.tier === 2 && rem >= 20))
     if (upgradable.length === 0) break
     const pick = upgradable[Math.floor(rng() * upgradable.length)]
-    pick.level += 1
-    spent += pick.level === 2 ? 10 : 20
+    pick.tier += 1
+    spent += pick.tier === 2 ? 10 : 20
   }
 
   return board
@@ -151,38 +151,38 @@ async function main() {
     }
   }
 
-  // Cenário de teto na Fase 10 (10×Nv3 alcançável sem banco + 12×Nv3 máximo)
-  console.log('\n=== Cenário de teto (Fase 10, 10×Nv3 e 12×Nv3) ===')
+  // Cenário de teto na Fase 10 (10×T3 alcançável sem banco + 12×T3 máximo no dia)
+  console.log('\n=== Cenário de teto (Fase 10, 10×T3 e 12×T3) ===')
   const board10Nv3 = [
-    { cell: 0, familyId: 'siri', level: 3 },
-    { cell: 1, familyId: 'siri', level: 3 },
-    { cell: 2, familyId: 'siri', level: 3 },
-    { cell: 3, familyId: 'siri', level: 3 },
-    { cell: 4, familyId: 'gaivota', level: 3 },
-    { cell: 5, familyId: 'gaivota', level: 3 },
-    { cell: 6, familyId: 'gaivota', level: 3 },
-    { cell: 8, familyId: 'polvo', level: 3 },
-    { cell: 9, familyId: 'polvo', level: 3 },
-    { cell: 10, familyId: 'polvo', level: 3 },
+    { cell: 0, familyId: 'siri', tier: 3 },
+    { cell: 1, familyId: 'siri', tier: 3 },
+    { cell: 2, familyId: 'siri', tier: 3 },
+    { cell: 3, familyId: 'siri', tier: 3 },
+    { cell: 4, familyId: 'gaivota', tier: 3 },
+    { cell: 5, familyId: 'gaivota', tier: 3 },
+    { cell: 6, familyId: 'gaivota', tier: 3 },
+    { cell: 8, familyId: 'polvo', tier: 3 },
+    { cell: 9, familyId: 'polvo', tier: 3 },
+    { cell: 10, familyId: 'polvo', tier: 3 },
   ]
   const { state: c10State, events: c10Events } = runBattleToEnd(board10Nv3, 10, FIXED_STAGE_COMPOSITIONS['10'])
   const c10End = c10Events.find((e) => e.type === 'BATTLE_END')
   console.log(
-    `10×Nv3 (400c): ${c10End.outcome}, duração: ${c10End.elapsedMs}ms, timeouts: ${c10End.elapsedMs >= 45000 ? 1 : 0}`
+    `10×T3 (400c): ${c10End.outcome}, duração: ${c10End.elapsedMs}ms, timeouts: ${c10End.elapsedMs >= 45000 ? 1 : 0}`
   )
   if (c10State.outcome === 'LOSS' || c10End.elapsedMs >= 45000) {
-    console.log('  AVISO: 10×Nv3 falhou ou deu timeout na F10')
+    console.log('  AVISO: 10×T3 falhou ou deu timeout na F10')
     allOk = false
   }
 
   const fullBoard = []
   for (let cell = 0; cell < 12; cell += 1) {
-    fullBoard.push({ cell, familyId: FAMILIES[cell % 3], level: 3 })
+    fullBoard.push({ cell, familyId: FAMILIES[cell % 3], tier: 3 })
   }
   const { state: ceilingState, events: ceilingEvents } = runBattleToEnd(fullBoard, 10, FIXED_STAGE_COMPOSITIONS['10'])
   const ceilingEnd = ceilingEvents.find((e) => e.type === 'BATTLE_END')
   console.log(
-    `12×Nv3 (480c): ${ceilingEnd.outcome}, duração: ${ceilingEnd.elapsedMs}ms, timeouts: ${ceilingEnd.elapsedMs >= 45000 ? 1 : 0}`
+    `12×T3 (480c): ${ceilingEnd.outcome}, duração: ${ceilingEnd.elapsedMs}ms, timeouts: ${ceilingEnd.elapsedMs >= 45000 ? 1 : 0}`
   )
   if (ceilingState.outcome === 'LOSS' && ceilingEnd.elapsedMs >= 45000) {
     console.log('  AVISO: timeout no cenário de teto — considerar reduzir HP do Javali Rei')

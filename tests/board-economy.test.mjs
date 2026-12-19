@@ -4,7 +4,7 @@
 
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import { findBuyCell, placeUnit, moveOrMergeOrSwap, gridToCell, cellToGrid, removeUnitAt, getMergeableCells } from '../src/core/board.js'
+import { findBuyCell, placeUnit, moveOrMergeOrSwap, findMergeResult, isMergeBlockedByWorld, gridToCell, cellToGrid, removeUnitAt, getMergeableCells } from '../src/core/board.js'
 import {
   applyPurchase,
   applySell,
@@ -42,12 +42,12 @@ describe('board.js', () => {
   })
 
   it('quando a linha prioritária está cheia, usa a primeira célula livre restante', () => {
-    const board = [0, 1, 2, 3].map((c) => ({ cell: c, familyId: 'siri', level: 1 }))
+    const board = [0, 1, 2, 3].map((c) => ({ cell: c, familyId: 'siri', tier: 1 }))
     assert.strictEqual(findBuyCell(board, 'siri'), 4)
   })
 
   it('tabuleiro cheio bloqueia compra (retorna -1)', () => {
-    const board = Array.from({ length: 12 }, (_, i) => ({ cell: i, familyId: 'siri', level: 1 }))
+    const board = Array.from({ length: 12 }, (_, i) => ({ cell: i, familyId: 'siri', tier: 1 }))
     assert.strictEqual(findBuyCell(board, 'siri'), -1)
   })
 
@@ -79,7 +79,7 @@ describe('board.js', () => {
     assert.strictEqual(res.board[0].cell, 5)
   })
 
-  it('moveOrMergeOrSwap: MERGE para par idêntico (Nv1+Nv1→Nv2)', () => {
+  it('moveOrMergeOrSwap: MERGE para par idêntico (T1+T1→T2)', () => {
     const board = placeUnit([], 0, 'siri', 1)
     const board2 = placeUnit(board, 1, 'siri', 1)
     const res = moveOrMergeOrSwap(board2, 0, 1)
@@ -87,16 +87,54 @@ describe('board.js', () => {
     assert.strictEqual(res.board.length, 1)
     assert.strictEqual(res.board[0].cell, 1)
     assert.strictEqual(res.board[0].familyId, 'siri')
-    assert.strictEqual(res.board[0].level, 2)
-    assert.strictEqual(res.mergedUnit.level, 2)
+    assert.strictEqual(res.board[0].tier, 2)
+    assert.strictEqual(res.mergedUnit.tier, 2)
   })
 
-  it('moveOrMergeOrSwap: MERGE para Nv2+Nv2→Nv3', () => {
+  it('moveOrMergeOrSwap: MERGE para T2+T2→T3 no dia', () => {
     const board = placeUnit([], 0, 'siri', 2)
     const board2 = placeUnit(board, 1, 'siri', 2)
-    const res = moveOrMergeOrSwap(board2, 0, 1)
+    const res = moveOrMergeOrSwap(board2, 0, 1, { world: 'dia' })
     assert.strictEqual(res.action, 'MERGE')
-    assert.strictEqual(res.board[0].level, 3)
+    assert.strictEqual(res.board[0].tier, 3)
+  })
+
+  it('trava do mundo dia no tier 3: T3+T3 faz SWAP com mergeBlockedByWorld e getMergeableCells retorna []', () => {
+    const board = [
+      { cell: 0, familyId: 'siri', tier: 3 },
+      { cell: 1, familyId: 'siri', tier: 3 },
+    ]
+    assert.strictEqual(findMergeResult(board[0], board[1], { world: 'dia' }), null)
+    assert.strictEqual(isMergeBlockedByWorld(board[0], board[1], 'dia'), true)
+    assert.deepStrictEqual(getMergeableCells(board, 0, { world: 'dia' }), [])
+
+    const res = moveOrMergeOrSwap(board, 0, 1, { world: 'dia' })
+    assert.strictEqual(res.action, 'SWAP')
+    assert.strictEqual(res.mergeBlockedByWorld, true)
+    assert.strictEqual(res.board.length, 2)
+  })
+
+  it('mundo noite libera fusão 3→4→5→6 e trava no tier 6 (teto máximo)', () => {
+    for (let t = 3; t <= 5; t += 1) {
+      const board = [
+        { cell: 0, familyId: 'polvo', tier: t },
+        { cell: 1, familyId: 'polvo', tier: t },
+      ]
+      assert.deepStrictEqual(getMergeableCells(board, 0, { world: 'noite' }), [1])
+      const res = moveOrMergeOrSwap(board, 0, 1, { world: 'noite' })
+      assert.strictEqual(res.action, 'MERGE')
+      assert.strictEqual(res.mergedUnit.tier, t + 1)
+    }
+
+    const capBoard = [
+      { cell: 0, familyId: 'polvo', tier: 6 },
+      { cell: 1, familyId: 'polvo', tier: 6 },
+    ]
+    assert.strictEqual(isMergeBlockedByWorld(capBoard[0], capBoard[1], 'noite'), false)
+    assert.deepStrictEqual(getMergeableCells(capBoard, 0, { world: 'noite' }), [])
+    const capRes = moveOrMergeOrSwap(capBoard, 0, 1, { world: 'noite' })
+    assert.strictEqual(capRes.action, 'SWAP')
+    assert.strictEqual(capRes.mergeBlockedByWorld, undefined)
   })
 
   it('moveOrMergeOrSwap: SWAP para unidades diferentes', () => {
@@ -127,10 +165,10 @@ describe('board.js', () => {
     assert.strictEqual(resHigh.board[0].cell, 0)
   })
 
-  it('getMergeableCells: retorna [] para unidade nível 3 (máximo)', () => {
+  it('getMergeableCells: retorna [] no teto do dia (tier 3)', () => {
     const board = [
-      { cell: 0, familyId: 'siri', level: 3 },
-      { cell: 1, familyId: 'siri', level: 3 },
+      { cell: 0, familyId: 'siri', tier: 3 },
+      { cell: 1, familyId: 'siri', tier: 3 },
     ]
     assert.deepStrictEqual(getMergeableCells(board, 0), [])
   })
@@ -149,7 +187,7 @@ describe('economy.js', () => {
   })
 
   it('canBuyUnit: false se tabuleiro cheio', () => {
-    const board = Array.from({ length: 12 }, (_, i) => ({ cell: i, familyId: 'siri', level: 1 }))
+    const board = Array.from({ length: 12 }, (_, i) => ({ cell: i, familyId: 'siri', tier: 1 }))
     const state = makeState({ board })
     assert.strictEqual(canBuyUnit(state).ok, false)
     assert.strictEqual(canBuyUnit(state).reason, 'board_full')
@@ -164,9 +202,9 @@ describe('economy.js', () => {
     assert.ok(res.state.discoveredUnits.includes('siri:1'))
   })
 
-  it('applySell: devolve 50% do investido (Nv1=5, Nv2=10, Nv3=20)', () => {
-    for (const [level, expected] of [[1, 5], [2, 10], [3, 20]]) {
-      const state = makeState({ board: [{ cell: 0, familyId: 'siri', level }] })
+  it('applySell: devolve 50% do investido para todos os tiers 1..6 (5, 10, 20, 40, 80, 160)', () => {
+    for (const [tier, expected] of [[1, 5], [2, 10], [3, 20], [4, 40], [5, 80], [6, 160]]) {
+      const state = makeState({ board: [{ cell: 0, familyId: 'siri', tier }] })
       const res = applySell(state, 0)
       assert.strictEqual(res.ok, true)
       assert.strictEqual(res.sellValue, expected)
@@ -222,7 +260,7 @@ describe('economy.js', () => {
   })
 
   it('ensurePrepMinimumShells: tabuleiro não vazio não altera shells', () => {
-    const state = makeState({ board: [{ cell: 0, familyId: 'siri', level: 1 }], shells: 3 })
+    const state = makeState({ board: [{ cell: 0, familyId: 'siri', tier: 1 }], shells: 3 })
     const next = ensurePrepMinimumShells(state)
     assert.strictEqual(next.shells, 3)
   })

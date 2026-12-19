@@ -2,15 +2,29 @@
 // Fonte única de verdade para defensores, inimigos, chefes, sprites, badges, falas,
 // regras de geração e comportamentos declarativos (targeting, attackFx, world).
 
-export const LEVEL_MULTIPLIERS = [1.0, 2.2, 4.8]; // índice 0 = nível 1
+export const MAX_TIER = 6;
+export const DAY_MAX_TIER = 3;
+export const NIGHT_MAX_TIER = 6;
+
+export const TIER_CONFIG = {
+  1: { tier: 1, speciesLevel: 1, stars: 1, multiplier: 1.0, investedCost: 10, scale: 0.85, world: 'dia' },
+  2: { tier: 2, speciesLevel: 1, stars: 2, multiplier: 1.7, investedCost: 20, scale: 0.92, world: 'dia' },
+  3: { tier: 3, speciesLevel: 1, stars: 3, multiplier: 2.9, investedCost: 40, scale: 1.00, world: 'dia' },
+  4: { tier: 4, speciesLevel: 2, stars: 1, multiplier: 4.8, investedCost: 80, scale: 1.08, world: 'noite' },
+  5: { tier: 5, speciesLevel: 2, stars: 2, multiplier: 7.0, investedCost: 160, scale: 1.16, world: 'noite' },
+  6: { tier: 6, speciesLevel: 3, stars: 1, multiplier: 10.0, investedCost: 320, scale: 1.25, world: 'noite' },
+};
+
+export const TIER_MULTIPLIERS = [1.0, 1.7, 2.9, 4.8, 7.0, 10.0]; // índice 0 = tier 1
+export const LEVEL_MULTIPLIERS = TIER_MULTIPLIERS;
 
 export const BUY_COST = 10;
 export const INITIAL_SHELLS = 40;
 export const DEFEAT_FLOOR_SHELLS = 10;
 export const PREP_MIN_SHELLS = 10;
 
-// Escala visual por nível (multiplicador sobre o tamanho base ~92 px em Nv2)
-export const DEFENDER_SCALE = { 1: 0.85, 2: 1.0, 3: 1.25 };
+// Escala visual por tier (cresce suave do tier 1 ao 6)
+export const DEFENDER_SCALE = { 1: 0.85, 2: 0.92, 3: 1.0, 4: 1.08, 5: 1.16, 6: 1.25 };
 
 // Catálogo único dos defensores (chaves = familyId)
 export const DEFENDER_CATALOG = {
@@ -220,11 +234,13 @@ export const ENEMY_CATALOG = {
       dia: {
         name: 'Capivara Colossal',
         sprite: 'assets/sprites/capivara.webp',
+        card: 'assets/sprites/card-capivara.webp',
         quote: 'Pisada de capivara levanta areia até o outro lado da praia!',
       },
       noite: {
         name: 'Javali Colossal',
         sprite: 'assets/sprites/javali.webp',
+        card: 'assets/sprites/card-javali.webp',
         quote: 'Quando dá uma pisada, voa areia até dentro do lanche!',
       },
     },
@@ -235,6 +251,10 @@ export const ENEMY_CATALOG = {
     bossStars: 2,
     rewardPower: 8,
     scale: 2.0,
+    ability: {
+      name: 'Pisada em área',
+      description: 'A cada 3 ataques, causa 40 de dano em área ao redor do alvo.',
+    },
     stomp: { primaryDamage: 85, splashDamage: 40, radius: 1.5, firstAttack: 1, everyAttacks: 3 },
     stats: { hp: 3400, damage: 85, attackIntervalMs: 1500, range: 1.2, speed: 0.6, ranged: false, armor: 0 },
   },
@@ -245,11 +265,13 @@ export const ENEMY_CATALOG = {
       dia: {
         name: 'Onça Rainha',
         sprite: 'assets/sprites/onca-rainha.webp',
+        card: 'assets/sprites/card-onca-rainha.webp',
         quote: 'Rainha da floresta de coroa dourada — rugiu, todo mundo treme!',
       },
       noite: {
         name: 'Javali Rei',
         sprite: 'assets/sprites/javali-rei.webp',
+        card: 'assets/sprites/card-javali-rei.webp',
         quote: 'Chegou de jaqueta de espinhos achando que é dono da praia toda!',
       },
     },
@@ -260,6 +282,10 @@ export const ENEMY_CATALOG = {
     bossStars: 3,
     rewardPower: 0,
     scale: 2.2,
+    ability: {
+      name: 'Pisada em área',
+      description: 'A cada 3 ataques, causa 70 de dano em área ao redor do alvo.',
+    },
     stomp: { primaryDamage: 122, splashDamage: 70, radius: 1.7, firstAttack: 1, everyAttacks: 3 },
     stats: { hp: 5100, damage: 122, attackIntervalMs: 1500, range: 1.2, speed: 0.6, ranged: false, armor: 0 },
   },
@@ -311,15 +337,50 @@ export const DEFENDER_SPRITES = Object.fromEntries(
   )
 );
 
-export function getDefenderStats(familyId, level) {
+export function maxTierForWorld(world = 'dia') {
+  return world === 'noite' ? NIGHT_MAX_TIER : DAY_MAX_TIER;
+}
+
+export function getTierMeta(tier) {
+  return TIER_CONFIG[tier] || TIER_CONFIG[1];
+}
+
+export function tierToSpeciesLevel(tier) {
+  return getTierMeta(tier).speciesLevel;
+}
+
+export function tierToStars(tier) {
+  return getTierMeta(tier).stars;
+}
+
+export function defenderTextureKeyForTier(familyId, tier) {
+  return defenderTextureKey(familyId, tierToSpeciesLevel(tier));
+}
+
+const INVESTED_COST_BY_TIER = [10, 20, 40, 80, 160, 320]; // tiers 1..6
+
+export function getUnitInvestedCost(tier) {
+  return INVESTED_COST_BY_TIER[tier - 1] || BUY_COST;
+}
+
+export function getUnitSellValue(tier) {
+  return Math.round(getUnitInvestedCost(tier) * 0.5);
+}
+
+export function getDefenderStats(familyId, tier) {
   const def = DEFENDER_CATALOG[familyId];
   const base = def?.baseStats;
-  const mult = LEVEL_MULTIPLIERS[level - 1] || 1.0;
+  const meta = getTierMeta(tier);
+  const speciesLevel = meta.speciesLevel;
+  const species = def?.levels?.[speciesLevel];
   return {
     familyId,
-    level,
-    hp: Math.round(base.hp * mult),
-    damage: Math.round(base.damage * mult),
+    tier: meta.tier,
+    level: meta.tier,
+    speciesLevel,
+    stars: meta.stars,
+    hp: Math.round(base.hp * meta.multiplier),
+    damage: Math.round(base.damage * meta.multiplier),
     attackIntervalMs: base.attackIntervalMs,
     range: base.range,
     speed: base.speed,
@@ -327,23 +388,14 @@ export function getDefenderStats(familyId, level) {
     ranged: base.ranged,
     targeting: def.targeting || 'nearest',
     attackFx: def.attackFx || null,
-    name: def.levels[level]?.name || familyId,
+    name: species?.name || familyId,
+    quote: species?.quote || '',
     color: def.color,
-    textureKey: defenderTextureKey(familyId, level),
-    scale: DEFENDER_SCALE[level] || 1.0,
-    investedCost: getUnitInvestedCost(level),
-    sellValue: getUnitSellValue(level),
+    textureKey: defenderTextureKey(familyId, speciesLevel),
+    scale: meta.scale,
+    investedCost: meta.investedCost,
+    sellValue: getUnitSellValue(meta.tier),
   };
-}
-
-const INVESTED_COST_BY_LEVEL = [10, 20, 40]; // Nv1, Nv2, Nv3 (design fixo)
-
-export function getUnitInvestedCost(level) {
-  return INVESTED_COST_BY_LEVEL[level - 1] || BUY_COST;
-}
-
-export function getUnitSellValue(level) {
-  return Math.round(getUnitInvestedCost(level) * 0.5);
 }
 
 export const ENEMIES = Object.fromEntries(
@@ -354,7 +406,7 @@ export const ENEMIES = Object.fromEntries(
       name: e.skins.dia.name,
       targeting: e.targeting,
       attackFx: e.attackFx,
-      ...(e.isBoss ? { isBoss: true, bossStars: e.bossStars, scale: e.scale, stomp: e.stomp } : {}),
+      ...(e.isBoss ? { isBoss: true, bossStars: e.bossStars, scale: e.scale, stomp: e.stomp, ability: e.ability } : {}),
     },
   ])
 );
@@ -386,15 +438,28 @@ export function getEnemyStats(enemyId, overrides = {}) {
   return { ...base, ...overrides };
 }
 
+// Descoberta de defensores no Álbum é por espécie (familyId:speciesLevel, 3 por família = 9 chaves).
+// No mundo dia, apenas a espécie 1 é alcançável; espécies 2 e 3 desbloqueiam ao evoluir à noite.
 export const VALID_DISCOVERED_KEYS = (() => {
   const keys = [];
   for (const familyId of DEFENDER_FAMILIES) {
-    for (let level = 1; level <= 3; level += 1) {
-      keys.push(`${familyId}:${level}`);
+    for (let speciesLevel = 1; speciesLevel <= 3; speciesLevel += 1) {
+      keys.push(`${familyId}:${speciesLevel}`);
     }
   }
   return keys;
 })();
+
+export const BOSS_CARD_SPRITES = Object.fromEntries(
+  Object.values(ENEMY_CATALOG)
+    .filter((e) => e.isBoss)
+    .flatMap((e) =>
+      ENEMY_WORLDS.filter((w) => e.skins[w]?.card).map((w) => [
+        enemyTextureKey(e.id, w),
+        e.skins[w].card,
+      ])
+    )
+);
 
 // Chaves de textura dos inimigos (6 papéis × 2 peles = 12 texturas) e do castelo (para referência no BootScene)
 export const ENEMY_TEXTURE_KEYS = Object.fromEntries(

@@ -66,6 +66,7 @@ describe('matchLog.js', () => {
     assert.ok(e.boardSummary.includes('1×S2'))
     assert.ok(e.boardSummary.includes('1×G1'))
     assert.strictEqual(e.enemiesSummary, '2×CO')
+    assert.strictEqual(e.armyHash, '#exercito=v2:g.1.4,s.2.1')
 
     const text = logger.formatText()
     assert.ok(text.includes('[#1] F1'))

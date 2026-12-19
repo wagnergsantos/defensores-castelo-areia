@@ -1,7 +1,7 @@
 // Defensores do Castelo de Areia — Motor de batalha determinístico (JS puro, zero DOM/Phaser).
 // Sem geração aleatória nem relógio. Passo fixo TICK_MS = 50 ms, limite duro MAX_BATTLE_MS = 45000.
 
-import { ENEMIES, getEnemyStats, DEFENDER_CATALOG, DEFENDER_BASE_STATS, LEVEL_MULTIPLIERS, BUY_COST } from '../data/units.js';
+import { ENEMIES, getEnemyStats, DEFENDER_CATALOG, DEFENDER_BASE_STATS, getTierMeta, tierToSpeciesLevel, tierToStars, BUY_COST } from '../data/units.js';
 import { FIXED_STAGE_COMPOSITIONS, STAGE_META } from '../data/stages.js';
 
 export const TICK_MS = 50;
@@ -32,8 +32,8 @@ function clamp(value, min, max) {
   return Math.min(max, Math.max(min, value));
 }
 
-function levelMultiplier(level) {
-  return LEVEL_MULTIPLIERS[level - 1] || 1.0;
+function tierMultiplier(tier) {
+  return getTierMeta(tier).multiplier;
 }
 
 // Cria o estado inicial da batalha.
@@ -44,18 +44,26 @@ export function createBattleState(allyBoard, stageId, stageComposition, override
   const composition = stageComposition || FIXED_STAGE_COMPOSITIONS[String(stageId)] || [];
   const enemyHpOverride = overrides.enemyHp;
   const enemyDamageOverride = overrides.enemyDamage;
-  const stageMeta = STAGE_META[String(stageId)] || { enemyMult: 1.0, enemyStars: 1 };
+  const stageMeta = STAGE_META[String(stageId)] || { enemyMult: 1.0, bossMult: 1.0, enemyStars: 1 };
   const enemyMult = stageMeta.enemyMult || 1.0;
+  const bossMult = stageMeta.bossMult ?? 1.0;
 
   const enemies = [];
   let id = 1;
   for (const slot of composition) {
     const base = getEnemyStats(slot.enemyId);
     if (!base) continue;
-    const mult = base.isBoss ? 1.0 : enemyMult;
+    const mult = base.isBoss ? bossMult : enemyMult;
     const hp = enemyHpOverride !== undefined ? enemyHpOverride : Math.round(base.hp * mult);
     const damage = enemyDamageOverride !== undefined ? enemyDamageOverride : Math.round(base.damage * mult);
     const armor = Math.round((base.armor || 0) * mult);
+    const stomp = base.stomp
+      ? {
+          ...base.stomp,
+          primaryDamage: Math.round(base.stomp.primaryDamage * mult),
+          splashDamage: Math.round(base.stomp.splashDamage * mult),
+        }
+      : null;
     const enemyLevel = base.bossStars || stageMeta.enemyStars || 1;
     enemies.push({
       id,
@@ -64,7 +72,7 @@ export function createBattleState(allyBoard, stageId, stageComposition, override
       slotId: slot.slotId,
       level: enemyLevel,
       isBoss: Boolean(base.isBoss),
-      stomp: base.stomp ? { ...base.stomp } : null,
+      stomp,
       targeting: base.targeting || 'nearest',
       attackFx: base.attackFx || null,
       x: slot.col + 0.5,
@@ -90,12 +98,18 @@ export function createBattleState(allyBoard, stageId, stageComposition, override
   for (const unit of allyBoard) {
     const grid = cellToGrid(unit.cell);
     if (!grid) continue;
-    const stats = getDefenderStatsForSim(unit.familyId, unit.level);
+    const tier = unit.tier ?? unit.level ?? 1;
+    const speciesLevel = tierToSpeciesLevel(tier);
+    const stars = tierToStars(tier);
+    const stats = getDefenderStatsForSim(unit.familyId, tier);
     allies.push({
       id,
       team: 'ally',
       familyId: unit.familyId,
-      level: unit.level,
+      tier,
+      speciesLevel,
+      stars,
+      level: speciesLevel,
       cell: unit.cell,
       x: grid.col + 0.5,
       y: grid.row + 0.5,
@@ -148,11 +162,11 @@ function cellToGrid(cell) {
   return { col: cell % 4, row: 3 + Math.floor(cell / 4) };
 }
 
-function getDefenderStatsForSim(familyId, level) {
+function getDefenderStatsForSim(familyId, tier) {
   const def = DEFENDER_CATALOG[familyId];
   const base = DEFENDER_BASE_STATS[familyId];
   if (!base) return { hp: 50, damage: 5, range: 1, speed: 1, attackIntervalMs: 1000, aoeRadius: 0, ranged: false, targeting: 'nearest', attackFx: null };
-  const mult = levelMultiplier(level);
+  const mult = tierMultiplier(tier);
   return {
     hp: Math.round(base.hp * mult),
     damage: Math.round(base.damage * mult),

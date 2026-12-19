@@ -1,28 +1,38 @@
-// Defensores do Castelo de Areia — Tabela de receitas de fusão (JS puro, sem DOM/Phaser)
-// Etapa 1: 6 fusões lineares. Estrutura pronta para fusão cruzada na V2 (não implementada).
+// Defensores do Castelo de Areia — Regras de fusão (JS puro, sem DOM/Phaser)
+// Escada V2: fusão genérica por mesma família e mesmo tier (1..6), respeitando trava de mundo (Dia <= 3, Noite <= 6).
 
-export const MERGE_RECIPES = {
-  // Nv1 + Nv1 → Nv2
-  'siri:1+siri:1': { familyId: 'siri', level: 2 },
-  'gaivota:1+gaivota:1': { familyId: 'gaivota', level: 2 },
-  'polvo:1+polvo:1': { familyId: 'polvo', level: 2 },
-  // Nv2 + Nv2 → Nv3
-  'siri:2+siri:2': { familyId: 'siri', level: 3 },
-  'gaivota:2+gaivota:2': { familyId: 'gaivota', level: 3 },
-  'polvo:2+polvo:2': { familyId: 'polvo', level: 3 },
-};
+import { DEFENDER_CATALOG, MAX_TIER, maxTierForWorld } from './units.js';
+
+function readTier(unit) {
+  return unit?.tier ?? unit?.level;
+}
 
 export function recipeKey(unitA, unitB) {
-  // Ordem canônica (alfabética por familyId, depois nível) para aceitar pares em qualquer ordem
-  const a = `${unitA.familyId}:${unitA.level}`;
-  const b = `${unitB.familyId}:${unitB.level}`;
+  const a = `${unitA.familyId}:${readTier(unitA)}`;
+  const b = `${unitB.familyId}:${readTier(unitB)}`;
   return a < b ? `${a}+${b}` : `${b}+${a}`;
 }
 
-export function findMergeResult(unitA, unitB) {
-  return MERGE_RECIPES[recipeKey(unitA, unitB)] || null;
+export function isMergeBlockedByWorld(unitA, unitB, world = 'dia') {
+  if (!unitA || !unitB) return false;
+  if (unitA.familyId !== unitB.familyId || !DEFENDER_CATALOG[unitA.familyId]) return false;
+  const tierA = readTier(unitA);
+  const tierB = readTier(unitB);
+  if (!Number.isInteger(tierA) || tierA !== tierB) return false;
+  return tierA >= maxTierForWorld(world) && tierA < MAX_TIER;
 }
 
-export function canMerge(unitA, unitB) {
-  return findMergeResult(unitA, unitB) !== null;
+export function findMergeResult(unitA, unitB, { world = 'dia' } = {}) {
+  if (!unitA || !unitB) return null;
+  if (unitA.familyId !== unitB.familyId || !DEFENDER_CATALOG[unitA.familyId]) return null;
+  const tierA = readTier(unitA);
+  const tierB = readTier(unitB);
+  if (!Number.isInteger(tierA) || tierA !== tierB) return null;
+  const maxTier = maxTierForWorld(world);
+  if (tierA < 1 || tierA >= maxTier) return null;
+  return { familyId: unitA.familyId, tier: tierA + 1 };
+}
+
+export function canMerge(unitA, unitB, options = {}) {
+  return findMergeResult(unitA, unitB, options) !== null;
 }

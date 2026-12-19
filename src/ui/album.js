@@ -1,7 +1,7 @@
 // Defensores do Castelo de Areia — Álbum da Praia (Etapa 2).
 // Modal HTML com o catálogo visual de criaturas. Não depende de Phaser.
 // Exibe todas as criaturas quando ?vitrine=1; no jogo normal reflete discoveredUnits
-// para defensores e inimigos de fases <= unlockedStage.
+// por espécie (familyId:speciesLevel, 3 por família) e inimigos de fases <= unlockedStage.
 
 import {
   DEFENDER_FAMILIES,
@@ -67,22 +67,25 @@ export function mountAlbum(store, onClose) {
 
     const sections = []
 
-    // Defensores
+    // Defensores (descoberta por espécie: espécie 1 no Dia, espécies 2 e 3 evoluem à noite)
     const defenderEntries = []
     for (const family of DEFENDER_FAMILIES) {
-      for (let level = 1; level <= 3; level += 1) {
-        const key = `${family}:${level}`
+      for (let speciesLevel = 1; speciesLevel <= 3; speciesLevel += 1) {
+        const key = `${family}:${speciesLevel}`
         const unlocked = vitrine || discovered.has(key)
+        const nightLocked = speciesLevel >= 2
         defenderEntries.push({
           kind: 'defender',
           key,
-          name: DEFENDER_NAMES[family][level] || family,
-          quote: DEFENDER_QUOTES[family][level] || '',
-          texture: defenderTextureKey(family, level),
-          sprite: DEFENDER_SPRITES[defenderTextureKey(family, level)] || null,
+          name: DEFENDER_NAMES[family][speciesLevel] || family,
+          quote: DEFENDER_QUOTES[family][speciesLevel] || '',
+          texture: defenderTextureKey(family, speciesLevel),
+          sprite: DEFENDER_SPRITES[defenderTextureKey(family, speciesLevel)] || null,
           color: FAMILY_COLORS[family] || '',
           unlocked,
-          stars: level,
+          stars: 1,
+          tag: nightLocked ? 'Evolui à noite 🌙' : '☀️ Dia · ★ a ★★★',
+          nightLocked,
         })
       }
     }
@@ -158,6 +161,7 @@ export function mountAlbum(store, onClose) {
           <div class="album-info">
             <div class="album-name">${escapeHtml(entry.name)}</div>
             <div class="album-quote">${escapeHtml(entry.quote)}</div>
+            ${entry.tag ? `<div class="album-tag${entry.nightLocked ? ' album-tag-night' : ''}">${escapeHtml(entry.tag)}</div>` : ''}
           </div>
         `
         if (!entry.unlocked) {

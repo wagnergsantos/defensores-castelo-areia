@@ -6,16 +6,16 @@ import { ENEMIES, ENEMY_CATALOG } from './units.js';
 export const MAX_STAGE = 10;
 
 export const STAGE_META = {
-  1: { stageId: 1, shellCap: 30, expectedBudget: 40, enemyMult: 1.0, enemyStars: 1 },
-  2: { stageId: 2, shellCap: 40, expectedBudget: 70, enemyMult: 1.0, enemyStars: 1 },
-  3: { stageId: 3, shellCap: 50, expectedBudget: 110, enemyMult: 1.0, enemyStars: 1 },
-  4: { stageId: 4, shellCap: 60, expectedBudget: 160, enemyMult: 1.0, enemyStars: 1 },
-  5: { stageId: 5, shellCap: 40, expectedBudget: 220, enemyMult: 1.0, enemyStars: 1, bossId: 'javali' },
-  6: { stageId: 6, shellCap: 30, expectedBudget: 260, enemyMult: 1.62, enemyStars: 2 },
-  7: { stageId: 7, shellCap: 30, expectedBudget: 290, enemyMult: 1.68, enemyStars: 2 },
-  8: { stageId: 8, shellCap: 40, expectedBudget: 320, enemyMult: 1.84, enemyStars: 2 },
-  9: { stageId: 9, shellCap: 40, expectedBudget: 360, enemyMult: 2.08, enemyStars: 2 },
-  10: { stageId: 10, shellCap: 0, expectedBudget: 400, enemyMult: 1.55, enemyStars: 3, bossId: 'javali_rei' },
+  1: { stageId: 1, shellCap: 30, expectedBudget: 40, enemyMult: 0.74, enemyStars: 1 },
+  2: { stageId: 2, shellCap: 40, expectedBudget: 70, enemyMult: 0.78, enemyStars: 1 },
+  3: { stageId: 3, shellCap: 50, expectedBudget: 110, enemyMult: 0.76, enemyStars: 1 },
+  4: { stageId: 4, shellCap: 60, expectedBudget: 160, enemyMult: 0.72, enemyStars: 1 },
+  5: { stageId: 5, shellCap: 40, expectedBudget: 220, enemyMult: 0.74, bossMult: 0.71, enemyStars: 1, bossId: 'javali' },
+  6: { stageId: 6, shellCap: 30, expectedBudget: 260, enemyMult: 1.14, enemyStars: 2 },
+  7: { stageId: 7, shellCap: 30, expectedBudget: 290, enemyMult: 1.18, enemyStars: 2 },
+  8: { stageId: 8, shellCap: 40, expectedBudget: 320, enemyMult: 1.24, enemyStars: 2 },
+  9: { stageId: 9, shellCap: 40, expectedBudget: 360, enemyMult: 1.36, enemyStars: 2 },
+  10: { stageId: 10, shellCap: 0, expectedBudget: 400, enemyMult: 0.91, bossMult: 0.65, enemyStars: 3, bossId: 'javali_rei' },
 };
 
 export const FIXED_STAGE_COMPOSITIONS = {

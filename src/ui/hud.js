@@ -27,6 +27,10 @@ let resetArmed = false
 let resetArmTimer = null
 let nicknameEditing = false
 
+function onToastEvent(e) {
+  if (e?.detail) showToast(String(e.detail))
+}
+
 export function mountHUD(gameStore, { onOpenAlbum: oa, onCloseAlbum: oca } = {}) {
   store = gameStore
   onOpenAlbum = oa
@@ -34,6 +38,7 @@ export function mountHUD(gameStore, { onOpenAlbum: oa, onCloseAlbum: oca } = {})
 
   buildDOM()
   bindEvents()
+  window.addEventListener('dca:toast', onToastEvent)
   render(store.getState())
 
   unsub = store.subscribe((state, event) => {
@@ -473,7 +478,7 @@ function render(state, event) {
   if (sellCell !== null && inPrep) {
     const unit = state.board.find((u) => u.cell === sellCell)
     if (unit) {
-      const sellValue = getUnitSellValue(unit.level)
+      const sellValue = getUnitSellValue(unit.tier ?? unit.level ?? 1)
       elSellValue.textContent = sellValue
       elBtnSell.hidden = false
     } else {
@@ -596,5 +601,6 @@ function elModalCard() {
 }
 
 export function unmountHUD() {
+  window.removeEventListener('dca:toast', onToastEvent)
   if (unsub) unsub()
 }

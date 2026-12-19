@@ -73,7 +73,7 @@ describe('GameStore', () => {
     const res = store.moveOrMergeOrSwap(0, 1)
     assert.strictEqual(res.action, 'MERGE')
     assert.strictEqual(store.getState().board.length, 1)
-    assert.strictEqual(store.getState().board[0].level, 2)
+    assert.strictEqual(store.getState().board[0].tier, 2)
   })
 
   it('sellUnit devolve 50% e remove unidade', () => {
@@ -170,14 +170,40 @@ describe('GameStore', () => {
     assert.ok(s.campaignSeed !== seedBefore || s.campaignSeed >= 0)
   })
 
-  it('discoveredUnits atualizado na compra e fusão', () => {
-    const storage = makeStorage()
+  it('discoveredUnits atualizado na compra e trava de tier 3 no mundo dia via store', () => {
+    const richSave = { ...createDefaultSave(), shells: 80 }
+    const storage = {
+      load: () => JSON.parse(JSON.stringify(richSave)),
+      save: () => {},
+      clear: () => {},
+    }
     const store = createGameStore({ storage })
-    store.buyUnit('siri') // siri:1
+    store.buyUnit('siri') // cell 0 (T1)
     assert.ok(store.getState().discoveredUnits.includes('siri:1'))
-    store.buyUnit('siri') // siri:1 cell 1
-    store.moveOrMergeOrSwap(0, 1) // → siri:2 cell 1
-    assert.ok(store.getState().discoveredUnits.includes('siri:2'))
+    store.buyUnit('siri') // cell 1 (T1)
+    store.moveOrMergeOrSwap(0, 1) // → cell 1 (T2)
+    assert.ok(store.getState().discoveredUnits.includes('siri:1'))
+
+    // Montar dois tier 3 nas células 2 e 3 (80 conchas = 8 compras)
+    store.buyUnit('siri') // cell 0 (T1)
+    store.buyUnit('siri') // cell 2 (T1)
+    store.moveOrMergeOrSwap(0, 2) // → cell 2 (T2)
+    store.moveOrMergeOrSwap(1, 2) // → cell 2 (T3)
+
+    store.buyUnit('siri') // cell 0 (T1)
+    store.buyUnit('siri') // cell 1 (T1)
+    store.moveOrMergeOrSwap(0, 1) // → cell 1 (T2)
+    store.buyUnit('siri') // cell 0 (T1)
+    store.buyUnit('siri') // cell 3 (T1)
+    store.moveOrMergeOrSwap(0, 3) // → cell 3 (T2)
+    store.moveOrMergeOrSwap(1, 3) // → cell 3 (T3)
+
+    const blocked = store.moveOrMergeOrSwap(2, 3)
+    assert.strictEqual(blocked.ok, true)
+    assert.strictEqual(blocked.action, 'SWAP')
+    assert.strictEqual(blocked.mergeBlockedByWorld, true)
+    assert.strictEqual(store.getState().board.length, 2)
+    assert.ok(store.getState().board.every((u) => u.tier === 3))
   })
 
   it('hasCompletedFirstBattle é apenas em sessão (não no save)', () => {
@@ -211,7 +237,7 @@ describe('GameStore', () => {
   it('VIEW_SHARED não aciona storage.save()', () => {
     const storage = makeStorage()
     const store = createGameStore({ storage })
-    store.enterSharedView([{ cell: 0, familyId: 'siri', level: 1 }])
+    store.enterSharedView([{ cell: 0, familyId: 'siri', tier: 1 }])
     assert.strictEqual(store.getState().mode, MODE_VIEW_SHARED)
     // Não há como verificar save diretamente, mas o estado não é persistido
     assert.ok(store.getState().sharedBoard)
@@ -253,7 +279,7 @@ describe('GameStore', () => {
     const storage = makeStorage()
     const store = createGameStore({ storage })
     store.setBossHp(1500, 2000)
-    assert.deepStrictEqual(store.getState().bossHp, { hp: 1500, maxHp: 2000, name: 'Javali Colossal' })
+    assert.deepStrictEqual(store.getState().bossHp, { hp: 1500, maxHp: 2000, name: 'Chefe' })
     store.setBossHp(0, 5400, 'Javali Rei')
     assert.deepStrictEqual(store.getState().bossHp, { hp: 0, maxHp: 5400, name: 'Javali Rei' })
   })
@@ -262,7 +288,7 @@ describe('GameStore', () => {
     const baseSave = {
       ...createDefaultSave(),
       unlockedStage: 5,
-      board: [{ cell: 0, familyId: 'siri', level: 3 }],
+      board: [{ cell: 0, familyId: 'siri', tier: 3 }],
     }
     const storage = {
       load: () => JSON.parse(JSON.stringify(baseSave)),
@@ -282,7 +308,7 @@ describe('GameStore', () => {
     assert.ok(store.getState().shells > 40)
 
     // Avançar até F9 e vencer F10
-    const save9 = { ...createDefaultSave(), unlockedStage: 9, board: [{ cell: 0, familyId: 'siri', level: 3 }] }
+    const save9 = { ...createDefaultSave(), unlockedStage: 9, board: [{ cell: 0, familyId: 'siri', tier: 3 }] }
     const store9 = createGameStore({
       storage: { load: () => JSON.parse(JSON.stringify(save9)), save: () => {}, clear: () => {} },
     })
@@ -429,8 +455,8 @@ describe('GameStore', () => {
 
   it('debugStage e debugBoard funcionam apenas com debugEnabled === true', () => {
     const customBoard = [
-      { cell: 0, familyId: 'siri', level: 3 },
-      { cell: 9, familyId: 'polvo', level: 3 },
+      { cell: 0, familyId: 'siri', tier: 3 },
+      { cell: 9, familyId: 'polvo', tier: 3 },
     ]
 
     const sandboxStore = createGameStore({

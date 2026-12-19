@@ -36,7 +36,7 @@ describe('storage.js sanitização', () => {
           schemaVersion: SCHEMA_VERSION,
           unlockedStage: 8,
           shells: 0,
-          board: [{ cell: 99, familyId: 'siri', level: 1 }], // inválido
+          board: [{ cell: 99, familyId: 'siri', tier: 1 }], // inválido
           paidKills: [],
           stageCompositions: { '1': [] },
           discoveredUnits: [],
@@ -96,7 +96,7 @@ describe('storage.js sanitização', () => {
           schemaVersion: SCHEMA_VERSION,
           unlockedStage: 10,
           shells: 0,
-          board: [{ cell: 0, familyId: 'siri', level: 3 }],
+          board: [{ cell: 0, familyId: 'siri', tier: 3 }],
           paidKills: [],
           stageCompositions: { '10': f10Obsoleta },
           discoveredUnits: [],
@@ -118,11 +118,13 @@ describe('storage.js sanitização', () => {
           unlockedStage: 1,
           shells: 40,
           board: [
-            { cell: 0, familyId: 'siri', level: 1 }, // válido
-            { cell: 0, familyId: 'gaivota', level: 1 }, // duplicata de célula
-            { cell: 12, familyId: 'siri', level: 1 }, // fora de intervalo
-            { cell: 1, familyId: 'invalida', level: 1 }, // família inválida
-            { cell: 2, familyId: 'siri', level: 9 }, // nível inválido
+            { cell: 0, familyId: 'siri', tier: 1 }, // válido
+            { cell: 0, familyId: 'gaivota', tier: 1 }, // duplicata de célula
+            { cell: 12, familyId: 'siri', tier: 1 }, // fora de intervalo
+            { cell: 1, familyId: 'invalida', tier: 1 }, // família inválida
+            { cell: 2, familyId: 'siri', tier: 9 }, // tier inválido (> 6)
+            { cell: 3, familyId: 'siri', tier: 0 }, // tier inválido (< 1)
+            { cell: 4, familyId: 'polvo', tier: 6 }, // válido (tier 6 noite)
           ],
           paidKills: [],
           stageCompositions: { '1': [] },
@@ -133,7 +135,10 @@ describe('storage.js sanitização', () => {
       removeItem: () => {},
     }
     const state = createStorage(adapter).load()
-    assert.deepStrictEqual(state.board, [{ cell: 0, familyId: 'siri', level: 1 }])
+    assert.deepStrictEqual(state.board, [
+      { cell: 0, familyId: 'siri', tier: 1 },
+      { cell: 4, familyId: 'polvo', tier: 6 },
+    ])
   })
 
   it('paidKills: mantém apenas slotIds existentes nas stageCompositions efetivas', () => {
@@ -178,7 +183,7 @@ describe('storage.js sanitização', () => {
 
   it('shells: inteiro >= 0, muted: booleano', () => {
     const adapter = {
-      getItem: () => JSON.stringify({ schemaVersion: SCHEMA_VERSION, shells: -5, muted: 'true', board: [{ cell: 0, familyId: 'siri', level: 1 }] }),
+      getItem: () => JSON.stringify({ schemaVersion: SCHEMA_VERSION, shells: -5, muted: 'true', board: [{ cell: 0, familyId: 'siri', tier: 1 }] }),
       setItem: () => {},
       removeItem: () => {},
     }
@@ -195,7 +200,7 @@ describe('storage.js sanitização', () => {
           schemaVersion: SCHEMA_VERSION,
           unlockedStage: 1,
           shells: 5,
-          board: [{ cell: 99, familyId: 'siri', level: 1 }], // corrompido → descartado
+          board: [{ cell: 99, familyId: 'siri', tier: 1 }], // corrompido → descartado
           paidKills: [],
           stageCompositions: { '1': [] },
           discoveredUnits: [],
@@ -328,55 +333,56 @@ describe('storage.js sanitização', () => {
 })
 
 describe('share.js codec #exercito=', () => {
-  it('encodeSharedArmy produz hash compacto', () => {
+  it('encodeSharedArmy produz hash compacto v2 com tiers 1..6', () => {
     const board = [
-      { cell: 0, familyId: 'siri', level: 2 },
-      { cell: 5, familyId: 'gaivota', level: 1 },
-      { cell: 11, familyId: 'polvo', level: 3 },
+      { cell: 0, familyId: 'siri', tier: 2 },
+      { cell: 5, familyId: 'gaivota', tier: 1 },
+      { cell: 11, familyId: 'polvo', tier: 6 },
     ]
     const hash = encodeSharedArmy(board)
-    assert.ok(hash.startsWith('#exercito=v1:'))
+    assert.ok(hash.startsWith('#exercito=v2:'))
     assert.ok(hash.includes('s.2.0'))
     assert.ok(hash.includes('g.1.5'))
-    assert.ok(hash.includes('p.3.11'))
+    assert.ok(hash.includes('p.6.11'))
   })
 
-  it('parseSharedArmy aceita hash válido', () => {
-    const res = parseSharedArmy('#exercito=v1:s.2.0,g.1.5,p.3.11')
+  it('parseSharedArmy aceita hash válido com tiers 1..6', () => {
+    const res = parseSharedArmy('#exercito=v2:s.2.0,g.1.5,p.6.11')
     assert.ok(res.ok)
     assert.strictEqual(res.board.length, 3)
     assert.strictEqual(res.board[0].cell, 0)
     assert.strictEqual(res.board[0].familyId, 'siri')
-    assert.strictEqual(res.board[0].level, 2)
+    assert.strictEqual(res.board[0].tier, 2)
+    assert.strictEqual(res.board[2].tier, 6)
   })
 
   it('parseSharedArmy rejeita tamanho > 160 chars', () => {
-    const long = 'v1:' + 's.1.0,'.repeat(50) // > 160 chars
+    const long = 'v2:' + 's.1.0,'.repeat(50) // > 160 chars
     const res = parseSharedArmy('#exercito=' + long)
     assert.strictEqual(res.ok, false)
   })
 
   it('parseSharedArmy rejeita célula repetida', () => {
-    const res = parseSharedArmy('#exercito=v1:s.1.0,s.2.0')
+    const res = parseSharedArmy('#exercito=v2:s.1.0,s.2.0')
     assert.strictEqual(res.ok, false)
   })
 
-  it('parseSharedArmy rejeita nível fora de 1..3', () => {
-    const res = parseSharedArmy('#exercito=v1:s.4.0')
+  it('parseSharedArmy rejeita tier fora de 1..6', () => {
+    const res = parseSharedArmy('#exercito=v2:s.7.0')
     assert.strictEqual(res.ok, false)
-    const res2 = parseSharedArmy('#exercito=v1:s.0.0')
+    const res2 = parseSharedArmy('#exercito=v2:s.0.0')
     assert.strictEqual(res2.ok, false)
   })
 
   it('parseSharedArmy rejeita célula fora de 0..11', () => {
-    const res = parseSharedArmy('#exercito=v1:s.1.12')
+    const res = parseSharedArmy('#exercito=v2:s.1.12')
     assert.strictEqual(res.ok, false)
-    const res2 = parseSharedArmy('#exercito=v1:s.1.-1')
+    const res2 = parseSharedArmy('#exercito=v2:s.1.-1')
     assert.strictEqual(res2.ok, false)
   })
 
-  it('parseSharedArmy rejeita prefixo inválido', () => {
-    const res = parseSharedArmy('#exercito=v2:s.1.0')
+  it('parseSharedArmy rejeita prefixo inválido (incluindo v1 legado)', () => {
+    const res = parseSharedArmy('#exercito=v1:s.1.0')
     assert.strictEqual(res.ok, false)
     const res2 = parseSharedArmy('#exercito=s.1.0')
     assert.strictEqual(res2.ok, false)
@@ -384,9 +390,9 @@ describe('share.js codec #exercito=', () => {
 
   it('round-trip encode/decode', () => {
     const board = [
-      { cell: 0, familyId: 'siri', level: 1 },
-      { cell: 4, familyId: 'gaivota', level: 2 },
-      { cell: 9, familyId: 'polvo', level: 3 },
+      { cell: 0, familyId: 'siri', tier: 1 },
+      { cell: 4, familyId: 'gaivota', tier: 4 },
+      { cell: 9, familyId: 'polvo', tier: 6 },
     ]
     const hash = encodeSharedArmy(board)
     const res = parseSharedArmy(hash)
@@ -396,12 +402,12 @@ describe('share.js codec #exercito=', () => {
       const orig = board.find((b) => b.cell === u.cell)
       assert.ok(orig)
       assert.strictEqual(u.familyId, orig.familyId)
-      assert.strictEqual(u.level, orig.level)
+      assert.strictEqual(u.tier, orig.tier)
     }
   })
 
   it('round-trip encode/decode com apelido ASCII e UTF-8 (acentos)', () => {
-    const board = [{ cell: 0, familyId: 'siri', level: 2 }]
+    const board = [{ cell: 0, familyId: 'siri', tier: 2 }]
     for (const nickname of ['Leo', 'Léo', 'João Pedro']) {
       const hash = encodeSharedArmy(board, nickname)
       const res = parseSharedArmy(hash)
@@ -411,7 +417,7 @@ describe('share.js codec #exercito=', () => {
   })
 
   it('parseSharedArmy ignora token de apelido base64 inválido sem quebrar', () => {
-    const res = parseSharedArmy('#exercito=v1:s.1.0|n.!!!')
+    const res = parseSharedArmy('#exercito=v2:s.1.0|n.!!!')
     assert.strictEqual(res.ok, true)
     assert.strictEqual(res.board.length, 1)
     assert.strictEqual(res.nickname, '')
