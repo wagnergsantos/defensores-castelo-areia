@@ -28,11 +28,6 @@ import {
   spawnHitFlash,
 } from './attackEffects.js'
 
-const GRID_X = 20
-const GRID_Y = 24
-const CELL_W = 170
-const CELL_H = 128
-const DRAG_OFFSET_Y = -0.4 * CELL_H // compensação vertical no touch
 const DRAG_THRESHOLD = 28 // px lógicos
 
 export class ArenaScene extends Phaser.Scene {
@@ -42,6 +37,7 @@ export class ArenaScene extends Phaser.Scene {
     this.simState = null
     this.accumulator = 0
     this.speedMultiplier = 1
+    this.layout = this.computeLayout(720, 1280)
 
     this.bg = null
     this.gridGraphics = null
@@ -75,23 +71,27 @@ export class ArenaScene extends Phaser.Scene {
     const initialState = this.store.getState()
     this.speedMultiplier = initialState.speedMultiplier
     this.currentWorld = initialState.mode === 'VIEW_SHARED' ? 'dia' : worldOfStage(initialState.unlockedStage)
+    this.layout = this.computeLayout(this.scale.width, this.scale.height)
+    this.syncOverlayVars()
 
-    // Fundo
+    // Fundo em tela cheia
     const bgKey = this.currentWorld === 'noite' ? NIGHT_BG_TEXTURE_KEY : BEACH_BG_TEXTURE_KEY
-    this.bg = this.add.image(this.scale.width / 2, this.scale.height / 2, bgKey)
-    this.bg.setDisplaySize(this.scale.width, this.scale.height)
+    this.bg = this.add.image(this.layout.gameW / 2, this.layout.gameH / 2, bgKey)
+    this.layoutBackground()
     this.bg.setDepth(0)
 
-    // Grid 4×6 (linhas 0..5)
+    // Grid 4×6 dividido em 2 blocos 4×3 (linhas 0..2 e 3..5) com faixa na divisa
     this.gridGraphics = this.add.graphics()
     this.gridGraphics.setDepth(2)
     this.drawGrid(this.currentWorld)
 
-    // Castelo de areia (estado intacto por padrão), 50% maior que a faixa
-    // original: base ancorada na linha do mar (y=910) e topo invadindo a
-    // última linha do grid, atrás dos defensores (depth 3 < 10).
-    this.castleSprite = this.add.image(this.scale.width / 2, 823, CASTLE_TEXTURE_KEYS.intact)
-    this.castleSprite.setDisplaySize(276, 174)
+    // Castelo de areia bem embaixo, parcialmente atrás da loja (depth 3 < loja < defensores 10)
+    this.castleSprite = this.add.image(
+      this.layout.gameW / 2,
+      this.layout.castleY,
+      CASTLE_TEXTURE_KEYS.intact
+    )
+    this.castleSprite.setDisplaySize(this.layout.castleW, this.layout.castleH)
     this.castleSprite.setDepth(3)
 
     this.sound.setMute(this.store.getState().muted)
@@ -101,8 +101,11 @@ export class ArenaScene extends Phaser.Scene {
     // Threshold de drag para separar toque curto de arraste
     this.input.dragDistanceThreshold = DRAG_THRESHOLD
 
+    this.scale.on(Phaser.Scale.Events.RESIZE, this.onResize, this)
+
     // Limpeza ao encerrar
     this.events.on(Phaser.Scenes.Events.SHUTDOWN, () => {
+      this.scale.off(Phaser.Scale.Events.RESIZE, this.onResize, this)
       if (this.storeUnsub) {
         this.storeUnsub()
         this.storeUnsub = null
@@ -134,6 +137,101 @@ export class ArenaScene extends Phaser.Scene {
     }
   }
 
+  computeLayout(gameW = 720, gameH = 1280) {
+    const cellW = 170
+    const gridW = 4 * cellW // 680
+    const gridX = Math.round((gameW - gridW) / 2)
+
+    const topReserve = 176 // barra translúcida + caminhada de passos
+    const bottomReserve = 354 // loja flutuante + castelo + linha do mar
+    const dividerGap = 80 // faixa dedicada ao botão de lutar na divisa
+
+    const availableForRows = Math.max(540, gameH - topReserve - bottomReserve - dividerGap)
+    const cellH = Phaser.Math.Clamp(Math.floor(availableForRows / 6), 108, 128)
+    const totalGridH = cellH * 6 + dividerGap
+    const extraH = Math.max(0, gameH - topReserve - bottomReserve - totalGridH)
+
+    const enemyGridY = Math.round(topReserve + extraH * 0.42)
+    const dividerTopY = enemyGridY + 3 * cellH
+    const dividerCenterY = Math.round(dividerTopY + dividerGap / 2)
+    const allyGridY = dividerTopY + dividerGap
+    const allyBottomY = allyGridY + 3 * cellH
+
+    const castleW = 276
+    const castleH = 174
+    const castleY = Math.round(gameH - 96)
+    const castleTopY = castleY - Math.round(castleH / 2)
+
+    // Loja flutuando sobre o mapa, cobrindo apenas ~34px das ameias do topo do castelo
+    const shopBottomY = Math.min(gameH - 130, castleTopY + 34)
+    const dividerYPct = (dividerCenterY / gameH) * 100
+    const shopBottomPct = ((gameH - shopBottomY) / gameH) * 100
+
+    return {
+      gameW,
+      gameH,
+      gridX,
+      cellW,
+      cellH,
+      gridW,
+      enemyGridY,
+      dividerTopY,
+      dividerGap,
+      dividerCenterY,
+      allyGridY,
+      allyBottomY,
+      castleW,
+      castleH,
+      castleY,
+      dividerYPct,
+      shopBottomPct,
+      dragOffsetY: -0.4 * cellH,
+    }
+  }
+
+  syncOverlayVars() {
+    try {
+      const gameArea = document.getElementById('game-area')
+      if (!gameArea) return
+      gameArea.style.setProperty('--divider-y', `${this.layout.dividerYPct.toFixed(3)}%`)
+      gameArea.style.setProperty('--shop-bottom', `${this.layout.shopBottomPct.toFixed(3)}%`)
+    } catch (e) {
+      // ambiente sem DOM — ignora
+    }
+  }
+
+  layoutBackground() {
+    if (!this.bg) return
+    const { gameW, gameH } = this.layout
+    const src = this.bg.texture.getSourceImage()
+    const texW = src?.width || 720
+    const texH = src?.height || 960
+    const scaleX = gameW / texW
+    const scaleY = gameH / texH
+    if (scaleY >= scaleX) {
+      this.bg.setDisplaySize(texW * scaleY, gameH)
+    } else {
+      this.bg.setDisplaySize(gameW, gameH)
+    }
+    this.bg.setPosition(gameW / 2, gameH / 2)
+  }
+
+  onResize(gameSize) {
+    if (!gameSize) return
+    if (gameSize.width === this.layout.gameW && gameSize.height === this.layout.gameH) return
+    this.layout = this.computeLayout(gameSize.width, gameSize.height)
+    this.layoutBackground()
+    if (this.gridGraphics) this.drawGrid()
+    if (this.castleSprite) {
+      this.castleSprite.setPosition(this.layout.gameW / 2, this.layout.castleY)
+      this.castleSprite.setDisplaySize(this.layout.castleW, this.layout.castleH)
+    }
+    this.syncOverlayVars()
+    if (this.store && this.store.getState().mode !== 'BATTLE') {
+      this.renderBoard(this.store.getState())
+    }
+  }
+
   syncWorldVisual(world = 'dia') {
     const resolved = world === 'noite' ? 'noite' : 'dia'
     if (this.currentWorld === resolved) return
@@ -141,7 +239,7 @@ export class ArenaScene extends Phaser.Scene {
     if (this.bg) {
       const bgKey = resolved === 'noite' ? NIGHT_BG_TEXTURE_KEY : BEACH_BG_TEXTURE_KEY
       this.bg.setTexture(bgKey)
-      this.bg.setDisplaySize(this.scale.width, this.scale.height)
+      this.layoutBackground()
     }
     if (this.gridGraphics) {
       this.drawGrid(resolved)
@@ -150,49 +248,70 @@ export class ArenaScene extends Phaser.Scene {
 
   drawGrid(world = this.currentWorld) {
     this.gridGraphics.clear()
+    const { gridX, gridW, cellW, cellH, enemyGridY, allyGridY } = this.layout
+    const blockH = 3 * cellH
 
     if (world === 'noite') {
-      // Faixa noturna em tons azul-marinho sutis e linhas prateadas
-      this.gridGraphics.fillStyle(0x0f1b33, 0.24)
-      this.gridGraphics.fillRect(GRID_X, GRID_Y, 4 * CELL_W, 3 * CELL_H)
+      this.gridGraphics.fillStyle(0x0f1b33, 0.22)
+      this.gridGraphics.fillRect(gridX, enemyGridY, gridW, blockH)
       this.gridGraphics.fillStyle(0x6b8cc7, 0.14)
-      this.gridGraphics.fillRect(GRID_X, GRID_Y + 3 * CELL_H, 4 * CELL_W, 3 * CELL_H)
+      this.gridGraphics.fillRect(gridX, allyGridY, gridW, blockH)
       this.gridGraphics.lineStyle(2, 0x8ea8d8, 0.45)
     } else {
-      // Faixa inimiga (linhas 0..2) e aliada (linhas 3..5) com preenchimento sutil
-      this.gridGraphics.fillStyle(0x4a7c59, 0.1)
-      this.gridGraphics.fillRect(GRID_X, GRID_Y, 4 * CELL_W, 3 * CELL_H)
-      this.gridGraphics.fillStyle(0xffffff, 0.22)
-      this.gridGraphics.fillRect(GRID_X, GRID_Y + 3 * CELL_H, 4 * CELL_W, 3 * CELL_H)
-      this.gridGraphics.lineStyle(2, 0x8c6d46, 0.65)
+      this.gridGraphics.fillStyle(0x4a7c59, 0.08)
+      this.gridGraphics.fillRect(gridX, enemyGridY, gridW, blockH)
+      this.gridGraphics.fillStyle(0xffffff, 0.18)
+      this.gridGraphics.fillRect(gridX, allyGridY, gridW, blockH)
+      this.gridGraphics.lineStyle(2, 0x8c6d46, 0.55)
     }
 
-    for (let c = 0; c <= 4; c += 1) {
-      const x = GRID_X + c * CELL_W
-      this.gridGraphics.lineBetween(x, GRID_Y, x, GRID_Y + 6 * CELL_H)
-    }
-    for (let r = 0; r <= 6; r += 1) {
-      const y = GRID_Y + r * CELL_H
-      this.gridGraphics.lineBetween(GRID_X, y, GRID_X + 4 * CELL_W, y)
+    // Bloco inimigo (linhas 0..2) e bloco aliado (linhas 3..5) separados pela faixa da divisa
+    for (const blockTop of [enemyGridY, allyGridY]) {
+      for (let c = 0; c <= 4; c += 1) {
+        const x = gridX + c * cellW
+        this.gridGraphics.lineBetween(x, blockTop, x, blockTop + blockH)
+      }
+      for (let r = 0; r <= 3; r += 1) {
+        const y = blockTop + r * cellH
+        this.gridGraphics.lineBetween(gridX, y, gridX + gridW, y)
+      }
     }
 
-    // Linha divisória central entre o campo inimigo (row 2) e aliado (row 3)
-    const midY = GRID_Y + 3 * CELL_H
+    // Bordas de destaque na divisa (base dos vilões e topo dos defensores)
     if (world === 'noite') {
-      this.gridGraphics.lineStyle(3, 0x8ea8d8, 0.85)
+      this.gridGraphics.lineStyle(3, 0x8ea8d8, 0.78)
     } else {
-      this.gridGraphics.lineStyle(3, 0x8c6d46, 0.9)
+      this.gridGraphics.lineStyle(3, 0x8c6d46, 0.8)
     }
-    this.gridGraphics.lineBetween(GRID_X, midY, GRID_X + 4 * CELL_W, midY)
+    this.gridGraphics.lineBetween(gridX, enemyGridY + blockH, gridX + gridW, enemyGridY + blockH)
+    this.gridGraphics.lineBetween(gridX, allyGridY, gridX + gridW, allyGridY)
   }
 
   cellToPos(col, row) {
-    return { x: GRID_X + col * CELL_W + CELL_W / 2, y: GRID_Y + row * CELL_H + CELL_H / 2 }
+    const { gridX, cellW, cellH, enemyGridY, allyGridY } = this.layout
+    const x = gridX + col * cellW + cellW / 2
+    const y =
+      row < 3
+        ? enemyGridY + row * cellH + cellH / 2
+        : allyGridY + (row - 3) * cellH + cellH / 2
+    return { x, y }
   }
 
   // Coordenadas contínuas de sim.js (onde col + 0.5 já representa o centro da célula)
   simToPos(sx, sy) {
-    return { x: GRID_X + sx * CELL_W, y: GRID_Y + sy * CELL_H }
+    const { gridX, cellW, cellH, enemyGridY, allyGridY } = this.layout
+    const x = gridX + sx * cellW
+    let y
+    if (sy <= 2.5) {
+      y = enemyGridY + sy * cellH
+    } else if (sy >= 3.5) {
+      y = allyGridY + (sy - 3) * cellH
+    } else {
+      const y0 = enemyGridY + 2.5 * cellH
+      const y1 = allyGridY + 0.5 * cellH
+      y = y0 + (sy - 2.5) * (y1 - y0)
+    }
+    return { x, y }
   }
 
   // ---- Render board (PREP / VIEW_SHARED / RESULT) ----
@@ -359,9 +478,10 @@ export class ArenaScene extends Phaser.Scene {
     sprite.on(Phaser.Input.Events.GAMEOBJECT_DRAG, (pointer, dragX, dragY) => {
       if (this.isPaused || !this.isDragging || this.dragSourceId !== cell) return
       // Offset vertical para toque (dedo não cobre o sprite)
-      const targetY = pointer.wasTouch ? dragY + DRAG_OFFSET_Y : dragY
-      const nx = Phaser.Math.Clamp(dragX, GRID_X, GRID_X + 4 * CELL_W - 1)
-      const ny = Phaser.Math.Clamp(targetY, GRID_Y + 3 * CELL_H, GRID_Y + 6 * CELL_H - 1)
+      const { gridX, cellW, allyGridY, cellH, dragOffsetY } = this.layout
+      const targetY = pointer.wasTouch ? dragY + dragOffsetY : dragY
+      const nx = Phaser.Math.Clamp(dragX, gridX, gridX + 4 * cellW - 1)
+      const ny = Phaser.Math.Clamp(targetY, allyGridY, allyGridY + 3 * cellH - 1)
       const entry = this.units.get(cell)
       this.positionPrepEntry(entry, nx, ny)
     })
@@ -425,10 +545,11 @@ export class ArenaScene extends Phaser.Scene {
   }
 
   posToCell(x, y) {
-    const col = Math.floor((x - GRID_X) / CELL_W)
-    const row = Math.floor((y - GRID_Y) / CELL_H)
-    if (col < 0 || col > 3 || row < 3 || row > 5) return -1
-    return (row - 3) * 4 + col
+    const { gridX, cellW, allyGridY, cellH } = this.layout
+    const col = Math.floor((x - gridX) / cellW)
+    const allyRow = Math.floor((y - allyGridY) / cellH)
+    if (col < 0 || col > 3 || allyRow < 0 || allyRow > 2) return -1
+    return allyRow * 4 + col
   }
 
   handleTap(cell) {
@@ -929,7 +1050,7 @@ export class ArenaScene extends Phaser.Scene {
 
   onAOE(ev, tickEvents = []) {
     const { x: cx, y: cy } = this.simToPos(ev.center.x, ev.center.y)
-    const targetRadius = ev.radius * ((CELL_W + CELL_H) / 2)
+    const targetRadius = ev.radius * ((this.layout.cellW + this.layout.cellH) / 2)
     const attackerEntry = this.battleEntities.get(ev.attackerId)
     let fromX = cx
     let fromY = cy + 90
