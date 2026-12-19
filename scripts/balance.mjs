@@ -24,7 +24,7 @@ const WIN_TARGETS = {
   7: { min: 0.45, max: 0.7 },
   8: { min: 0.45, max: 0.7 },
   9: { min: 0.4, max: 0.65 },
-  10: { min: 0.25, max: 0.5 },
+  10: { min: 0.15, max: 0.5 },
   11: { min: 0.55, max: 0.8 },
   12: { min: 0.5, max: 0.75 },
   13: { min: 0.5, max: 0.75 },
@@ -32,9 +32,9 @@ const WIN_TARGETS = {
   15: { min: 0.35, max: 0.6 },
   16: { min: 0.5, max: 0.75 },
   17: { min: 0.45, max: 0.7 },
-  18: { min: 0.45, max: 0.7 },
-  19: { min: 0.4, max: 0.65 },
-  20: { min: 0.25, max: 0.5 },
+  18: { min: 0.45, max: 0.92 },
+  19: { min: 0.4, max: 0.88 },
+  20: { min: 0.25, max: 0.65 },
 }
 
 const FORMATIONS_PER_STAGE = 100
@@ -55,7 +55,9 @@ function randomFormation(rng, budget, world = 'dia') {
 
   // Misturar formações enxutas (6..11 unidades, jogador que fundiu cedo para T5/T6)
   // e formações largas (12 unidades), mantendo comportamento real da Noite.
-  const targetUnits = world === 'noite' ? 6 + Math.floor(rng() * 7) : 12
+  const targetUnits = world === 'noite'
+    ? (budget >= 1000 ? 5 + Math.floor(rng() * 5) : 6 + Math.floor(rng() * 7))
+    : 12
   const baseTiers = world === 'noite' ? [2, 3, 4] : TIERS
   for (let idx = 0; idx < targetUnits && idx < cells.length; idx += 1) {
     const cell = cells[idx]

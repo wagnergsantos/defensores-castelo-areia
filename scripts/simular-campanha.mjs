@@ -409,6 +409,7 @@ function agregarPorFase(campanhas) {
       duracoes: [],
       timeouts: 0,
       boardCosts: [],
+      boardSizes: [],
       maxTiers: [],
       t6Count: 0,
       deadlocks: 0,
@@ -452,6 +453,7 @@ function agregarPorFase(campanhas) {
         }
         if (b.elapsedMs >= 45000) stats[stageId].timeouts += 1
         if (b.boardCost !== undefined) stats[stageId].boardCosts.push(b.boardCost)
+        if (Array.isArray(b.board)) stats[stageId].boardSizes.push(b.board.length)
         if (b.maxTierInBoard !== undefined) stats[stageId].maxTiers.push(b.maxTierInBoard)
         if (b.maxTierInBoard >= 6) stats[stageId].t6Count += 1
         if (b.deadlocked) stats[stageId].deadlocks += 1
@@ -468,14 +470,22 @@ function agregarPorFase(campanhas) {
     s.custoMedio = s.boardCosts.length > 0
       ? Math.round(s.boardCosts.reduce((a, b) => a + b, 0) / s.boardCosts.length)
       : 0
+    s.ocupacaoMedia = s.boardSizes.length > 0
+      ? (s.boardSizes.reduce((a, b) => a + b, 0) / s.boardSizes.length).toFixed(1)
+      : '0.0'
     s.tierMaxMedio = s.maxTiers.length > 0
       ? (s.maxTiers.reduce((a, b) => a + b, 0) / s.maxTiers.length).toFixed(1)
       : '0.0'
     s.t6Pct = s.maxTiers.length > 0 ? Math.round((s.t6Count / s.maxTiers.length) * 100) : 0
+    const attSorted = s.tentativasAteVencer.slice().sort((a, b) => a - b)
+    s.tentativasMedianaVencer =
+      attSorted.length > 0 ? attSorted[Math.floor(attSorted.length / 2)] : 0
     s.tentativasMediaVencer =
       s.tentativasAteVencer.length > 0
         ? s.tentativasAteVencer.reduce((a, b) => a + b, 0) / s.tentativasAteVencer.length
         : 0
+    s.winRatePorTentativa =
+      s.tentativasTotal > 0 ? s.vitoriasTotal / s.tentativasTotal : 0
     s.winRatePrimeiraTentativa =
       s.campanhasQueChegaram > 0
         ? s.vitoriasPrimeiraTentativa / s.campanhasQueChegaram
@@ -487,6 +497,66 @@ function agregarPorFase(campanhas) {
   }
 
   return stats
+}
+
+function resumirCampanhasGrupo(label, subset) {
+  if (subset.length === 0) return
+  const stats = agregarPorFase(subset)
+  console.log(`\n-- ${label} (${subset.length} campanhas) --`)
+  for (const stageId of STAGES) {
+    const s = stats[stageId]
+    if (s.campanhasQueChegaram === 0) continue
+    console.log(
+      `F${String(stageId).padStart(2)} | chegam: ${String(s.campanhasQueChegaram).padStart(3)} | ` +
+        `tent: ${String(s.tentativasTotal).padStart(4)} | ` +
+        `win/tent: ${(s.winRatePorTentativa * 100).toFixed(1).padStart(5)}% | ` +
+        `win 1ª: ${(s.winRatePrimeiraTentativa * 100).toFixed(0).padStart(3)}% | ` +
+        `win geral: ${(s.winRateGeral * 100).toFixed(0).padStart(3)}% | ` +
+        `med tent: ${s.tentativasMedianaVencer} | ` +
+        `ocup: ${s.ocupacaoMedia}/12 | ` +
+        `custo méd: ${s.custoMedio}c`
+    )
+  }
+
+  // Tier máximo por campanha + fase do 1º T6
+  const tierDist = { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0, 6: 0 }
+  const firstT6Stages = []
+  const stuckShells = []
+  for (const c of subset) {
+    let maxT = 0
+    let firstT6 = null
+    for (const r of c.resultados) {
+      if ((r.maxTierInBoard || 0) > maxT) maxT = r.maxTierInBoard
+      if (firstT6 === null && (r.maxTierInBoard || 0) >= 6) firstT6 = r.stageId
+    }
+    if (tierDist[maxT] !== undefined) tierDist[maxT] += 1
+    if (firstT6 !== null) firstT6Stages.push(firstT6)
+    if (!c.completo) {
+      const ultima = c.resultados[c.resultados.length - 1]
+      stuckShells.push(ultima ? ultima.shellsAfter : INITIAL_SHELLS)
+    }
+  }
+  const distStr = Object.entries(tierDist)
+    .filter(([, q]) => q > 0)
+    .map(([t, q]) => `T${t}:${q} (${((q / subset.length) * 100).toFixed(1)}%)`)
+    .join(' | ')
+  const avgT6Stage = firstT6Stages.length > 0
+    ? (firstT6Stages.reduce((a, b) => a + b, 0) / firstT6Stages.length).toFixed(2)
+    : '—'
+  console.log(`  Tier máx/campanha: ${distStr}`)
+  console.log(`  T6 alcançado: ${firstT6Stages.length}/${subset.length} (${((firstT6Stages.length / subset.length) * 100).toFixed(1)}%), fase média do 1º T6: F${avgT6Stage}`)
+  if (stuckShells.length > 0) {
+    const sorted = stuckShells.slice().sort((a, b) => a - b)
+    const mean = (stuckShells.reduce((a, b) => a + b, 0) / stuckShells.length).toFixed(1)
+    const med = sorted[Math.floor(sorted.length / 2)]
+    const atFloor = stuckShells.filter((v) => v <= 10).length
+    console.log(
+      `  Conchas finais (travadas=${stuckShells.length}): média ${mean}c | mediana ${med}c | ` +
+        `no piso (<=10c): ${atFloor}/${stuckShells.length} (${((atFloor / stuckShells.length) * 100).toFixed(1)}%) | max ${sorted[sorted.length - 1]}c`
+    )
+  } else {
+    console.log('  Conchas finais (travadas=0): nenhuma campanha travou.')
+  }
 }
 
 // ---------- CLI ----------
@@ -590,6 +660,14 @@ async function main() {
         )
       }
     }
+  }
+
+  // Métricas consolidadas por perfil + geral
+  console.log('\n=== Métricas Consolidadas por Perfil (F1–F20) ===')
+  resumirCampanhasGrupo('GERAL (todos os perfis)', todasCampanhas)
+  for (const profile of perfis) {
+    const cp = todasCampanhas.filter((c) => c.profile === profile.label)
+    resumirCampanhasGrupo(`Perfil: ${profile.label}`, cp)
   }
 
   // Resumo detalhado por fase, separado por perfil e fixo vs gerado
