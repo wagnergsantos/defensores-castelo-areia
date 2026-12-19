@@ -87,18 +87,22 @@ body {
   pointer-events: none;
 }
 
-.hud-top-bar {
+.hud-top-panel {
   pointer-events: auto;
-  display: grid;
-  grid-template-columns: 52px minmax(0, 1fr) auto;
-  align-items: center;
-  gap: 6px;
-  padding: 6px 8px;
-  background: rgba(24, 18, 14, 0.58);
+  padding: 5px 8px 8px;
+  background: rgba(24, 18, 14, 0.62);
   backdrop-filter: blur(6px);
   -webkit-backdrop-filter: blur(6px);
   border-bottom: 1px solid rgba(255, 255, 255, 0.16);
   color: #fff8eb;
+}
+
+.hud-top-bar {
+  display: grid;
+  grid-template-columns: 52px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 6px;
+  padding: 0 0 6px;
 }
 
 .hud-world-title {
@@ -108,7 +112,7 @@ body {
 }
 
 .world-heading {
-  font-size: clamp(13px, 3.8vw, 17px);
+  font-size: clamp(14px, 4vw, 17px);
   font-weight: 900;
   color: #fff4df;
   text-shadow: 0 1px 4px rgba(0, 0, 0, 0.75);
@@ -119,15 +123,6 @@ body {
   align-items: center;
   justify-content: center;
   gap: 4px;
-}
-
-.stage-wave {
-  font-size: 11px;
-  font-weight: 700;
-  color: rgba(255, 240, 214, 0.88);
-  font-variant-numeric: tabular-nums;
-  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.75);
-  margin-top: 1px;
 }
 
 .hud-right {
@@ -234,8 +229,8 @@ body {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  margin: 6px 10px 0;
-  padding: 2px 4px;
+  margin: 2px 2px 0;
+  padding: 2px 2px;
   list-style: none;
   pointer-events: none;
 }
@@ -420,7 +415,10 @@ body {
 .btn-fight-divider:active:not(:disabled) {
   transform: translate(-50%, -50%) scale(0.96);
 }
-.btn-fight-divider:disabled { opacity: 0.52; }
+.btn-fight-divider:disabled {
+  opacity: 0.52;
+  transform: translate(-50%, -50%);
+}
 
 .btn-sell-divider {
   position: absolute;
@@ -443,6 +441,9 @@ body {
 .btn-sell-divider:active:not(:disabled) {
   transform: translateY(-50%) scale(0.96);
 }
+.btn-sell-divider:disabled {
+  transform: translateY(-50%);
+}
 .btn-sell-divider[hidden] { display: none; }
 
 /* HUD bottom: loja flutuante acima do castelo (somente ícone + custo em conchas) */
@@ -462,22 +463,22 @@ body {
 .shop-row {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 10px;
-  max-width: 390px;
+  gap: 8px;
+  max-width: 268px;
   margin: 0 auto;
   pointer-events: none;
 }
 .shop-btn {
   font: inherit;
   pointer-events: auto;
-  min-height: 82px;
+  min-height: 62px;
   background: rgba(24, 20, 26, 0.78);
   backdrop-filter: blur(4px);
   -webkit-backdrop-filter: blur(4px);
   color: #ffffff;
-  border: 3px solid var(--border);
-  border-radius: 16px;
-  padding: 6px 6px 6px;
+  border: 2.5px solid var(--border);
+  border-radius: 13px;
+  padding: 5px 4px;
   font-weight: 700;
   font-size: 14px;
   cursor: pointer;
@@ -486,7 +487,7 @@ body {
   flex-direction: column;
   align-items: center;
   justify-content: space-between;
-  gap: 5px;
+  gap: 4px;
   box-shadow: 0 6px 14px rgba(0, 0, 0, 0.36);
   transition: transform 0.05s, opacity 0.2s, background-color 0.15s, border-color 0.15s;
 }
@@ -495,33 +496,33 @@ body {
 .shop-btn-polvo { border-color: #c084fc; }
 
 .shop-icon {
-  width: clamp(44px, 13vw, 60px);
-  height: clamp(44px, 13vw, 60px);
+  width: clamp(32px, 9.5vw, 44px);
+  height: clamp(32px, 9.5vw, 44px);
   object-fit: contain;
   pointer-events: none;
   flex-shrink: 0;
   filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.35));
 }
 .shop-fallback-code {
-  width: clamp(48px, 14vw, 66px);
-  height: clamp(48px, 14vw, 66px);
+  width: clamp(32px, 9.5vw, 44px);
+  height: clamp(32px, 9.5vw, 44px);
   display: inline-flex;
   align-items: center;
   justify-content: center;
   font-weight: 900;
-  font-size: 18px;
+  font-size: 15px;
   color: #ffffff;
 }
 .shop-fallback-code[hidden] { display: none; }
 
 .shop-cost-pill {
-  width: 84%;
-  min-height: 24px;
-  padding: 2px 8px;
+  width: 86%;
+  min-height: 20px;
+  padding: 1px 6px;
   border-radius: 999px;
   background: linear-gradient(180deg, #8b5cf6 0%, #6d28d9 100%);
   color: #ffffff;
-  font-size: 13px;
+  font-size: 11px;
   font-weight: 900;
   font-variant-numeric: tabular-nums;
   display: inline-flex;
@@ -1372,8 +1373,8 @@ body.theme-night #game-area {
 body.theme-night #arena-host {
   background: #192338;
 }
-body.theme-night .hud-top-bar {
-  background: rgba(12, 18, 34, 0.64);
+body.theme-night .hud-top-panel {
+  background: rgba(12, 18, 34, 0.68);
   border-bottom-color: rgba(142, 168, 216, 0.24);
 }
 body.theme-night .shells {

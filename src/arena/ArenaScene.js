@@ -142,12 +142,24 @@ export class ArenaScene extends Phaser.Scene {
     const gridW = 4 * cellW // 680
     const gridX = Math.round((gameW - gridW) / 2)
 
-    const topReserve = 176 // barra translúcida + caminhada de passos
-    const bottomReserve = 354 // loja flutuante + castelo + linha do mar
+    let measuredTopReserve = 180
+    try {
+      const host = document.getElementById('arena-host')
+      const topPanel = document.querySelector('#hud-top .hud-top-panel')
+      if (host && topPanel && host.clientHeight > 0) {
+        const logicalPerCss = gameH / host.clientHeight
+        measuredTopReserve = Math.ceil((topPanel.offsetHeight + 10) * logicalPerCss)
+      }
+    } catch (e) {
+      // ambiente sem DOM — ignora
+    }
+
+    const topReserve = Math.max(176, measuredTopReserve) // barra translúcida + caminhada de passos
+    const bottomReserve = 296 // loja compacta (~30% menor) + castelo + linha do mar
     const dividerGap = 80 // faixa dedicada ao botão de lutar na divisa
 
     const availableForRows = Math.max(540, gameH - topReserve - bottomReserve - dividerGap)
-    const cellH = Phaser.Math.Clamp(Math.floor(availableForRows / 6), 108, 128)
+    const cellH = Phaser.Math.Clamp(Math.floor(availableForRows / 6), 96, 128)
     const totalGridH = cellH * 6 + dividerGap
     const extraH = Math.max(0, gameH - topReserve - bottomReserve - totalGridH)
 
@@ -162,8 +174,8 @@ export class ArenaScene extends Phaser.Scene {
     const castleY = Math.round(gameH - 96)
     const castleTopY = castleY - Math.round(castleH / 2)
 
-    // Loja flutuando sobre o mapa, cobrindo apenas ~34px das ameias do topo do castelo
-    const shopBottomY = Math.min(gameH - 130, castleTopY + 34)
+    // Loja flutuando sobre o mapa, cobrindo apenas ~26px das ameias do topo do castelo
+    const shopBottomY = Math.min(gameH - 124, castleTopY + 26)
     const dividerYPct = (dividerCenterY / gameH) * 100
     const shopBottomPct = ((gameH - shopBottomY) / gameH) * 100
 
