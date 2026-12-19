@@ -44,18 +44,26 @@ export function createBattleState(allyBoard, stageId, stageComposition, override
   const composition = stageComposition || FIXED_STAGE_COMPOSITIONS[String(stageId)] || [];
   const enemyHpOverride = overrides.enemyHp;
   const enemyDamageOverride = overrides.enemyDamage;
-  const stageMeta = STAGE_META[String(stageId)] || { enemyMult: 1.0, enemyStars: 1 };
+  const stageMeta = STAGE_META[String(stageId)] || { enemyMult: 1.0, bossMult: 1.0, enemyStars: 1 };
   const enemyMult = stageMeta.enemyMult || 1.0;
+  const bossMult = stageMeta.bossMult ?? 1.0;
 
   const enemies = [];
   let id = 1;
   for (const slot of composition) {
     const base = getEnemyStats(slot.enemyId);
     if (!base) continue;
-    const mult = base.isBoss ? 1.0 : enemyMult;
+    const mult = base.isBoss ? bossMult : enemyMult;
     const hp = enemyHpOverride !== undefined ? enemyHpOverride : Math.round(base.hp * mult);
     const damage = enemyDamageOverride !== undefined ? enemyDamageOverride : Math.round(base.damage * mult);
     const armor = Math.round((base.armor || 0) * mult);
+    const stomp = base.stomp
+      ? {
+          ...base.stomp,
+          primaryDamage: Math.round(base.stomp.primaryDamage * mult),
+          splashDamage: Math.round(base.stomp.splashDamage * mult),
+        }
+      : null;
     const enemyLevel = base.bossStars || stageMeta.enemyStars || 1;
     enemies.push({
       id,
@@ -64,7 +72,7 @@ export function createBattleState(allyBoard, stageId, stageComposition, override
       slotId: slot.slotId,
       level: enemyLevel,
       isBoss: Boolean(base.isBoss),
-      stomp: base.stomp ? { ...base.stomp } : null,
+      stomp,
       targeting: base.targeting || 'nearest',
       attackFx: base.attackFx || null,
       x: slot.col + 0.5,

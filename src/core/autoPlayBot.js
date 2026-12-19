@@ -1,7 +1,7 @@
 // Defensores do Castelo de Areia — Motor puro do jogador automático (?debug=1).
 // JS puro, sem DOM/Phaser. Alinhado aos perfis de scripts/simular-campanha.mjs + modo 'espaco'.
 
-import { BUY_COST, DEFENDER_FAMILIES, worldOfStage } from '../data/units.js'
+import { BUY_COST, DEFENDER_FAMILIES, maxTierForWorld, worldOfStage } from '../data/units.js'
 import { findBuyCell, getMergeableCells } from './board.js'
 
 const MAX_BOARD_UNITS = 12
@@ -67,6 +67,8 @@ export function createAutoPlayer(initialProfileId = 'casual', rng = Math.random)
     : null
   let stoppedBuying = false
   let shouldMerge = true
+  let sellsThisPrep = 0
+  let preferredBuyFamily = null
 
   function resetBotForProfile(nextProfileId) {
     profile = AUTO_BOT_PROFILES[nextProfileId] || AUTO_BOT_PROFILES.casual
@@ -81,9 +83,16 @@ export function createAutoPlayer(initialProfileId = 'casual', rng = Math.random)
   function beginPrepRound() {
     stoppedBuying = false
     shouldMerge = rng() >= profile.skipMergeChance
+    sellsThisPrep = 0
+    preferredBuyFamily = null
   }
 
   function pickFamily(board) {
+    if (preferredBuyFamily && findBuyCell(board, preferredBuyFamily) !== -1) {
+      const fam = preferredBuyFamily
+      preferredBuyFamily = null
+      return fam
+    }
     if (profile.familyRoundRobin) {
       for (let i = 0; i < order.length; i += 1) {
         const fam = order[famIdx]
@@ -142,7 +151,23 @@ export function createAutoPlayer(initialProfileId = 'casual', rng = Math.random)
       }
     }
 
-    // 3. Pronto para lutar
+    // 3. Anti-deadlock: tabuleiro 12/12 lotado sem pares fundíveis mas ainda há conchas
+    if (board.length >= MAX_BOARD_UNITS && state.shells >= BUY_COST && sellsThisPrep < 2) {
+      const maxTier = maxTierForWorld(world)
+      const nonMax = board
+        .filter((u) => (u.tier ?? u.level ?? 1) < maxTier)
+        .sort((a, b) => (a.tier ?? a.level ?? 1) - (b.tier ?? b.level ?? 1))
+      if (nonMax.length >= 2) {
+        const victim = nonMax[0]
+        const partner = nonMax.find((u) => u.cell !== victim.cell && (u.tier ?? u.level ?? 1) === 1)
+        if (partner) preferredBuyFamily = partner.familyId
+        sellsThisPrep += 1
+        stoppedBuying = false
+        return { type: 'SELL', cell: victim.cell }
+      }
+    }
+
+    // 4. Pronto para lutar
     if (board.length > 0) return { type: 'FIGHT' }
     return { type: 'WAIT' }
   }

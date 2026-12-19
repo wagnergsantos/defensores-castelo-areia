@@ -200,6 +200,9 @@ export function mountDebugBar(store, { matchLog } = {}) {
       } else if (action.type === 'MERGE') {
         store.moveOrMergeOrSwap(action.fromCell, action.toCell)
         scheduleAutoStep(stepDelay)
+      } else if (action.type === 'SELL') {
+        store.sellUnit(action.cell)
+        scheduleAutoStep(stepDelay)
       } else if (action.type === 'FIGHT') {
         store.startBattle()
       } else {

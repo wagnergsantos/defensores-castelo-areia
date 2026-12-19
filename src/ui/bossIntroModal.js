@@ -66,6 +66,10 @@ export function mountBossIntroModal(store, { skipInitial = false } = {}) {
     const stats = getEnemyStats(bossId)
     if (!skin || !stats) return false
 
+    const bossMult = STAGE_META[String(stageId)]?.bossMult ?? 1.0
+    const hp = Math.round(stats.hp * bossMult)
+    const damage = Math.round(stats.damage * bossMult)
+
     const base = import.meta.env.BASE_URL || '/'
     elArt.src = skin.card ? `${base}${skin.card}` : `${base}${skin.sprite}`
     elArt.alt = skin.name
@@ -75,11 +79,13 @@ export function mountBossIntroModal(store, { skipInitial = false } = {}) {
     elQuote.textContent = `“${skin.quote}”`
 
     const abilityName = stats.ability?.name || 'Pisada em área'
-    const abilityDesc = stats.ability?.description || ''
+    const abilityDesc = stats.stomp
+      ? `A cada ${stats.stomp.everyAttacks} ataques, causa ${Math.round(stats.stomp.splashDamage * bossMult)} de dano em área ao redor do alvo.`
+      : (stats.ability?.description || '')
     elStats.innerHTML = `
       <div class="boss-intro-stat-row">
-        <span class="boss-intro-stat">❤️ HP <strong>${stats.hp}</strong></span>
-        <span class="boss-intro-stat">⚔️ Dano <strong>${stats.damage}</strong></span>
+        <span class="boss-intro-stat">❤️ HP <strong>${hp}</strong></span>
+        <span class="boss-intro-stat">⚔️ Dano <strong>${damage}</strong></span>
       </div>
       <div class="boss-intro-ability" title="${escapeAttr(abilityDesc)}">
         💥 <strong>${escapeHtml(abilityName)}</strong>${abilityDesc ? ` — ${escapeHtml(abilityDesc)}` : ''}

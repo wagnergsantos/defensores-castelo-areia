@@ -13,6 +13,7 @@ import {
   runBattleToEnd,
   selectTarget,
 } from '../src/core/sim.js'
+import { STAGE_META } from '../src/data/stages.js'
 
 const ALLY_SIRI_NV1 = { cell: 0, familyId: 'siri', tier: 1 }
 
@@ -169,7 +170,8 @@ describe('sim.js determinismo', () => {
     assert.ok(cobraDmg, 'cobra deve receber dano principal')
     assert.strictEqual(cobraDmg.amount, 7)
     assert.ok(tatuSplash, 'tatu ao lado deve receber splash da gaivota')
-    assert.strictEqual(tatuSplash.amount, 3) // 7 - 4 armadura do tatu
+    const tatuArmor = Math.round(4 * (STAGE_META[1].enemyMult || 1.0))
+    assert.strictEqual(tatuSplash.amount, 7 - tatuArmor)
   })
 
   it('AoE que zera HP de inimigo secundário emite KILL e marca alive = false', () => {
@@ -206,7 +208,7 @@ describe('sim.js determinismo', () => {
     assert.strictEqual(tatu6.level, 2)
   })
 
-  it('Javali Rei na F10 emite javali_stomp com radius 1.7 e splashDamage 70, e escolta nasce ★★★', () => {
+  it('Javali Rei na F10 emite javali_stomp com radius 1.7 e splashDamage escalado por bossMult, e escolta nasce ★★★', () => {
     const allyBoard = [
       { cell: 0, familyId: 'siri', tier: 3 },
       { cell: 1, familyId: 'siri', tier: 3 },
@@ -218,7 +220,11 @@ describe('sim.js determinismo', () => {
     ]
     const init = createBattleState(allyBoard, 10, comp)
     const cobra = init.entities.find((e) => e.enemyId === 'cobra')
+    const boss = init.entities.find((e) => e.enemyId === 'javali_rei')
+    const bossMult10 = STAGE_META[10].bossMult ?? 1.0
     assert.strictEqual(cobra.level, 3)
+    assert.strictEqual(boss.hp, Math.round(5100 * bossMult10))
+    assert.strictEqual(boss.damage, Math.round(122 * bossMult10))
 
     const result = runBattleToEnd(allyBoard, 10, [comp[0]])
     const stompAoe = result.events.find((e) => e.type === 'AOE' && e.special === 'javali_stomp')
@@ -226,7 +232,7 @@ describe('sim.js determinismo', () => {
     assert.strictEqual(stompAoe.radius, 1.7)
     const splashDmg = result.events.find((e) => e.type === 'DAMAGE' && e.special === 'javali_stomp')
     assert.ok(splashDmg, 'Javali Rei deve causar splash nos aliados adjacentes')
-    assert.strictEqual(splashDmg.amount, 70)
+    assert.strictEqual(splashDmg.amount, Math.round(70 * bossMult10))
   })
 
   it('aliados usam multiplicadores de tier (1..6) no sim, incluindo ×10.0 no tier 6', () => {

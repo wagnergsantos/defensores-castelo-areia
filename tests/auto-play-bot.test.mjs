@@ -5,8 +5,8 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 import { AUTO_BOT_PROFILES, createAutoPlayer } from '../src/core/autoPlayBot.js'
-import { findBuyCell, moveOrMergeOrSwap, placeUnit } from '../src/core/board.js'
-import { BUY_COST, worldOfStage } from '../src/data/units.js'
+import { findBuyCell, moveOrMergeOrSwap, placeUnit, removeUnitAt } from '../src/core/board.js'
+import { BUY_COST, getUnitSellValue, worldOfStage } from '../src/data/units.js'
 
 function runPrepWithBot(bot, initialState) {
   let state = {
@@ -34,6 +34,14 @@ function runPrepWithBot(bot, initialState) {
       })
       assert.strictEqual(res.action, 'MERGE')
       state = { ...state, board: res.board }
+    } else if (action.type === 'SELL') {
+      const unit = state.board.find((u) => u.cell === action.cell)
+      assert.ok(unit, 'SELL deve apontar para unidade existente')
+      state = {
+        ...state,
+        shells: state.shells + getUnitSellValue(unit.tier ?? unit.level ?? 1),
+        board: removeUnitAt(state.board, action.cell),
+      }
     } else {
       return { state, finalAction: action }
     }
@@ -114,6 +122,29 @@ describe('autoPlayBot.js', () => {
     assert.strictEqual(finalAction.type, 'FIGHT')
     assert.strictEqual(state.shells, 0)
     assert.ok(state.board.some((u) => u.tier === 2))
+  })
+
+  it('anti-deadlock: vende menor tier quando grid 12/12 lota sem par e há conchas', () => {
+    const bot = createAutoPlayer('casual', () => 0.1)
+    const deadlockedBoard = [
+      ...Array.from({ length: 9 }, (_, cell) => ({
+        cell,
+        familyId: ['siri', 'gaivota', 'polvo'][cell % 3],
+        tier: 3,
+      })),
+      { cell: 9, familyId: 'siri', tier: 1 },
+      { cell: 10, familyId: 'gaivota', tier: 1 },
+      { cell: 11, familyId: 'polvo', tier: 1 },
+    ]
+    const { state, finalAction } = runPrepWithBot(bot, {
+      unlockedStage: 9,
+      shells: 30,
+      board: deadlockedBoard,
+    })
+    assert.strictEqual(finalAction.type, 'FIGHT')
+    assert.strictEqual(state.shells, 0)
+    assert.ok(state.board.filter((u) => u.tier === 3).length > 9, 'deve evoluir além dos 9 T3 iniciais após abrir vaga')
+    assert.ok(state.board.length <= 12)
   })
 
   it('noite (fase 11): libera fusão tier 3 + 3 → tier 4', () => {
