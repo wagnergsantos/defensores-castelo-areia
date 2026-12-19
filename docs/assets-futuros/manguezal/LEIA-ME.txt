@@ -1,0 +1,14 @@
+Defensores do Castelo de Areia — Manguezal (elenco híbrido, aguardando aprovação do Isaque)
+Conceitos e nomes da folha trazida por Wagner em 2026-12-19, redesenhados no estilo do jogo.
+
+Sprites (fundo transparente, copiar para public/assets/sprites/):
+- guaraxaim.webp         256x256  papel: rápido corpo a corpo (cobra)
+- boi-de-mare.webp       256x256  papel: tanque (árvore)
+- mosquito-ferrugem.webp 256x256  papel: atirador do fundo (coruja)
+- ostra-cadeado.webp     256x256  papel: blindado (tatu)
+- soberana-do-lodo.webp  512x512  chefão onda 5 (javali)
+- rei-do-apicum.webp     512x512  chefão onda 10 (javali_rei)
+
+Fundo: mangue-bg.webp 720x960
+Referência: mangue-hibrido-mockup.png
+Guardados para fase de recife: Caranguejo-sifão, Sanguessuga, Imperador-guaiamum.

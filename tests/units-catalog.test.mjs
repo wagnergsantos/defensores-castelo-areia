@@ -20,6 +20,7 @@ import {
   ENEMY_TEXTURE_KEYS,
   CASTLE_SPRITES,
   BEACH_BG_SPRITE,
+  NIGHT_BG_SPRITE,
   BOSS_CARD_SPRITES,
   MAX_TIER,
   DAY_MAX_TIER,
@@ -111,10 +112,10 @@ describe('Catálogo único de unidades (units.js + stages.js)', () => {
 
   it('cards e habilidades de chefões estão registrados em ENEMY_CATALOG e existem em public/', () => {
     const expectedCards = {
-      javali_dia: 'assets/sprites/card-capivara.webp',
-      javali_noite: 'assets/sprites/card-javali.webp',
-      javali_rei_dia: 'assets/sprites/card-onca-rainha.webp',
-      javali_rei_noite: 'assets/sprites/card-javali-rei.webp',
+      javali_dia: 'assets/sprites/cards/card-capivara.webp',
+      javali_noite: 'assets/sprites/cards/card-javali.webp',
+      javali_rei_dia: 'assets/sprites/cards/card-onca-rainha.webp',
+      javali_rei_noite: 'assets/sprites/cards/card-javali-rei.webp',
     }
     assert.deepStrictEqual(BOSS_CARD_SPRITES, expectedCards)
     for (const [key, cardPath] of Object.entries(BOSS_CARD_SPRITES)) {
@@ -135,28 +136,28 @@ describe('Catálogo único de unidades (units.js + stages.js)', () => {
   it('ENEMY_CATALOG possui peles dia/noite completas, mapeamento correto e exports derivados', () => {
     const expectedSkins = {
       cobra: {
-        dia: { name: 'Cobra Coral', sprite: 'assets/sprites/cobra-coral.webp' },
-        noite: { name: 'Cobra Malandra', sprite: 'assets/sprites/cobra-noite.webp' },
+        dia: { name: 'Cobra Coral', sprite: 'assets/sprites/viloes/dia/cobra-coral.webp' },
+        noite: { name: 'Cobra Malandra', sprite: 'assets/sprites/viloes/noite/cobra-noite.webp' },
       },
       arvore: {
-        dia: { name: 'Árvore Malvada', sprite: 'assets/sprites/arvore.webp' },
-        noite: { name: 'Árvore Malvada', sprite: 'assets/sprites/arvore-noite.webp' },
+        dia: { name: 'Árvore Malvada', sprite: 'assets/sprites/viloes/dia/arvore.webp' },
+        noite: { name: 'Árvore Malvada', sprite: 'assets/sprites/viloes/noite/arvore-noite.webp' },
       },
       coruja: {
-        dia: { name: 'Macaco-prego', sprite: 'assets/sprites/macaco.webp' },
-        noite: { name: 'Coruja Sombria', sprite: 'assets/sprites/coruja.webp' },
+        dia: { name: 'Macaco-prego', sprite: 'assets/sprites/viloes/dia/macaco.webp' },
+        noite: { name: 'Coruja Sombria', sprite: 'assets/sprites/viloes/noite/coruja.webp' },
       },
       tatu: {
-        dia: { name: 'Jabuti', sprite: 'assets/sprites/jabuti.webp' },
-        noite: { name: 'Tatu-bola', sprite: 'assets/sprites/tatu.webp' },
+        dia: { name: 'Jabuti', sprite: 'assets/sprites/viloes/dia/jabuti.webp' },
+        noite: { name: 'Tatu-bola', sprite: 'assets/sprites/viloes/noite/tatu.webp' },
       },
       javali: {
-        dia: { name: 'Capivara Colossal', sprite: 'assets/sprites/capivara.webp' },
-        noite: { name: 'Javali Colossal', sprite: 'assets/sprites/javali.webp' },
+        dia: { name: 'Capivara Colossal', sprite: 'assets/sprites/viloes/dia/capivara.webp' },
+        noite: { name: 'Javali Colossal', sprite: 'assets/sprites/viloes/noite/javali.webp' },
       },
       javali_rei: {
-        dia: { name: 'Onça Rainha', sprite: 'assets/sprites/onca-rainha.webp' },
-        noite: { name: 'Javali Rei', sprite: 'assets/sprites/javali-rei.webp' },
+        dia: { name: 'Onça Rainha', sprite: 'assets/sprites/viloes/dia/onca-rainha.webp' },
+        noite: { name: 'Javali Rei', sprite: 'assets/sprites/viloes/noite/javali-rei.webp' },
       },
     }
 
@@ -227,11 +228,33 @@ describe('Catálogo único de unidades (units.js + stages.js)', () => {
     for (const path of [
       ...Object.values(DEFENDER_SPRITES),
       ...Object.values(ENEMY_SPRITES),
+      ...Object.values(BOSS_CARD_SPRITES),
       ...Object.values(CASTLE_SPRITES),
       BEACH_BG_SPRITE,
-      'assets/sprites/praia-noite-bg.webp',
+      NIGHT_BG_SPRITE,
     ]) {
       assert.ok(existsSync(`public/${path}`), `Asset ausente em public/: ${path}`)
+    }
+
+    for (const path of Object.values(DEFENDER_SPRITES)) {
+      assert.ok(path.startsWith('assets/sprites/herois/'), `Herói fora de herois/: ${path}`)
+    }
+    for (const path of Object.values(CASTLE_SPRITES)) {
+      assert.ok(path.startsWith('assets/sprites/castelo/'), `Castelo fora de castelo/: ${path}`)
+    }
+    assert.ok(BEACH_BG_SPRITE.startsWith('assets/sprites/fundos/'), `Fundo dia fora de fundos/: ${BEACH_BG_SPRITE}`)
+    assert.ok(NIGHT_BG_SPRITE.startsWith('assets/sprites/fundos/'), `Fundo noite fora de fundos/: ${NIGHT_BG_SPRITE}`)
+    for (const path of Object.values(BOSS_CARD_SPRITES)) {
+      assert.ok(path.startsWith('assets/sprites/cards/'), `Card fora de cards/: ${path}`)
+    }
+    for (const enemy of Object.values(ENEMY_CATALOG)) {
+      for (const world of ENEMY_WORLDS) {
+        const path = enemy.skins[world].sprite
+        assert.ok(
+          path.startsWith(`assets/sprites/viloes/${world}/`),
+          `Vilão ${enemy.id} (${world}) fora de viloes/${world}/: ${path}`
+        )
+      }
     }
   })
 

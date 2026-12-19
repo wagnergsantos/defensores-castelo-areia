@@ -1,0 +1,18 @@
+Defensores do Castelo de Areia — Fase 3: Ilha Vulcânica (pacote visual)
+Gerado em 2026-12-19, aprovado por Wagner e Isaque.
+
+Sprites de vilões (fundo transparente, copiar para public/assets/sprites/):
+- salamandra.webp        256x256  papel: rápida corpo a corpo (cobra)
+- golem.webp             256x256  papel: tanque (árvore) — pedra + lava
+- falcao.webp            256x256  papel: atirador do fundo (coruja)
+- tartaruga-basalto.webp 256x256  papel: blindado (tatu)
+- cabra-montesa.webp     512x512  chefão onda 25 (javali)
+- javali-magma-rei.webp  512x512  chefão onda 30 (javali_rei), SEM fogo no sprite:
+                                   a bufada de ar quente em cone é efeito visual do poder
+
+Fundo:
+- ilha-vulcanica-bg.webp 720x960  areia acinzentada escura, pedras e lava nas bordas
+
+Referências:
+- ilha-vulcanica-mockup.png   elenco sobre o fundo
+- vulcao-comuns-contato.png   folha de contato dos comuns
