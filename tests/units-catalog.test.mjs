@@ -240,8 +240,14 @@ describe('Catálogo único de unidades (units.js + stages.js)', () => {
       assert.ok(Array.isArray(stages) && stages.length >= 1, `${enemy.id} deve aparecer em ao menos 1 fase`)
     }
 
-    assert.deepStrictEqual(getEnemyStages('javali'), [5])
-    assert.deepStrictEqual(getEnemyStages('javali_rei'), [10])
-    assert.ok(getEnemyStages('coruja').includes(3))
+    assert.deepStrictEqual(getEnemyStages('javali'), [5, 15])
+    assert.deepStrictEqual(getEnemyStages('javali_rei'), [10, 20])
+    assert.deepStrictEqual(getEnemyStages('javali', 'dia'), [5])
+    assert.deepStrictEqual(getEnemyStages('javali', 'noite'), [15])
+    assert.deepStrictEqual(getEnemyStages('javali_rei', 'dia'), [10])
+    assert.deepStrictEqual(getEnemyStages('javali_rei', 'noite'), [20])
+    assert.ok(getEnemyStages('coruja', 'dia').includes(3))
+    assert.ok(!getEnemyStages('coruja', 'dia').includes(11))
+    assert.ok(getEnemyStages('coruja', 'noite').includes(11))
   })
 })

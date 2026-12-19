@@ -1,7 +1,7 @@
 // Defensores do Castelo de Areia — Regras puras de economia (JS puro, sem DOM/Phaser).
 // Importa tabelas estáticas via ESM; não depende de navegador.
 
-import { FIXED_STAGE_COMPOSITIONS, MAX_STAGE } from '../data/stages.js';
+import { FIXED_STAGE_COMPOSITIONS, MAX_STAGE, paidKillKey } from '../data/stages.js';
 import { getUnitSellValue } from '../data/units.js';
 import { findBuyCell, placeUnit, getUnitAt } from './board.js';
 
@@ -9,7 +9,7 @@ export const INITIAL_SHELLS = 40;
 export const BUY_COST = 10;
 export const DEFEAT_FLOOR_SHELLS = 10;
 export const PREP_MIN_SHELLS = 10;
-export { MAX_STAGE };
+export { MAX_STAGE, paidKillKey };
 
 // Pode comprar unidade: modo PREP, conchas >= 10, tabuleiro não cheio.
 export function canBuyUnit(state) {
@@ -72,12 +72,13 @@ export function applyFirstTimeKillReward(state, stageId, slotId) {
     [];
   const slot = composition.find((s) => s.slotId === slotId);
   if (!slot) return { ok: false, state, paid: 0 };
-  if (state.paidKills && state.paidKills.includes(slotId)) return { ok: false, state, paid: 0 };
+  const key = paidKillKey(stageId, slotId);
+  if (state.paidKills && state.paidKills.includes(key)) return { ok: false, state, paid: 0 };
 
   const next = {
     ...state,
     shells: state.shells + slot.reward,
-    paidKills: [...(state.paidKills || []), slotId],
+    paidKills: [...(state.paidKills || []), key],
   };
   return { ok: true, state: next, paid: slot.reward };
 }

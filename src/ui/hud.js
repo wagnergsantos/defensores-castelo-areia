@@ -2,17 +2,21 @@
 // Etapa 2: importa share.js para Compartilhar; album.js é controlado via callbacks do main.js.
 
 import { MAX_STAGE, STAGE_META } from '../data/stages.js'
-import { BUY_COST, getUnitSellValue, DEFENDER_SPRITES, defenderTextureKey, getEnemySkin, worldOfStage } from '../data/units.js'
+import { BUY_COST, DAY_MAX_STAGE, getUnitSellValue, DEFENDER_SPRITES, defenderTextureKey, getEnemySkin, worldOfStage } from '../data/units.js'
 import { encodeSharedArmy } from '../core/share.js'
 
 const FAMILY_LABELS = { siri: 'Siri', gaivota: 'Gaivota', polvo: 'Lula' }
+
+function waveInWorld(stageId) {
+  return stageId > DAY_MAX_STAGE ? stageId - DAY_MAX_STAGE : stageId
+}
 
 let store
 let unsub
 let onOpenAlbum
 let onCloseAlbum
 
-let elStage, elShells, elTimerWrap, elTimerNum, elBossLabel, elBossBar, elBossWrap, elBossNum
+let elStage, elStageWorldIcon, elShells, elTimerWrap, elTimerNum, elBossLabel, elBossBar, elBossWrap, elBossNum
 let elBtnFight, elBtnMenu, elMenuModal, elBtnMenuContinue
 let elBtnReset, elResetLabel, elResetHint
 let elShopSiri, elShopGaivota, elShopPolvo
@@ -65,7 +69,7 @@ function buildDOM() {
   // HUD topo (1 linha: fase, timer de batalha, conchas e engrenagem)
   hudTop.innerHTML = `
     <div class="hud-row">
-      <div class="stage-badge" id="stage-badge">Fase <span id="stage-num">1</span>/${MAX_STAGE}</div>
+      <div class="stage-badge" id="stage-badge"><span id="stage-world-icon">☀️</span> Onda <span id="stage-num">1</span>/${DAY_MAX_STAGE}</div>
       <div class="battle-timer" id="battle-timer" hidden aria-live="off">⏱️ <span id="timer-num">45</span>s</div>
       <div class="hud-right">
         <div class="shells" id="shells">🐚 <span id="shells-num">40</span></div>
@@ -89,6 +93,7 @@ function buildDOM() {
   arenaHost.appendChild(bossOverlay)
 
   elStage = document.getElementById('stage-num')
+  elStageWorldIcon = document.getElementById('stage-world-icon')
   elShells = document.getElementById('shells-num')
   elTimerWrap = document.getElementById('battle-timer')
   elTimerNum = document.getElementById('timer-num')
@@ -445,8 +450,11 @@ function onBuy(familyId) {
 }
 
 function render(state, event) {
-  // Fase
-  elStage.textContent = state.unlockedStage
+  // Mundo + Onda (☀️/🌙 Onda X/10) + Tema escuro noturno
+  const world = worldOfStage(state.unlockedStage)
+  if (elStageWorldIcon) elStageWorldIcon.textContent = world === 'noite' ? '🌙' : '☀️'
+  elStage.textContent = waveInWorld(state.unlockedStage)
+  document.body.classList.toggle('theme-night', world === 'noite' && state.mode !== 'VIEW_SHARED')
 
   // Conchas
   elShells.textContent = state.shells
@@ -552,16 +560,25 @@ function render(state, event) {
 
 function showResult(result) {
   elModal.classList.add('visible')
-  elModalCard().className = result.isChampion ? 'modal-card champion' : 'modal-card'
+  elModalCard().className = result.isChampion
+    ? 'modal-card champion'
+    : (result.isDayChampion ? 'modal-card day-champion' : 'modal-card')
+
+  const world = worldOfStage(result.stageId)
+  const worldIcon = world === 'noite' ? '🌙' : '☀️'
+  const wave = waveInWorld(result.stageId)
 
   if (result.isChampion) {
     const finalBossId = STAGE_META[String(MAX_STAGE)]?.bossId || 'javali_rei'
-    const finalBossName = getEnemySkin(finalBossId, worldOfStage(MAX_STAGE))?.name || 'Onça Rainha'
+    const finalBossName = getEnemySkin(finalBossId, worldOfStage(MAX_STAGE))?.name || 'Javali Rei'
     elModalTitle.textContent = 'Campeão da Praia!'
-    elModalSub.textContent = `Você venceu ${finalBossName} na Fase ${MAX_STAGE}! Conchas: ${result.shells}`
+    elModalSub.textContent = `Você venceu ${finalBossName} na Onda Final! Conchas: ${result.shells}`
+  } else if (result.isDayChampion) {
+    elModalTitle.textContent = 'Dia vencido!'
+    elModalSub.textContent = `A noite chegou — evoluções liberadas 🌙 (Conchas: ${result.shells})`
   } else if (result.outcome === 'WIN') {
     elModalTitle.textContent = 'Vitória!'
-    elModalSub.textContent = `Fase ${result.stageId} vencida. Conchas: ${result.shells}`
+    elModalSub.textContent = `${worldIcon} Onda ${wave}/${DAY_MAX_STAGE} vencida. Conchas: ${result.shells}`
   } else {
     elModalTitle.textContent = 'Derrota'
     elModalSub.textContent = `O castelo foi abalado. Conchas: ${result.shells} (mínimo 10).`
@@ -570,7 +587,9 @@ function showResult(result) {
   elModalActions.innerHTML = ''
   const btnContinue = document.createElement('button')
   btnContinue.className = 'btn btn-primary btn-fight'
-  btnContinue.textContent = result.isChampion ? 'Jogar Novamente' : 'Continuar'
+  btnContinue.textContent = result.isChampion
+    ? 'Jogar Novamente'
+    : (result.isDayChampion ? 'Entrar na Noite 🌙' : 'Continuar')
   btnContinue.addEventListener('click', () => {
     elModal.classList.remove('visible')
     store.retryOrContinue()

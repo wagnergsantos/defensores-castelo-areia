@@ -16,6 +16,7 @@ import {
   worldOfStage,
   CASTLE_TEXTURE_KEYS,
   BEACH_BG_TEXTURE_KEY,
+  NIGHT_BG_TEXTURE_KEY,
   getEnemyStats,
 } from '../data/units.js'
 import { STAGE_META } from '../data/stages.js'
@@ -60,6 +61,7 @@ export class ArenaScene extends Phaser.Scene {
     this.storeUnsub = null
     this.sfxEnabled = true
     this.isPaused = false
+    this.currentWorld = 'dia'
     this.currentBattleWorld = 'dia'
   }
 
@@ -69,17 +71,20 @@ export class ArenaScene extends Phaser.Scene {
 
     this.storeUnsub = this.store.subscribe((state, event) => this.onStoreEvent(state, event))
 
-    this.speedMultiplier = this.store.getState().speedMultiplier
+    const initialState = this.store.getState()
+    this.speedMultiplier = initialState.speedMultiplier
+    this.currentWorld = initialState.mode === 'VIEW_SHARED' ? 'dia' : worldOfStage(initialState.unlockedStage)
 
     // Fundo
-    this.bg = this.add.image(this.scale.width / 2, this.scale.height / 2, BEACH_BG_TEXTURE_KEY)
+    const bgKey = this.currentWorld === 'noite' ? NIGHT_BG_TEXTURE_KEY : BEACH_BG_TEXTURE_KEY
+    this.bg = this.add.image(this.scale.width / 2, this.scale.height / 2, bgKey)
     this.bg.setDisplaySize(this.scale.width, this.scale.height)
     this.bg.setDepth(0)
 
     // Grid 4×6 (linhas 0..5)
     this.gridGraphics = this.add.graphics()
     this.gridGraphics.setDepth(2)
-    this.drawGrid()
+    this.drawGrid(this.currentWorld)
 
     // Castelo de areia (estado intacto por padrão), 50% maior que a faixa
     // original: base ancorada na linha do mar (y=910) e topo invadindo a
@@ -128,17 +133,39 @@ export class ArenaScene extends Phaser.Scene {
     }
   }
 
-  drawGrid() {
+  syncWorldVisual(world = 'dia') {
+    const resolved = world === 'noite' ? 'noite' : 'dia'
+    if (this.currentWorld === resolved) return
+    this.currentWorld = resolved
+    if (this.bg) {
+      const bgKey = resolved === 'noite' ? NIGHT_BG_TEXTURE_KEY : BEACH_BG_TEXTURE_KEY
+      this.bg.setTexture(bgKey)
+      this.bg.setDisplaySize(this.scale.width, this.scale.height)
+    }
+    if (this.gridGraphics) {
+      this.drawGrid(resolved)
+    }
+  }
+
+  drawGrid(world = this.currentWorld) {
     this.gridGraphics.clear()
 
-    // Faixa inimiga (linhas 0..2) e aliada (linhas 3..5) com preenchimento sutil
-    this.gridGraphics.fillStyle(0x4a7c59, 0.1)
-    this.gridGraphics.fillRect(GRID_X, GRID_Y, 4 * CELL_W, 3 * CELL_H)
-    this.gridGraphics.fillStyle(0xffffff, 0.22)
-    this.gridGraphics.fillRect(GRID_X, GRID_Y + 3 * CELL_H, 4 * CELL_W, 3 * CELL_H)
+    if (world === 'noite') {
+      // Faixa noturna em tons azul-marinho sutis e linhas prateadas
+      this.gridGraphics.fillStyle(0x0f1b33, 0.24)
+      this.gridGraphics.fillRect(GRID_X, GRID_Y, 4 * CELL_W, 3 * CELL_H)
+      this.gridGraphics.fillStyle(0x6b8cc7, 0.14)
+      this.gridGraphics.fillRect(GRID_X, GRID_Y + 3 * CELL_H, 4 * CELL_W, 3 * CELL_H)
+      this.gridGraphics.lineStyle(2, 0x8ea8d8, 0.45)
+    } else {
+      // Faixa inimiga (linhas 0..2) e aliada (linhas 3..5) com preenchimento sutil
+      this.gridGraphics.fillStyle(0x4a7c59, 0.1)
+      this.gridGraphics.fillRect(GRID_X, GRID_Y, 4 * CELL_W, 3 * CELL_H)
+      this.gridGraphics.fillStyle(0xffffff, 0.22)
+      this.gridGraphics.fillRect(GRID_X, GRID_Y + 3 * CELL_H, 4 * CELL_W, 3 * CELL_H)
+      this.gridGraphics.lineStyle(2, 0x8c6d46, 0.65)
+    }
 
-    // Linhas da grade em alto contraste sobre a areia
-    this.gridGraphics.lineStyle(2, 0x8c6d46, 0.65)
     for (let c = 0; c <= 4; c += 1) {
       const x = GRID_X + c * CELL_W
       this.gridGraphics.lineBetween(x, GRID_Y, x, GRID_Y + 6 * CELL_H)
@@ -150,7 +177,11 @@ export class ArenaScene extends Phaser.Scene {
 
     // Linha divisória central entre o campo inimigo (row 2) e aliado (row 3)
     const midY = GRID_Y + 3 * CELL_H
-    this.gridGraphics.lineStyle(3, 0x8c6d46, 0.9)
+    if (world === 'noite') {
+      this.gridGraphics.lineStyle(3, 0x8ea8d8, 0.85)
+    } else {
+      this.gridGraphics.lineStyle(3, 0x8c6d46, 0.9)
+    }
     this.gridGraphics.lineBetween(GRID_X, midY, GRID_X + 4 * CELL_W, midY)
   }
 
@@ -169,6 +200,7 @@ export class ArenaScene extends Phaser.Scene {
     this.clearUnits()
 
     if (state.mode === 'VIEW_SHARED') {
+      this.syncWorldVisual('dia')
       this.updateCastleVisual(state)
       return
     }
@@ -176,6 +208,7 @@ export class ArenaScene extends Phaser.Scene {
     const board = state.board || []
     const mode = state.mode
     const world = worldOfStage(state.unlockedStage)
+    this.syncWorldVisual(world)
 
     // Defensores
     for (const unit of board) {
@@ -191,7 +224,7 @@ export class ArenaScene extends Phaser.Scene {
       const stageMeta = STAGE_META[String(state.unlockedStage)] || { enemyStars: 1 }
       for (const slot of composition) {
         const pos = this.cellToPos(slot.col, slot.row)
-        this.addEnemySprite(slot, pos.x, pos.y, stageMeta.enemyStars || 1, world)
+        this.addEnemySprite(slot, pos.x, pos.y, stageMeta.enemyStars || 1, world, stageMeta.bossStars || null)
       }
     }
 
@@ -248,7 +281,7 @@ export class ArenaScene extends Phaser.Scene {
     }
   }
 
-  addEnemySprite(slot, x, y, enemyStars = 1, world = 'dia') {
+  addEnemySprite(slot, x, y, enemyStars = 1, world = 'dia', bossStars = null) {
     const key = getEnemySkin(slot.enemyId, world)?.textureKey || enemyTextureKey(slot.enemyId, world)
     const stats = getEnemyStats(slot.enemyId)
     const displaySize = stats?.isBoss ? Math.round(98 * (stats.scale || 2.0)) : 90
@@ -263,7 +296,7 @@ export class ArenaScene extends Phaser.Scene {
     hpFill.setOrigin(0, 0.5)
     hpFill.setDepth(11)
 
-    const starCount = stats?.bossStars || enemyStars
+    const starCount = stats?.isBoss ? (bossStars || stats.bossStars || 2) : enemyStars
     const stars = this.add.text(x, y + displaySize / 2 + 8, '★'.repeat(starCount), {
       fontSize: '14px',
       color: '#f4c542',
@@ -568,6 +601,7 @@ export class ArenaScene extends Phaser.Scene {
     const composition = state.stageCompositions && state.stageCompositions[String(state.unlockedStage)]
     const sim = createBattleState(state.board, state.unlockedStage, composition)
     const world = worldOfStage(state.unlockedStage)
+    this.syncWorldVisual(world)
     this.currentBattleWorld = world
     this.simState = sim
     this.accumulator = 0

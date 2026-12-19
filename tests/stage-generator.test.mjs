@@ -200,14 +200,17 @@ describe('stageGenerator.js', () => {
     assert.ok(different, 'sementes diferentes devem gerar campanhas diferentes')
   })
 
-  it(`generateCampaignStages: ${MAX_STAGE} fases com recompensas somando tetos`, () => {
+  it(`generateCampaignStages: ${MAX_STAGE} fases (Dia + Noite) válidas com recompensas somando tetos`, () => {
     const stages = generateCampaignStages(555)
     for (let stageId = 1; stageId <= MAX_STAGE; stageId += 1) {
       const cap = STAGE_META[stageId].shellCap
       const comp = stages[String(stageId)]
       assert.ok(Array.isArray(comp) && comp.length > 0)
+      assert.ok(isValidStageComposition(stageId, comp), `Fase ${stageId} deve ser válida`)
       const sum = comp.reduce((acc, s) => acc + s.reward, 0)
       assert.strictEqual(sum, cap, `Fase ${stageId}: soma ${sum} !== teto ${cap}`)
     }
+    assert.strictEqual(STAGE_META[10].shellCap, 60)
+    assert.strictEqual(STAGE_META[20].shellCap, 0)
   })
 })

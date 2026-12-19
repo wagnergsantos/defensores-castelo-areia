@@ -118,6 +118,7 @@ export const DEFENDER_CATALOG = {
 };
 
 // Mundos suportados pelas peles de inimigos (V2: Dia 1..10, Noite 11..20)
+export const DAY_MAX_STAGE = 10;
 export const ENEMY_WORLDS = ['dia', 'noite'];
 
 export function worldOfStage(stageId) {
@@ -280,7 +281,7 @@ export const ENEMY_CATALOG = {
     attackFx: 'boar_king_charge',
     isBoss: true,
     bossStars: 3,
-    rewardPower: 0,
+    rewardPower: 12,
     scale: 2.2,
     ability: {
       name: 'Pisada em área',
@@ -493,3 +494,5 @@ export const BEACH_BG_TEXTURE_KEY = 'beach_bg';
 // topo, areia limpa no centro para o grid, mar na faixa de baixo. Se o
 // arquivo falhar, o BootScene desenha o fundo programático como fallback.
 export const BEACH_BG_SPRITE = 'assets/sprites/praia-bg.webp';
+export const NIGHT_BG_TEXTURE_KEY = 'beach_night_bg';
+export const NIGHT_BG_SPRITE = 'assets/sprites/praia-noite-bg.webp';

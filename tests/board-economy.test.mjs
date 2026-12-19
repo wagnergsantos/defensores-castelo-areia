@@ -16,7 +16,7 @@ import {
   INITIAL_SHELLS,
   DEFEAT_FLOOR_SHELLS,
 } from '../src/core/economy.js'
-import { FIXED_STAGE_COMPOSITIONS, MAX_STAGE, STAGE_META } from '../src/data/stages.js'
+import { FIXED_STAGE_COMPOSITIONS, MAX_STAGE, STAGE_META, paidKillKey } from '../src/data/stages.js'
 
 const makeState = (overrides = {}) => ({
   mode: 'PREP',
@@ -212,18 +212,30 @@ describe('economy.js', () => {
     }
   })
 
-  it('applyFirstTimeKillReward: paga uma única vez por slotId', () => {
+  it('applyFirstTimeKillReward: paga uma única vez por slotId e separa chaves por mundo', () => {
     const state = makeState({ stageId: 1 })
     const comp = FIXED_STAGE_COMPOSITIONS[1]
     const slot = comp[0]
     const r1 = applyFirstTimeKillReward(state, 1, slot.slotId)
     assert.strictEqual(r1.ok, true)
     assert.strictEqual(r1.paid, slot.reward)
-    assert.ok(r1.state.paidKills.includes(slot.slotId))
+    assert.ok(r1.state.paidKills.includes(paidKillKey(1, slot.slotId)))
 
     const r2 = applyFirstTimeKillReward(r1.state, 1, slot.slotId)
     assert.strictEqual(r2.ok, false)
     assert.strictEqual(r2.state.shells, r1.state.shells) // não paga duas vezes
+
+    // Mesmo se a chave de outro mundo já estiver paga, o mundo noite paga normalmente
+    const nightSlot = FIXED_STAGE_COMPOSITIONS[11][0]
+    const collidedState = makeState({
+      unlockedStage: 11,
+      shells: 0,
+      paidKills: [`dia:${nightSlot.slotId}`],
+    })
+    const rNight = applyFirstTimeKillReward(collidedState, 11, nightSlot.slotId)
+    assert.strictEqual(rNight.ok, true)
+    assert.strictEqual(rNight.paid, nightSlot.reward)
+    assert.ok(rNight.state.paidKills.includes(`noite:${nightSlot.slotId}`))
   })
 
   it('applyFirstTimeKillReward: slotId inexistente não paga', () => {
@@ -243,7 +255,7 @@ describe('economy.js', () => {
     assert.strictEqual(state.unlockedStage, MAX_STAGE) // mantém MAX_STAGE
   })
 
-  it('applyPostBattleOutcome LOSS garante piso de 10 conchas, sem limite por fase', () => {
+  it('applyPostBattleOutcome LOSS garante piso de 10 conchas no Dia e na Noite (F15 e F20)', () => {
     let state = makeState({ shells: 0 })
     state = applyPostBattleOutcome(state, 'LOSS')
     assert.strictEqual(state.shells, DEFEAT_FLOOR_SHELLS)
@@ -251,6 +263,12 @@ describe('economy.js', () => {
     // Segunda derrota: piso continua 10
     state = applyPostBattleOutcome(state, 'LOSS')
     assert.strictEqual(state.shells, DEFEAT_FLOOR_SHELLS)
+
+    // Derrota na Noite (F15 e F20) também garante piso de 10
+    const night15 = applyPostBattleOutcome(makeState({ unlockedStage: 15, shells: 0 }), 'LOSS')
+    assert.strictEqual(night15.shells, DEFEAT_FLOOR_SHELLS)
+    const night20 = applyPostBattleOutcome(makeState({ unlockedStage: 20, shells: 4 }), 'LOSS')
+    assert.strictEqual(night20.shells, DEFEAT_FLOOR_SHELLS)
   })
 
   it('ensurePrepMinimumShells: tabuleiro vazio + shells < 10 → completa para 10', () => {
