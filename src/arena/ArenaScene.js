@@ -25,7 +25,14 @@ import {
   spawnRangedAttack,
   spawnMeleeImpact,
   spawnAoeEffect,
+  spawnGaivotaCone,
   spawnHitFlash,
+  createBossTelegraph,
+  spawnDeathEffect,
+  spawnMergeEffect,
+  spawnCastleHitEffect,
+  spawnVictoryConfetti,
+  spawnDamageNumber,
 } from './attackEffects.js'
 
 const DRAG_THRESHOLD = 28 // px lógicos
@@ -54,6 +61,10 @@ export class ArenaScene extends Phaser.Scene {
     this.selectionRing = null
     this.mergeRings = new Map() // cell -> circle graphics
     this.transientObjects = new Set() // sprites em fade-out, projéteis e círculos AoE
+    this.vfxParticles = new Set() // teto de partículas simultâneas
+    this.bossTelegraphs = new Map() // bossId -> { setPosition, destroy }
+    this.castleStateKey = 'intact'
+    this.damagePopCounter = 0
 
     this.storeUnsub = null
     this.sfxEnabled = true
@@ -664,10 +675,41 @@ export class ArenaScene extends Phaser.Scene {
   }
 
   setCastleState(stateKey) {
+    const resolved = stateKey || 'intact'
+    this.castleStateKey = resolved
     const keyMap = { intact: CASTLE_TEXTURE_KEYS.intact, cracked: CASTLE_TEXTURE_KEYS.cracked, collapsed: CASTLE_TEXTURE_KEYS.collapsed }
-    const key = keyMap[stateKey] || CASTLE_TEXTURE_KEYS.intact
+    const key = keyMap[resolved] || CASTLE_TEXTURE_KEYS.intact
     if (this.castleSprite.texture.key === key) return
     this.castleSprite.setTexture(key)
+  }
+
+  onCastleState(nextState) {
+    const resolved = nextState || 'intact'
+    if (resolved === this.castleStateKey) return
+    const prev = this.castleStateKey
+    this.setCastleState(resolved)
+    if (prev === 'intact' && resolved === 'cracked' && this.castleSprite && this.castleSprite.active) {
+      spawnCastleHitEffect(this, {
+        x: this.layout.gameW / 2,
+        y: this.layout.castleY,
+        width: this.layout.castleW,
+        height: this.layout.castleH,
+        side: 'center',
+        intensity: 'medium',
+      })
+      const baseX = this.layout.gameW / 2
+      this.tweens.killTweensOf(this.castleSprite)
+      this.castleSprite.x = baseX
+      this.tweens.chain({
+        targets: this.castleSprite,
+        tweens: [
+          { x: baseX - 6, duration: 45, ease: 'Sine.easeInOut' },
+          { x: baseX + 6, duration: 55, ease: 'Sine.easeInOut' },
+          { x: baseX - 4, duration: 45, ease: 'Sine.easeInOut' },
+          { x: baseX, duration: 45, ease: 'Sine.easeOut' },
+        ],
+      })
+    }
   }
 
   // ---- Eventos da store ----
@@ -686,13 +728,54 @@ export class ArenaScene extends Phaser.Scene {
   onStoreEvent(state, event) {
     switch (event) {
       case 'BUY':
-      case 'MERGE':
       case 'MOVE':
       case 'SWAP':
       case 'SELL':
         this.renderBoard(state)
-        this.playSfx(event === 'MERGE' ? 'sfx_merge' : 'sfx_buy')
+        this.playSfx('sfx_buy')
         break
+      case 'MERGE': {
+        let mergedInfo = null
+        for (const u of state.board) {
+          const prev = this.units.get(u.cell)
+          const prevTier = prev?.data ? (prev.data.tier ?? prev.data.level ?? 1) : 0
+          const newTier = u.tier ?? u.level ?? 1
+          if (prev && newTier > prevTier) {
+            mergedInfo = {
+              cell: u.cell,
+              tier: newTier,
+              isSpeciesEvolution: tierToSpeciesLevel(newTier) > tierToSpeciesLevel(prevTier),
+            }
+            break
+          }
+        }
+        this.tweens.timeScale = 1
+        this.renderBoard(state)
+        this.playSfx('sfx_merge')
+        if (mergedInfo) {
+          const mergedEntry = this.units.get(mergedInfo.cell)
+          if (mergedEntry?.sprite?.active) {
+            spawnMergeEffect(this, {
+              x: mergedEntry.sprite.x,
+              y: mergedEntry.sprite.y,
+              tier: mergedInfo.tier,
+              isSpeciesEvolution: mergedInfo.isSpeciesEvolution,
+            })
+            const popFactor = mergedInfo.isSpeciesEvolution ? 1.35 : 1.22
+            const baseX = mergedEntry.sprite.scaleX
+            const baseY = mergedEntry.sprite.scaleY
+            this.tweens.add({
+              targets: mergedEntry.sprite,
+              scaleX: baseX * popFactor,
+              scaleY: baseY * popFactor,
+              duration: 140,
+              ease: 'Back.easeOut',
+              yoyo: true,
+            })
+          }
+        }
+        break
+      }
       case 'BATTLE_START':
         this.syncPauseState(state.paused)
         this.startBattleVisual()
@@ -704,6 +787,7 @@ export class ArenaScene extends Phaser.Scene {
         this.updateMergeRings(state.board)
         break
       case 'PREP':
+        this.tweens.timeScale = 1
         this.renderBoard(state)
         break
       case 'MUTE':
@@ -717,6 +801,7 @@ export class ArenaScene extends Phaser.Scene {
         break
       case 'RESET':
         this.syncPauseState(false)
+        this.tweens.timeScale = 1
         this.accumulator = 0
         this.simState = null
         this.renderBoard(state)
@@ -812,6 +897,7 @@ export class ArenaScene extends Phaser.Scene {
       baseScaleX: sprite.scaleX,
       baseScaleY: sprite.scaleY,
       lunge: { x: 0, y: 0 },
+      knockback: { x: 0, y: 0 },
       dying: false,
       data: e,
     })
@@ -825,6 +911,7 @@ export class ArenaScene extends Phaser.Scene {
   destroyTransient(obj) {
     if (!obj) return
     this.transientObjects.delete(obj)
+    this.vfxParticles.delete(obj)
     if (obj.active) obj.destroy()
   }
 
@@ -835,10 +922,16 @@ export class ArenaScene extends Phaser.Scene {
     this.didDrag = false
     this.dragSourceId = null
 
+    for (const tg of this.bossTelegraphs.values()) {
+      tg.destroy()
+    }
+    this.bossTelegraphs.clear()
+
     for (const obj of this.transientObjects) {
       if (obj && obj.active) obj.destroy()
     }
     this.transientObjects.clear()
+    this.vfxParticles.clear()
 
     if (this.selectionRing) {
       this.selectionRing.destroy()
@@ -897,6 +990,7 @@ export class ArenaScene extends Phaser.Scene {
     // processEvents pode ter encerrado a batalha via BATTLE_END → handleBattleEnd → simState = null
     if (!this.simState) return
 
+    this.syncBossTelegraphs()
     this.store.setBattleTimeLeft(Math.max(0, MAX_BATTLE_MS - this.simState.elapsedMs))
 
     // Sincronizar posições dos sprites vivos e barras de HP com o simState
@@ -906,8 +1000,8 @@ export class ArenaScene extends Phaser.Scene {
       if (!entry || entry.dying || !entry.sprite.active) continue
 
       const pos = this.simToPos(e.x, e.y)
-      const px = pos.x + entry.lunge.x
-      const py = pos.y + entry.lunge.y
+      const px = pos.x + entry.lunge.x + entry.knockback.x
+      const py = pos.y + entry.lunge.y + entry.knockback.y
 
       entry.sprite.x = px
       entry.sprite.y = py
@@ -934,11 +1028,101 @@ export class ArenaScene extends Phaser.Scene {
     }
   }
 
+  syncBossTelegraphs() {
+    if (!this.simState) return
+    const activeBossIds = new Set()
+    const pxPerCell = (this.layout.cellW + this.layout.cellH) / 2
+
+    for (const e of this.simState.entities) {
+      if (!e.alive || !e.isBoss || !e.stomp) continue
+      activeBossIds.add(e.id)
+      const nextIsSpecial = ((e.attackCount + 1) % e.stomp.everyAttacks) === e.stomp.firstAttack
+      const target = e.targetId ? this.simState.entities.find((t) => t.id === e.targetId && t.alive) : null
+      let shouldWarn = false
+      if (nextIsSpecial && target) {
+        if (e.state === 'ATTACKING') {
+          shouldWarn = e.attackCooldownMs > 0 && e.attackCooldownMs <= 450
+        } else if (e.state === 'MOVING') {
+          const d = Math.hypot(target.x - e.x, target.y - e.y)
+          shouldWarn = e.attackCooldownMs <= 450 && d <= e.range + 0.75
+        }
+      }
+
+      const existing = this.bossTelegraphs.get(e.id)
+      if (shouldWarn) {
+        const targetEntry = this.battleEntities.get(target.id)
+        const targetPos = targetEntry?.sprite?.active
+          ? { x: targetEntry.sprite.x, y: targetEntry.sprite.y }
+          : this.simToPos(target.x, target.y)
+        if (existing) {
+          existing.setPosition(targetPos.x, targetPos.y)
+        } else {
+          const tg = createBossTelegraph(this, {
+            cx: targetPos.x,
+            cy: targetPos.y,
+            targetRadius: e.stomp.radius * pxPerCell,
+            shape: 'circle',
+          })
+          this.bossTelegraphs.set(e.id, tg)
+        }
+      } else if (existing) {
+        existing.destroy()
+        this.bossTelegraphs.delete(e.id)
+      }
+    }
+
+    for (const [bossId, tg] of this.bossTelegraphs.entries()) {
+      if (!activeBossIds.has(bossId)) {
+        tg.destroy()
+        this.bossTelegraphs.delete(bossId)
+      }
+    }
+  }
+
+  applyVisualKnockback(targetEntry, fromX, fromY, distancePx = 9) {
+    if (!targetEntry || targetEntry.dying || !targetEntry.sprite || !targetEntry.sprite.active) return
+    const dx = targetEntry.sprite.x - fromX
+    const dy = targetEntry.sprite.y - fromY
+    const len = Math.sqrt(dx * dx + dy * dy)
+    const dirX = len > 1 ? dx / len : 0
+    const dirY = len > 1 ? dy / len : -1
+    const dist = targetEntry.data?.isBoss ? Math.min(4, distancePx * 0.45) : distancePx
+
+    this.tweens.killTweensOf(targetEntry.knockback)
+    this.tweens.chain({
+      targets: targetEntry.knockback,
+      tweens: [
+        { x: dirX * dist, y: dirY * dist, duration: 55, ease: 'Quad.easeOut' },
+        { x: 0, y: 0, duration: 110, ease: 'Quad.easeInOut' },
+      ],
+    })
+  }
+
   processEvents(events) {
+    const damageByTarget = new Map()
+    const drawnWindCones = new Set()
+    let battleEndEvent = null
+
     for (const ev of events) {
       switch (ev.type) {
-        case 'DAMAGE':
+        case 'DAMAGE': {
           this.onDamage(ev)
+          const entry = this.battleEntities.get(ev.targetId)
+          if (entry && !entry.dying && entry.sprite && entry.sprite.active) {
+            const prev = damageByTarget.get(ev.targetId)
+            if (prev) {
+              prev.amount += ev.amount
+            } else {
+              damageByTarget.set(ev.targetId, {
+                amount: ev.amount,
+                x: entry.sprite.x,
+                y: entry.sprite.y,
+                displaySize: entry.displaySize || 80,
+                targetTeam: ev.targetTeam,
+                isBoss: Boolean(entry.data?.isBoss),
+              })
+            }
+          }
           if (ev.targetTeam === 'enemy' && ev.attackerTeam === 'ally' && this.simState) {
             const target = this.simState.entities.find((e) => e.id === ev.targetId)
             if (target && target.isBoss) {
@@ -947,35 +1131,54 @@ export class ArenaScene extends Phaser.Scene {
             }
           }
           break
+        }
         case 'ATTACK':
-          this.onAttack(ev)
+          this.onAttack(ev, drawnWindCones)
           break
         case 'AOE':
-          this.onAOE(ev, events)
+          this.onAOE(ev, events, drawnWindCones)
           break
         case 'KILL':
           this.onKill(ev)
           break
         case 'CASTLE_STATE':
-          this.setCastleState(ev.state)
+          this.onCastleState(ev.state)
           break
-        case 'BATTLE_END': {
-          const alliesAlive = this.simState
-            ? this.simState.entities.filter((e) => e.team === 'ally' && e.alive).length
-            : null
-          const enemiesAlive = this.simState
-            ? this.simState.entities.filter((e) => e.team === 'enemy' && e.alive).length
-            : null
-          this.store.finishBattle({
-            outcome: ev.outcome,
-            killedSlotIds: ev.killedSlotIds,
-            elapsedMs: ev.elapsedMs,
-            alliesAlive,
-            enemiesAlive,
-          })
+        case 'BATTLE_END':
+          battleEndEvent = ev
           break
-        }
       }
+    }
+
+    if (!battleEndEvent && this.store.getState().showDamageNumbers !== false) {
+      for (const agg of damageByTarget.values()) {
+        this.damagePopCounter = (this.damagePopCounter + 1) % 5
+        const offsetX = (this.damagePopCounter - 2) * 8
+        spawnDamageNumber(this, {
+          x: agg.x,
+          y: agg.y - agg.displaySize * 0.44,
+          amount: agg.amount,
+          targetTeam: agg.targetTeam,
+          isBoss: agg.isBoss,
+          offsetX,
+        })
+      }
+    }
+
+    if (battleEndEvent) {
+      const alliesAlive = this.simState
+        ? this.simState.entities.filter((e) => e.team === 'ally' && e.alive).length
+        : null
+      const enemiesAlive = this.simState
+        ? this.simState.entities.filter((e) => e.team === 'enemy' && e.alive).length
+        : null
+      this.store.finishBattle({
+        outcome: battleEndEvent.outcome,
+        killedSlotIds: battleEndEvent.killedSlotIds,
+        elapsedMs: battleEndEvent.elapsedMs,
+        alliesAlive,
+        enemiesAlive,
+      })
     }
   }
 
@@ -992,7 +1195,7 @@ export class ArenaScene extends Phaser.Scene {
     })
   }
 
-  onAttack(ev) {
+  onAttack(ev, drawnWindCones = new Set()) {
     const attackerEntry = this.battleEntities.get(ev.attackerId)
     const targetEntry = this.battleEntities.get(ev.targetId)
     if (!attackerEntry || !targetEntry) return
@@ -1003,22 +1206,36 @@ export class ArenaScene extends Phaser.Scene {
     const toX = targetEntry.sprite.x
     const toY = targetEntry.sprite.y
     const level = attackerEntry.data?.speciesLevel || attackerEntry.data?.level || 1
+    const tier = attackerEntry.data?.tier || level
     const attackFx = attackerEntry.data?.attackFx || null
 
     if (ev.ranged) {
       if (ev.special === 'gaivota_aoe' || attackFx === 'wind') {
-        // Rajada em cone sai direto das asas (sem projétil); onAOE desenha o leque
-        this.pulseTarget(attackerEntry, 1.15, 95)
+        const aoeRadius = (attackerEntry.data?.aoeRadius || 1.2) * ((this.layout.cellW + this.layout.cellH) / 2)
+        spawnGaivotaCone(this, {
+          level,
+          tier,
+          fromX,
+          fromY,
+          cx: toX,
+          cy: toY,
+          targetRadius: aoeRadius,
+        })
+        drawnWindCones.add(ev.attackerId)
+        this.pulseTarget(attackerEntry, 1.16, 95)
         this.playSfx('sfx_hit')
         this.pulseTarget(targetEntry, 1.12, 90)
+        this.applyVisualKnockback(targetEntry, fromX, fromY, 5)
         return
       }
       // Pulso de disparo no atacante para deixar claro o ataque à distância
-      this.pulseTarget(attackerEntry, 1.12, 90)
+      this.pulseTarget(attackerEntry, 1.14, 90)
       spawnRangedAttack(this, {
         attackerKind: ev.attackerKind,
         attackFx,
         level,
+        tier,
+        world: this.currentBattleWorld,
         fromX,
         fromY,
         toX,
@@ -1026,6 +1243,7 @@ export class ArenaScene extends Phaser.Scene {
         onImpact: () => {
           this.playSfx('sfx_hit')
           this.pulseTarget(targetEntry, 1.12, 90)
+          this.applyVisualKnockback(targetEntry, fromX, fromY, 5)
         },
       })
     } else {
@@ -1037,26 +1255,49 @@ export class ArenaScene extends Phaser.Scene {
           attackerKind: ev.attackerKind,
           attackFx,
           level,
+          tier,
           fromX,
           fromY,
           toX: targetEntry.sprite.active ? targetEntry.sprite.x : toX,
           toY: targetEntry.sprite.active ? targetEntry.sprite.y : toY,
         })
         this.playSfx('sfx_hit')
-        this.pulseTarget(targetEntry, 1.1, 80)
+        this.pulseTarget(targetEntry, 1.12, 85)
+        this.applyVisualKnockback(targetEntry, fromX, fromY, attackerEntry.data?.isBoss ? 12 : 9)
       }
       if (len > 1) {
         const dirX = dx / len
         const dirY = dy / len
-        const hitDist = Math.min(20, len)
+        const hitDist = Math.min(26, len * 0.45)
         this.tweens.killTweensOf(attackerEntry.lunge)
+        this.tweens.killTweensOf(attackerEntry.sprite)
+        attackerEntry.sprite.setScale(attackerEntry.baseScaleX, attackerEntry.baseScaleY)
+
+        // Antecipação (~80ms squash + recuo) → avanço rápido → impacto → retorno
+        this.tweens.chain({
+          targets: attackerEntry.sprite,
+          tweens: [
+            { scaleX: attackerEntry.baseScaleX * 1.14, scaleY: attackerEntry.baseScaleY * 0.86, duration: 80, ease: 'Quad.easeOut' },
+            { scaleX: attackerEntry.baseScaleX * 0.94, scaleY: attackerEntry.baseScaleY * 1.08, duration: 65, ease: 'Cubic.easeIn' },
+            { scaleX: attackerEntry.baseScaleX, scaleY: attackerEntry.baseScaleY, duration: 95, ease: 'Quad.easeOut' },
+          ],
+        })
         this.tweens.chain({
           targets: attackerEntry.lunge,
           tweens: [
-            { x: dirX * hitDist, y: dirY * hitDist, duration: 60 },
-            { x: 0, y: 0, duration: 60 },
+            { x: -dirX * 6, y: -dirY * 6, duration: 80, ease: 'Quad.easeOut' },
+            {
+              x: dirX * hitDist,
+              y: dirY * hitDist,
+              duration: 65,
+              ease: 'Cubic.easeIn',
+              onComplete: () => {
+                if (!attackerEntry.sprite.active || attackerEntry.dying) return
+                triggerHit()
+              },
+            },
+            { x: 0, y: 0, duration: 95, ease: 'Quad.easeOut' },
           ],
-          onComplete: triggerHit,
         })
       } else {
         triggerHit()
@@ -1064,7 +1305,18 @@ export class ArenaScene extends Phaser.Scene {
     }
   }
 
-  onAOE(ev, tickEvents = []) {
+  onAOE(ev, tickEvents = [], drawnWindCones = new Set()) {
+    if (ev.special === 'gaivota_aoe' && drawnWindCones.has(ev.attackerId)) {
+      return
+    }
+    if (ev.special === 'javali_stomp') {
+      const tg = this.bossTelegraphs.get(ev.attackerId)
+      if (tg) {
+        tg.destroy()
+        this.bossTelegraphs.delete(ev.attackerId)
+      }
+    }
+
     const { x: cx, y: cy } = this.simToPos(ev.center.x, ev.center.y)
     const targetRadius = ev.radius * ((this.layout.cellW + this.layout.cellH) / 2)
     const attackerEntry = this.battleEntities.get(ev.attackerId)
@@ -1082,6 +1334,7 @@ export class ArenaScene extends Phaser.Scene {
       }
     }
     const level = attackerEntry?.data?.speciesLevel || tierToSpeciesLevel(ev.attackerLevel || 1)
+    const tier = attackerEntry?.data?.tier || level
     const skin = ev.attackerKind ? getEnemySkin(ev.attackerKind, this.currentBattleWorld) : null
     const abilityVfx = skin?.ability?.vfx || null
     const targets = []
@@ -1104,6 +1357,7 @@ export class ArenaScene extends Phaser.Scene {
       abilityVfx,
       targets,
       level,
+      tier,
       fromX,
       fromY,
       cx,
@@ -1113,6 +1367,12 @@ export class ArenaScene extends Phaser.Scene {
   }
 
   onKill(ev) {
+    const tg = this.bossTelegraphs.get(ev.targetId)
+    if (tg) {
+      tg.destroy()
+      this.bossTelegraphs.delete(ev.targetId)
+    }
+
     const entry = this.battleEntities.get(ev.targetId)
     if (!entry) return
 
@@ -1124,16 +1384,44 @@ export class ArenaScene extends Phaser.Scene {
     if (entry.stars && entry.stars.active) entry.stars.destroy()
 
     if (!entry.sprite || !entry.sprite.active) return
+    const { x, y } = entry.sprite
+    const displaySize = entry.displaySize || 90
+    const isBoss = Boolean(entry.data?.isBoss)
+
     this.tweens.killTweensOf(entry.sprite)
     this.tweens.killTweensOf(entry.lunge)
+    this.tweens.killTweensOf(entry.knockback)
     this.trackTransient(entry.sprite)
+
+    spawnDeathEffect(this, { x, y, displaySize, isBoss })
+
+    if (ev.team === 'ally') {
+      let anyAllyLeft = false
+      for (const other of this.battleEntities.values()) {
+        if (!other.dying && other.data?.team === 'ally') {
+          anyAllyLeft = true
+          break
+        }
+      }
+      if (anyAllyLeft) {
+        const side = x < this.layout.gameW * 0.38 ? 'left' : x > this.layout.gameW * 0.62 ? 'right' : 'center'
+        spawnCastleHitEffect(this, {
+          x: this.layout.gameW / 2,
+          y: this.layout.castleY,
+          width: this.layout.castleW,
+          height: this.layout.castleH,
+          side,
+          intensity: 'light',
+        })
+      }
+    }
 
     this.tweens.add({
       targets: entry.sprite,
       alpha: 0,
-      scaleX: entry.baseScaleX * 0.6,
-      scaleY: entry.baseScaleY * 0.6,
-      duration: 120,
+      scaleX: entry.baseScaleX * 0.55,
+      scaleY: entry.baseScaleY * 0.55,
+      duration: 180,
       onComplete: () => {
         this.destroyTransient(entry.sprite)
       },
@@ -1159,8 +1447,22 @@ export class ArenaScene extends Phaser.Scene {
     this.simState = null
     this.accumulator = 0
     this.renderBoard(state)
-    const sfxKey = state.lastResult && state.lastResult.outcome === 'WIN' ? 'sfx_win' : 'sfx_lose'
+    this.tweens.timeScale = 1
+    const isWin = state.lastResult && state.lastResult.outcome === 'WIN'
+    const sfxKey = isWin ? 'sfx_win' : 'sfx_lose'
     this.playSfx(sfxKey)
+    if (isWin) {
+      spawnVictoryConfetti(this, { width: this.layout.gameW, height: this.layout.gameH })
+    } else {
+      spawnCastleHitEffect(this, {
+        x: this.layout.gameW / 2,
+        y: this.layout.castleY,
+        width: this.layout.castleW,
+        height: this.layout.castleH,
+        side: 'center',
+        intensity: 'heavy',
+      })
+    }
   }
 
   playSfx(key) {

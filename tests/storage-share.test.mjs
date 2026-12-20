@@ -333,6 +333,35 @@ describe('storage.js sanitização', () => {
     })
     assert.strictEqual(notString.childNickname, '')
   })
+
+  it('showDamageNumbers: padrão true, sanitiza false/"false" e round-trip preserva preferência', () => {
+    const { state: defaultState } = sanitizeSave({ schemaVersion: SCHEMA_VERSION })
+    assert.strictEqual(defaultState.showDamageNumbers, true)
+
+    const { state: offBool } = sanitizeSave({ schemaVersion: SCHEMA_VERSION, showDamageNumbers: false })
+    assert.strictEqual(offBool.showDamageNumbers, false)
+
+    const { state: offStr } = sanitizeSave({ schemaVersion: SCHEMA_VERSION, showDamageNumbers: 'false' })
+    assert.strictEqual(offStr.showDamageNumbers, false)
+
+    const { state: invalidVal } = sanitizeSave({ schemaVersion: SCHEMA_VERSION, showDamageNumbers: 'sim' })
+    assert.strictEqual(invalidVal.showDamageNumbers, true)
+
+    const storeMap = new Map()
+    const adapter = {
+      getItem: (k) => (storeMap.has(k) ? storeMap.get(k) : null),
+      setItem: (k, v) => storeMap.set(k, v),
+      removeItem: (k) => storeMap.delete(k),
+    }
+
+    const game1 = createGameStore({ storage: createStorage(adapter) })
+    assert.strictEqual(game1.getState().showDamageNumbers, true)
+    game1.toggleDamageNumbers()
+    assert.strictEqual(game1.getState().showDamageNumbers, false)
+
+    const game2 = createGameStore({ storage: createStorage(adapter) })
+    assert.strictEqual(game2.getState().showDamageNumbers, false)
+  })
 })
 
 describe('share.js codec #exercito=', () => {

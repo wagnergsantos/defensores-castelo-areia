@@ -74,6 +74,7 @@ let elShopSiri, elShopGaivota, elShopPolvo
 let elBtnSell, elSellValue
 let elModal, elModalTitle, elModalSub, elModalActions
 let elBtnAlbum, elBtnShare, elBtnMute, elMuteIcon, elMuteLabel, elMusicVolume, elSfxVolume
+let elBtnDamageNumbers, elDamageNumbersIcon, elDamageNumbersLabel
 let elNicknameInput, elBtnNicknameConfirm, elBtnNicknameEdit
 let elOnboardingEl
 
@@ -275,6 +276,10 @@ function buildDOM() {
           <span class="menu-volume-label">Efeitos</span>
           <input id="sfx-volume" type="range" min="0" max="100" step="1" aria-label="Volume dos efeitos" />
         </label>
+        <button id="btn-damage-numbers" class="btn menu-item" type="button" aria-pressed="true">
+          <span id="damage-numbers-icon" class="menu-item-icon" aria-hidden="true">🔢</span>
+          <span id="damage-numbers-label" class="menu-item-text">Números de dano: ligado</span>
+        </button>
         <hr class="menu-divider" />
         <div class="menu-nickname">
           <label for="nickname-input" class="menu-item-label">Seu nome no exército:</label>
@@ -305,6 +310,9 @@ function buildDOM() {
   elMuteLabel = document.getElementById('mute-label')
   elMusicVolume = document.getElementById('music-volume')
   elSfxVolume = document.getElementById('sfx-volume')
+  elBtnDamageNumbers = document.getElementById('btn-damage-numbers')
+  elDamageNumbersIcon = document.getElementById('damage-numbers-icon')
+  elDamageNumbersLabel = document.getElementById('damage-numbers-label')
   syncVolumeSliders()
   elBtnReset = document.getElementById('btn-reset')
   elResetLabel = document.getElementById('reset-label')
@@ -314,6 +322,7 @@ function buildDOM() {
   elBtnNicknameEdit = document.getElementById('btn-nickname-edit')
 
   syncNicknameUI()
+  updateDamageNumbersUI()
 
   // Modal de resultado
   const modal = document.createElement('div')
@@ -349,6 +358,7 @@ function openMenu() {
   syncVolumeSliders()
   syncNicknameUI()
   updateMuteIcon()
+  updateDamageNumbersUI()
   if (elMenuModal) elMenuModal.classList.add('visible')
   store.setPaused(true)
 }
@@ -453,6 +463,12 @@ function bindEvents() {
   elMusicVolume.addEventListener('input', () => store.setVolume('music', elMusicVolume.value / 100))
   elSfxVolume.addEventListener('input', () => store.setVolume('sfx', elSfxVolume.value / 100))
 
+  // Liga/desliga números de dano
+  elBtnDamageNumbers.addEventListener('click', () => {
+    store.toggleDamageNumbers()
+    updateDamageNumbersUI()
+  })
+
   // Apelido do exército
   elNicknameInput.addEventListener('input', () => {
     if (nicknameEditing) syncNicknameUI({ preserveDraft: true })
@@ -515,6 +531,14 @@ function updateMuteIcon() {
   const muted = store.getState().muted
   elMuteIcon.textContent = muted ? '🔇' : '🔊'
   elMuteLabel.textContent = muted ? 'Som: mudo' : 'Som: ligado'
+}
+
+function updateDamageNumbersUI() {
+  if (!elBtnDamageNumbers || !elDamageNumbersLabel) return
+  const enabled = store.getState().showDamageNumbers !== false
+  elBtnDamageNumbers.setAttribute('aria-pressed', String(enabled))
+  if (elDamageNumbersIcon) elDamageNumbersIcon.textContent = enabled ? '🔢' : '🚫'
+  elDamageNumbersLabel.textContent = enabled ? 'Números de dano: ligado' : 'Números de dano: desligado'
 }
 
 function onShare() {
@@ -689,8 +713,9 @@ function render(state) {
     }
   }
 
-  // Ícone de mudo
+  // Ícone de mudo e preferência de números de dano
   updateMuteIcon()
+  updateDamageNumbersUI()
 
   // Barra de HP do chefe (abaixo da caminhada durante batalhas de chefe)
   if (state.bossHp) {
