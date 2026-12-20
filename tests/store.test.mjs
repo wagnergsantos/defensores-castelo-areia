@@ -7,6 +7,7 @@ import { describe, it } from 'node:test'
 import { createStorage, createDefaultSave } from '../src/core/storage.js'
 import { createGameStore, MODE_PREP, MODE_BATTLE, MODE_RESULT, MODE_VIEW_SHARED } from '../src/core/store.js'
 import { FIXED_STAGE_COMPOSITIONS, MAX_STAGE } from '../src/data/stages.js'
+import { MAX_BATTLE_MS } from '../src/core/sim.js'
 import { generateCampaignStages, isValidStageComposition } from '../src/core/stageGenerator.js'
 
 const makeStorage = () => {
@@ -453,7 +454,7 @@ describe('GameStore', () => {
     assert.strictEqual(store.getState().paused, false)
   })
 
-  it('battleTimeLeftMs: inicia em 45000, deduplica por segundo, não salva e limpa no finishBattle', () => {
+  it('battleTimeLeftMs: inicia em MAX_BATTLE_MS, deduplica por segundo, não salva e limpa no finishBattle', () => {
     let saveCalls = 0
     const storage = {
       load: () => createDefaultSave(),
@@ -468,21 +469,21 @@ describe('GameStore', () => {
     store.buyUnit('siri')
     saveCalls = 0
     store.startBattle()
-    assert.strictEqual(store.getState().battleTimeLeftMs, 45000)
+    assert.strictEqual(store.getState().battleTimeLeftMs, MAX_BATTLE_MS)
 
     const timeEvents = []
     store.subscribe((_s, ev) => {
       if (ev === 'BATTLE_TIME') timeEvents.push(ev)
     })
 
-    // Mesmo segundo (45s) não reemite
-    store.setBattleTimeLeft(44500)
+    // Mesmo segundo não reemite
+    store.setBattleTimeLeft(MAX_BATTLE_MS - 500)
     assert.strictEqual(timeEvents.length, 0)
 
-    // Mudança de segundo (44s) emite sem acionar save
-    store.setBattleTimeLeft(44000)
+    // Mudança de segundo emite sem acionar save
+    store.setBattleTimeLeft(MAX_BATTLE_MS - 1000)
     assert.strictEqual(timeEvents.length, 1)
-    assert.strictEqual(store.getState().battleTimeLeftMs, 44000)
+    assert.strictEqual(store.getState().battleTimeLeftMs, MAX_BATTLE_MS - 1000)
     assert.strictEqual(saveCalls, 0)
 
     store.finishBattle({ outcome: 'WIN', killedSlotIds: [] })

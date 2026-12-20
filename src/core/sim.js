@@ -1,11 +1,11 @@
 // Defensores do Castelo de Areia — Motor de batalha determinístico (JS puro, zero DOM/Phaser).
-// Sem geração aleatória nem relógio. Passo fixo TICK_MS = 50 ms, limite duro MAX_BATTLE_MS = 45000.
+// Sem geração aleatória nem relógio. Passo fixo TICK_MS = 50 ms, teto interno invisível MAX_BATTLE_MS = 120000.
 
 import { ENEMIES, getEnemyStats, DEFENDER_CATALOG, DEFENDER_BASE_STATS, getTierMeta, tierToSpeciesLevel, tierToStars, BUY_COST } from '../data/units.js';
 import { FIXED_STAGE_COMPOSITIONS, STAGE_META } from '../data/stages.js';
 
 export const TICK_MS = 50;
-export const MAX_BATTLE_MS = 45000;
+export const MAX_BATTLE_MS = 120000;
 export const GRID_W = 4; // colunas 0..3
 export const GRID_H = 6; // linhas 0..5
 export const SEPARATION_RADIUS = 0.6; // casas

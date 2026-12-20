@@ -142,20 +142,34 @@ export class ArenaScene extends Phaser.Scene {
     const gridW = 4 * cellW // 680
     const gridX = Math.round((gameW - gridW) / 2)
 
-    let measuredTopReserve = 122
+    let measuredTopReserve = 112
+    let dockReserve = 184
     try {
       const host = document.getElementById('arena-host')
-      const topPanel = document.querySelector('#hud-top .hud-top-panel')
-      if (host && topPanel && host.clientHeight > 0) {
+      const topGrad = document.querySelector('#hud-top .hud-top-gradient')
+      const bottomDock = document.getElementById('hud-bottom')
+      if (host && host.clientHeight > 0) {
         const logicalPerCss = gameH / host.clientHeight
-        measuredTopReserve = Math.ceil((topPanel.offsetHeight + 14) * logicalPerCss)
+        if (topGrad) {
+          measuredTopReserve = Math.ceil((topGrad.offsetHeight + 4) * logicalPerCss)
+        }
+        if (bottomDock && bottomDock.offsetHeight > 0) {
+          dockReserve = Math.ceil((bottomDock.offsetHeight + 8) * logicalPerCss)
+        }
       }
     } catch (e) {
       // ambiente sem DOM — ignora
     }
 
-    const topReserve = Math.max(114, measuredTopReserve) // topo enxuto: nome do mundo + Onda X/10 + caminhada fina
-    const bottomReserve = 276 // loja menor acima dos cantos inferiores + castelo no fundo + mar
+    const topReserve = Math.max(104, measuredTopReserve) // gradiente suave + nome do mundo/onda + caminhada
+    dockReserve = Math.max(168, dockReserve)
+    const castleW = 204
+    const castleH = 128
+    const dockTopY = gameH - dockReserve
+    // Castelo inteiro e visível logo acima da loja, no centro (atrás dos defensores e da loja)
+    const castleY = Math.round(dockTopY - castleH / 2 + 8)
+
+    const bottomReserve = Math.round(dockReserve + castleH - 18)
     const dividerGap = 78 // faixa dedicada ao botão de lutar na divisa
 
     const availableForRows = Math.max(540, gameH - topReserve - bottomReserve - dividerGap)
@@ -169,15 +183,7 @@ export class ArenaScene extends Phaser.Scene {
     const allyGridY = dividerTopY + dividerGap
     const allyBottomY = allyGridY + 3 * cellH
 
-    const castleW = 196
-    const castleH = 124
-    const castleY = Math.round(gameH - 70)
-    const castleTopY = castleY - Math.round(castleH / 2)
-
-    // Loja flutuando acima dos cantos inferiores, com o topo do castelo parcialmente atrás
-    const shopBottomY = Math.min(gameH - 122, castleTopY + 18)
     const dividerYPct = (dividerCenterY / gameH) * 100
-    const shopBottomPct = ((gameH - shopBottomY) / gameH) * 100
 
     return {
       gameW,
@@ -196,7 +202,6 @@ export class ArenaScene extends Phaser.Scene {
       castleH,
       castleY,
       dividerYPct,
-      shopBottomPct,
       dragOffsetY: -0.4 * cellH,
     }
   }
@@ -206,7 +211,6 @@ export class ArenaScene extends Phaser.Scene {
       const gameArea = document.getElementById('game-area')
       if (!gameArea) return
       gameArea.style.setProperty('--divider-y', `${this.layout.dividerYPct.toFixed(3)}%`)
-      gameArea.style.setProperty('--shop-bottom', `${this.layout.shopBottomPct.toFixed(3)}%`)
     } catch (e) {
       // ambiente sem DOM — ignora
     }
