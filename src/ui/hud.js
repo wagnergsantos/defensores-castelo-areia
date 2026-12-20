@@ -71,7 +71,7 @@ let unsub
 let onOpenAlbum
 let onCloseAlbum
 
-let elStageWorldIcon, elWorldName, elShells, elTimerWrap, elTimerNum
+let elStage, elStageWorldIcon, elWorldName, elShells, elTimerWrap, elTimerNum
 let elWaveStepper, elWaveTrackFill, elWaveNodes
 let elBossLabel, elBossBar, elBossWrap, elBossNum
 let elDividerBar, elHudBottom
@@ -157,21 +157,21 @@ function buildDOM() {
     arenaDivider.id = 'arena-divider'
     gameArea.insertBefore(arenaDivider, hudBottom)
   }
+  let hudCorners = document.getElementById('hud-corners')
+  if (!hudCorners && gameArea) {
+    hudCorners = document.createElement('div')
+    hudCorners.id = 'hud-corners'
+    gameArea.appendChild(hudCorners)
+  }
 
-  // Topo translúcido unificado: barra de título + caminhada de 10 ondas no mesmo painel
+  // Topo enxuto: somente mundo + Onda X/10 + caminhada fina de 10 ondas
   hudTop.innerHTML = `
     <div class="hud-top-panel">
-      <div class="hud-top-bar">
-        <div class="battle-timer idle" id="battle-timer" aria-live="off"><span id="timer-num">${formatTimer(MAX_BATTLE_MS)}</span></div>
-        <div class="hud-world-title" id="stage-badge">
-          <div class="world-heading"><span id="stage-world-icon" aria-hidden="true">☀️</span><span id="world-name">Praia de Dia</span></div>
-        </div>
-        <div class="hud-right">
-          <div class="shells" id="shells" aria-label="Conchas"><span class="shells-icon" aria-hidden="true">🐚</span><span id="shells-num">40</span></div>
-          <button id="btn-album-top" class="btn btn-top-icon" type="button" aria-label="Abrir Álbum da Praia" title="Álbum">📖</button>
-          <button id="btn-battle-speed" class="btn btn-top-icon btn-speed" type="button" hidden aria-label="Alternar velocidade da batalha" title="Velocidade">1×</button>
-          <button id="btn-menu" class="btn btn-top-icon" type="button" aria-label="Abrir configurações" aria-haspopup="dialog" aria-controls="menu-modal" title="Configurações">⚙️</button>
-        </div>
+      <div class="hud-world-line" id="stage-badge">
+        <span id="stage-world-icon" class="world-icon" aria-hidden="true">☀️</span>
+        <span id="world-name" class="world-heading">Praia de Dia</span>
+        <span class="world-sep" aria-hidden="true">·</span>
+        <span class="stage-wave-inline">Onda <span id="stage-num">1</span>/${DAY_MAX_STAGE}</span>
       </div>
       ${buildWaveStepperHTML()}
     </div>
@@ -184,10 +184,25 @@ function buildDOM() {
     </div>
   `
 
+  // Cantos inferiores (zona do polegar): tempo à esquerda | conchas + álbum/velocidade + configurações à direita
+  hudCorners.className = 'hud-bottom-corners'
+  hudCorners.innerHTML = `
+    <div class="hud-corner-left">
+      <div class="hud-corner-pill battle-timer idle" id="battle-timer" aria-live="off"><span id="timer-num">${formatTimer(MAX_BATTLE_MS)}</span></div>
+    </div>
+    <div class="hud-corner-right">
+      <div class="hud-corner-pill shells" id="shells" aria-label="Conchas"><span class="shells-icon" aria-hidden="true">🐚</span><span id="shells-num">40</span></div>
+      <button id="btn-album-top" class="btn btn-corner-icon" type="button" aria-label="Abrir Álbum da Praia" title="Álbum">📖</button>
+      <button id="btn-battle-speed" class="btn btn-corner-icon btn-speed" type="button" hidden aria-label="Alternar velocidade da batalha" title="Velocidade">1×</button>
+      <button id="btn-menu" class="btn btn-corner-icon" type="button" aria-label="Abrir configurações" aria-haspopup="dialog" aria-controls="menu-modal" title="Configurações">⚙️</button>
+    </div>
+  `
+
   elTimerWrap = document.getElementById('battle-timer')
   elTimerNum = document.getElementById('timer-num')
   elStageWorldIcon = document.getElementById('stage-world-icon')
   elWorldName = document.getElementById('world-name')
+  elStage = document.getElementById('stage-num')
   elShells = document.getElementById('shells-num')
   elBtnAlbumTop = document.getElementById('btn-album-top')
   elBtnBattleSpeed = document.getElementById('btn-battle-speed')
@@ -603,6 +618,7 @@ function render(state) {
 
   if (elStageWorldIcon) elStageWorldIcon.textContent = worldMeta.icon
   if (elWorldName) elWorldName.textContent = worldMeta.name
+  if (elStage) elStage.textContent = waveInWorld(state.unlockedStage)
   document.body.classList.toggle('theme-night', world === 'noite' && state.mode !== 'VIEW_SHARED')
 
   // Caminhada de 10 ondas

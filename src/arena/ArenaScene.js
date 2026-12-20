@@ -142,21 +142,21 @@ export class ArenaScene extends Phaser.Scene {
     const gridW = 4 * cellW // 680
     const gridX = Math.round((gameW - gridW) / 2)
 
-    let measuredTopReserve = 148
+    let measuredTopReserve = 122
     try {
       const host = document.getElementById('arena-host')
       const topPanel = document.querySelector('#hud-top .hud-top-panel')
       if (host && topPanel && host.clientHeight > 0) {
         const logicalPerCss = gameH / host.clientHeight
-        measuredTopReserve = Math.ceil((topPanel.offsetHeight + 10) * logicalPerCss)
+        measuredTopReserve = Math.ceil((topPanel.offsetHeight + 14) * logicalPerCss)
       }
     } catch (e) {
       // ambiente sem DOM — ignora
     }
 
-    const topReserve = Math.max(132, measuredTopReserve) // barra translúcida + caminhada fina de passos
-    const bottomReserve = 296 // loja compacta (~30% menor) + castelo + linha do mar
-    const dividerGap = 80 // faixa dedicada ao botão de lutar na divisa
+    const topReserve = Math.max(114, measuredTopReserve) // topo enxuto: nome do mundo + Onda X/10 + caminhada fina
+    const bottomReserve = 276 // loja menor acima dos cantos inferiores + castelo no fundo + mar
+    const dividerGap = 78 // faixa dedicada ao botão de lutar na divisa
 
     const availableForRows = Math.max(540, gameH - topReserve - bottomReserve - dividerGap)
     const cellH = Phaser.Math.Clamp(Math.floor(availableForRows / 6), 96, 128)
@@ -169,13 +169,13 @@ export class ArenaScene extends Phaser.Scene {
     const allyGridY = dividerTopY + dividerGap
     const allyBottomY = allyGridY + 3 * cellH
 
-    const castleW = 276
-    const castleH = 174
-    const castleY = Math.round(gameH - 96)
+    const castleW = 196
+    const castleH = 124
+    const castleY = Math.round(gameH - 70)
     const castleTopY = castleY - Math.round(castleH / 2)
 
-    // Loja flutuando sobre o mapa, cobrindo apenas ~26px das ameias do topo do castelo
-    const shopBottomY = Math.min(gameH - 124, castleTopY + 26)
+    // Loja flutuando acima dos cantos inferiores, com o topo do castelo parcialmente atrás
+    const shopBottomY = Math.min(gameH - 122, castleTopY + 18)
     const dividerYPct = (dividerCenterY / gameH) * 100
     const shopBottomPct = ((gameH - shopBottomY) / gameH) * 100
 
