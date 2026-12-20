@@ -44,6 +44,7 @@ body {
   flex: 1 1 0;
   min-height: 0;
   width: 100%;
+  container-type: size;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -57,6 +58,8 @@ body {
   width: 100%;
   height: 100%;
   max-width: 100%;
+  container-type: inline-size;
+  container-name: game;
   position: relative;
   background: #192338;
   overflow: hidden;
@@ -106,11 +109,11 @@ body {
 }
 
 .world-icon {
-  font-size: clamp(13px, 3.8vw, 16px);
+  font-size: clamp(11px, 3.8cqw, 16px);
 }
 
 .world-heading {
-  font-size: clamp(14px, 4vw, 17px);
+  font-size: clamp(12px, 4.1cqw, 17px);
   font-weight: 900;
   color: #fff4df;
 }
@@ -121,14 +124,14 @@ body {
 }
 
 .stage-wave-inline {
-  font-size: clamp(12px, 3.4vw, 14px);
+  font-size: clamp(10px, 3.4cqw, 14px);
   font-weight: 800;
   color: #ffe07d;
   font-variant-numeric: tabular-nums;
 }
 
 .btn-speed {
-  font-size: 13px;
+  font-size: 3.4cqw;
   font-weight: 900;
   font-variant-numeric: tabular-nums;
 }
@@ -370,9 +373,9 @@ body {
   position: absolute;
   left: 0;
   right: 0;
-  bottom: 8px;
+  bottom: 2.2cqw;
   z-index: 20;
-  padding: 0 6px;
+  padding: 0 2.1cqw;
   background: transparent;
   border: none;
   pointer-events: none;
@@ -380,10 +383,10 @@ body {
 
 .hud-bottom-dock {
   display: grid;
-  grid-template-columns: 62px minmax(0, 1fr) 62px;
+  grid-template-columns: 17.5cqw minmax(0, 1fr) 17.5cqw;
   align-items: stretch;
-  gap: 6px;
-  max-width: 420px;
+  gap: 1.6cqw;
+  width: 100%;
   margin: 0 auto;
 }
 
@@ -404,32 +407,34 @@ body {
   backdrop-filter: blur(4px);
   -webkit-backdrop-filter: blur(4px);
   color: #ffffff;
-  border: 1.5px solid rgba(255, 255, 255, 0.24);
-  border-radius: 12px;
-  font-size: 18px;
+  border: max(1.5px, 0.4cqw) solid rgba(255, 255, 255, 0.24);
+  border-radius: 3.1cqw;
+  font-size: 4.6cqw;
   line-height: 1;
   flex-shrink: 0;
-  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.35);
+  box-shadow: 0 0.8cqw 2.6cqw rgba(0, 0, 0, 0.35);
 }
 .dock-square-btn[hidden] { display: none; }
 
 .dock-album-btn {
   pointer-events: auto;
-  width: 46px;
-  height: 46px;
+  width: 11.8cqw;
+  height: 11.8cqw;
+  aspect-ratio: 1;
 }
 
 .dock-battle-controls {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 1.5cqw;
   pointer-events: auto;
 }
 .dock-battle-controls[hidden] { display: none; }
 
 .dock-battle-btn {
-  width: 44px;
-  height: 44px;
+  width: 11.3cqw;
+  height: 11.3cqw;
+  aspect-ratio: 1;
 }
 
 .dock-center {
@@ -448,33 +453,35 @@ body {
 .shop-row {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 5px;
+  gap: 1.5cqw;
   width: 100%;
-  max-width: 240px;
+  max-width: 60cqw;
   margin: 0 auto;
   pointer-events: none;
 }
 .shop-btn {
   font: inherit;
   pointer-events: auto;
-  min-height: 80px;
+  width: 100%;
+  aspect-ratio: 6 / 7;
+  min-height: 0;
   background: rgba(24, 20, 26, 0.82);
   backdrop-filter: blur(4px);
   -webkit-backdrop-filter: blur(4px);
   color: #ffffff;
-  border: 2.5px solid var(--border);
-  border-radius: 13px;
-  padding: 5px 4px;
+  border: max(2px, 0.65cqw) solid var(--border);
+  border-radius: 3.3cqw;
+  padding: 1.3cqw 1cqw;
   font-weight: 700;
-  font-size: 13px;
+  font-size: 3.3cqw;
   cursor: pointer;
   touch-action: manipulation;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: space-between;
-  gap: 4px;
-  box-shadow: 0 6px 14px rgba(0, 0, 0, 0.36);
+  gap: 1cqw;
+  box-shadow: 0 1.5cqw 3.6cqw rgba(0, 0, 0, 0.36);
   transition: transform 0.05s, opacity 0.2s, background-color 0.15s, border-color 0.15s;
 }
 .shop-btn-siri { border-color: #f28b7d; }
@@ -482,40 +489,41 @@ body {
 .shop-btn-polvo { border-color: #c084fc; }
 
 .shop-icon {
-  width: clamp(34px, 10vw, 46px);
-  height: clamp(34px, 10vw, 46px);
+  width: 10.5cqw;
+  height: 10.5cqw;
   object-fit: contain;
   pointer-events: none;
   flex-shrink: 0;
-  filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.35));
+  filter: drop-shadow(0 0.5cqw 1cqw rgba(0, 0, 0, 0.35));
 }
 .shop-fallback-code {
-  width: clamp(34px, 10vw, 46px);
-  height: clamp(34px, 10vw, 46px);
+  width: 10.5cqw;
+  height: 10.5cqw;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   font-weight: 900;
-  font-size: 14px;
+  font-size: 3.6cqw;
   color: #ffffff;
 }
 .shop-fallback-code[hidden] { display: none; }
 
 .shop-cost-pill {
   width: 88%;
-  min-height: 20px;
-  padding: 1px 5px;
+  height: 5.1cqw;
+  min-height: 0;
+  padding: 0 1.2cqw;
   border-radius: 999px;
   background: linear-gradient(180deg, #8b5cf6 0%, #6d28d9 100%);
   color: #ffffff;
-  font-size: 11px;
+  font-size: 2.9cqw;
   font-weight: 900;
   font-variant-numeric: tabular-nums;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 3px;
-  box-shadow: inset 0 -2px 0 rgba(0, 0, 0, 0.22);
+  gap: 0.7cqw;
+  box-shadow: inset 0 -0.5cqw 0 rgba(0, 0, 0, 0.22);
 }
 
 .dock-right {
@@ -528,45 +536,31 @@ body {
 
 .dock-settings-btn {
   pointer-events: auto;
-  width: 40px;
-  height: 40px;
+  width: 10.2cqw;
+  height: 10.2cqw;
+  aspect-ratio: 1;
 }
 
 .dock-shells {
   pointer-events: auto;
   width: 100%;
-  height: 34px;
-  padding: 0 4px;
+  height: 8.7cqw;
+  padding: 0 1cqw;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 2px;
+  gap: 0.6cqw;
   background: rgba(20, 16, 14, 0.82);
   backdrop-filter: blur(4px);
   -webkit-backdrop-filter: blur(4px);
-  border: 1.5px solid #f4b942;
-  border-radius: 11px;
+  border: max(1.5px, 0.4cqw) solid #f4b942;
+  border-radius: 2.8cqw;
   color: #ffe07d;
-  font-size: 12px;
+  font-size: 3.2cqw;
   font-weight: 900;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
-  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.35);
-}
-
-@media (min-width: 390px) {
-  #hud-bottom {
-    padding: 0 8px;
-  }
-  .hud-bottom-dock {
-    grid-template-columns: 68px minmax(0, 1fr) 68px;
-  }
-  .shop-row {
-    gap: 6px;
-  }
-  .shop-btn {
-    min-height: 84px;
-  }
+  box-shadow: 0 0.8cqw 2.6cqw rgba(0, 0, 0, 0.35);
 }
 
 .btn-fight {
@@ -1159,9 +1153,9 @@ body {
 @media (min-width: 769px) {
   body { background: #e8d3b0; }
   #game-area {
+    width: min(100cqw, calc(min(100cqh, 860px) * 9 / 16));
+    height: auto;
     aspect-ratio: 9 / 16;
-    width: auto;
-    height: min(100%, 860px);
     max-width: 100%;
     border: 6px solid #c8a473;
     border-radius: 16px;
