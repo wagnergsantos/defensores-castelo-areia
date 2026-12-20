@@ -516,4 +516,27 @@ describe('GameStore', () => {
     assert.strictEqual(normalStore.getState().unlockedStage, 1)
     assert.deepStrictEqual(normalStore.getState().board, [])
   })
+
+  it('toggleDamageNumbers alterna true/false, persiste, funciona pausado e sobrevive ao resetProgress', () => {
+    const storage = makeStorage()
+    const store = createGameStore({ storage })
+    assert.strictEqual(store.getState().showDamageNumbers, true)
+
+    store.setPaused(true)
+    const r1 = store.toggleDamageNumbers()
+    assert.strictEqual(r1.ok, true)
+    assert.strictEqual(r1.showDamageNumbers, false)
+    assert.strictEqual(store.getState().showDamageNumbers, false)
+
+    store.setPaused(false)
+    store.resetProgress()
+    assert.strictEqual(store.getState().showDamageNumbers, false)
+
+    const reloaded = createGameStore({ storage })
+    assert.strictEqual(reloaded.getState().showDamageNumbers, false)
+
+    const r2 = reloaded.toggleDamageNumbers()
+    assert.strictEqual(r2.showDamageNumbers, true)
+    assert.strictEqual(reloaded.getState().showDamageNumbers, true)
+  })
 })

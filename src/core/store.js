@@ -76,6 +76,7 @@ export function createGameStore({
     muted: saved.muted === true,
     musicVolume: saved.musicVolume ?? 0.35,
     sfxVolume: saved.sfxVolume ?? 1,
+    showDamageNumbers: saved.showDamageNumbers !== false,
     childNickname: saved.childNickname || '',
     paused: false,
     selectedCell: null,
@@ -120,6 +121,7 @@ export function createGameStore({
       muted: state.muted,
       musicVolume: state.musicVolume,
       sfxVolume: state.sfxVolume,
+      showDamageNumbers: state.showDamageNumbers,
       childNickname: state.childNickname,
       paused: state.paused,
       selectedCell: state.selectedCell,
@@ -331,6 +333,12 @@ export function createGameStore({
     return { ok: true, childNickname: name };
   }
 
+  function toggleDamageNumbers() {
+    state = { ...state, showDamageNumbers: !state.showDamageNumbers };
+    emit(EVENT_VOLUME, state); // reutiliza persistência de preferências (igual a setChildNickname)
+    return { ok: true, showDamageNumbers: state.showDamageNumbers };
+  }
+
   function setPaused(paused) {
     const next = Boolean(paused);
     if (state.paused === next) return { ok: true, paused: state.paused };
@@ -359,6 +367,7 @@ export function createGameStore({
       muted: state.muted,
       musicVolume: state.musicVolume,
       sfxVolume: state.sfxVolume,
+      showDamageNumbers: state.showDamageNumbers,
       childNickname: state.childNickname,
       paused: false,
       selectedCell: null,
@@ -430,6 +439,7 @@ export function createGameStore({
     toggleMute,
     setVolume,
     setChildNickname,
+    toggleDamageNumbers,
     setPaused,
     resetProgress,
     openAlbum,

@@ -33,6 +33,7 @@ export function createDefaultSave() {
     muted: false,
     musicVolume: 0.35,
     sfxVolume: 1,
+    showDamageNumbers: true,
     childNickname: '',
   };
 }
@@ -186,6 +187,8 @@ export function sanitizeSave(raw) {
     typeof v === 'number' && Number.isFinite(v) ? Math.min(1, Math.max(0, v)) : fallback;
   state.musicVolume = clampVolume(raw.musicVolume, 0.35);
   state.sfxVolume = clampVolume(raw.sfxVolume, 1);
+  state.showDamageNumbers =
+    raw.showDamageNumbers === false || raw.showDamageNumbers === 'false' ? false : true;
   // childNickname: string, max 20 chars (fallback '')
   state.childNickname =
     typeof raw.childNickname === 'string' && raw.childNickname.length <= 20
@@ -262,6 +265,7 @@ export function createStorage(adapter = globalThis.localStorage) {
         muted: state.muted === true,
         musicVolume: state.musicVolume,
         sfxVolume: state.sfxVolume,
+        showDamageNumbers: state.showDamageNumbers !== false,
         childNickname:
           typeof state.childNickname === 'string'
             ? state.childNickname.slice(0, 20)
