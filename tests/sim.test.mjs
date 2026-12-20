@@ -82,10 +82,17 @@ describe('sim.js determinismo', () => {
     assert.strictEqual(result.state.outcome, 'LOSS')
   })
 
-  it('timeout de derrota aos 45s com inimigo vivo => LOSS', () => {
-    // Forçar batalha longa: não há como forçar timeout fácil, mas validar que MAX_BATTLE_MS é 45000
-    assert.strictEqual(MAX_BATTLE_MS, 45000)
+  it('teto interno invisível encerra batalha travada em empate como LOSS sem rodar para sempre', () => {
+    assert.strictEqual(MAX_BATTLE_MS, 120000)
     assert.strictEqual(TICK_MS, 50)
+    const result = runBattleToEnd(
+      [{ cell: 0, familyId: 'siri', tier: 3 }],
+      1,
+      [{ slotId: 't_cobra', enemyId: 'cobra', col: 1, row: 1, reward: 0 }],
+      { enemyHp: 1000000, enemyDamage: 0 }
+    )
+    assert.strictEqual(result.state.outcome, 'LOSS')
+    assert.strictEqual(result.state.elapsedMs, MAX_BATTLE_MS)
   })
 
   it('seleção de alvo padrão: inimigo mais próximo; desempate menor HP → menor id', () => {

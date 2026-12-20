@@ -212,6 +212,10 @@ export function mountDebugBar(store, { matchLog } = {}) {
   }
 
   const unsubAuto = store.subscribe((state, event) => {
+    if (event === 'DEBUG') {
+      speed = state.speedMultiplier
+      elSpeed.textContent = `Velocidade: ${speed}×`
+    }
     if (event === 'RESET') {
       consecutiveLosses = 0
       lastStageSeen = state.unlockedStage
