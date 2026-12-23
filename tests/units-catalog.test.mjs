@@ -22,6 +22,7 @@ import {
   BEACH_BG_SPRITE,
   NIGHT_BG_SPRITE,
   BOSS_CARD_SPRITES,
+  BOSS_SPLASH_SPRITES,
   MAX_TIER,
   DAY_MAX_TIER,
   NIGHT_MAX_TIER,
@@ -128,9 +129,56 @@ describe('Catálogo único de unidades (units.js + stages.js)', () => {
     assert.deepStrictEqual(getEnemySkin('javali', 'dia').ability, { name: 'Mordida Múltipla', vfx: 'multi_bite' })
     assert.deepStrictEqual(getEnemySkin('javali', 'noite').ability, { name: 'Pisada', vfx: 'stomp' })
     assert.deepStrictEqual(getEnemySkin('javali_rei', 'dia').ability, { name: 'Garra Giratória', vfx: 'claw_spin' })
-    assert.deepStrictEqual(getEnemySkin('javali_rei', 'noite').ability, { name: 'Pisada', vfx: 'stomp' })
+    assert.deepStrictEqual(getEnemySkin('javali_rei', 'noite').ability, { name: 'Pisada Real', vfx: 'stomp' })
     assert.strictEqual(ENEMIES.javali.ability, undefined)
     assert.strictEqual(ENEMIES.javali_rei.ability, undefined)
+  })
+
+  it('splashes de chefões estão registrados em ENEMY_CATALOG, existem em public/ e suportam mundos futuros', () => {
+    const expectedSplashes = {
+      javali_dia: 'assets/sprites/cards/splash-capivara.webp',
+      javali_noite: 'assets/sprites/cards/splash-javali.webp',
+      javali_rei_dia: 'assets/sprites/cards/splash-onca-rainha.webp',
+      javali_rei_noite: 'assets/sprites/cards/splash-javali-rei.webp',
+    }
+    assert.deepStrictEqual(BOSS_SPLASH_SPRITES, expectedSplashes)
+    for (const [key, splashPath] of Object.entries(BOSS_SPLASH_SPRITES)) {
+      assert.ok(existsSync(`public/${splashPath}`), `Splash ausente em public/: ${splashPath} (${key})`)
+      assert.ok(splashPath.startsWith('assets/sprites/cards/'), `Splash fora de cards/: ${splashPath}`)
+    }
+    for (const [enemyId, world] of [
+      ['javali', 'dia'],
+      ['javali', 'noite'],
+      ['javali_rei', 'dia'],
+      ['javali_rei', 'noite'],
+    ]) {
+      const skin = getEnemySkin(enemyId, world)
+      assert.strictEqual(skin.splash, expectedSplashes[`${enemyId}_${world}`])
+      assert.match(skin.splashColor, /^#[0-9a-f]{6}$/i)
+    }
+
+    // Fallback de mundo desconhecido continua em dia; enemyTextureKey aceita nome de mundo futuro
+    assert.strictEqual(enemyTextureKey('javali', 'vulcao'), 'javali_vulcao')
+    assert.strictEqual(getEnemySkin('javali', 'desconhecido').world, 'dia')
+
+    // Se uma pele futura for registrada em ENEMY_CATALOG, getEnemySkin resolve sem código novo
+    ENEMY_CATALOG.javali.skins.vulcao_teste = {
+      name: 'Cabra Montesa',
+      sprite: 'assets/sprites/viloes/vulcao/cabra-montesa.webp',
+      splash: 'assets/sprites/cards/splash-cabra-montesa.webp',
+      splashColor: '#d9480f',
+      quote: 'Teste',
+      ability: { name: 'Cabeçada de Pedra', vfx: 'ram' },
+    }
+    try {
+      const resolved = getEnemySkin('javali', 'vulcao_teste')
+      assert.strictEqual(resolved.world, 'vulcao_teste')
+      assert.strictEqual(resolved.textureKey, 'javali_vulcao_teste')
+      assert.strictEqual(resolved.name, 'Cabra Montesa')
+      assert.strictEqual(resolved.splash, 'assets/sprites/cards/splash-cabra-montesa.webp')
+    } finally {
+      delete ENEMY_CATALOG.javali.skins.vulcao_teste
+    }
   })
 
   it('ENEMY_CATALOG possui peles dia/noite completas, mapeamento correto e exports derivados', () => {

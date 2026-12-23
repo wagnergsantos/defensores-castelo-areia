@@ -6,7 +6,7 @@
 //   herois/         — defensores (siri-1..3, gaivota-1..3, polvo-1..3)
 //   castelo/        — estados do castelo (intacto, rachado, desmoronado)
 //   fundos/         — fundos de arena por mundo (ex.: praia-bg.webp, praia-noite-bg.webp)
-//   cards/          — cards de apresentação dos chefões (card-*.webp)
+//   cards/          — cards de apresentação dos chefões (card-*.webp para álbum, splash-*.webp para entrada)
 //   viloes/<mundo>/ — inimigos e chefes por mundo (ex.: viloes/dia/, viloes/noite/)
 // Regra para expansão: mundo novo nasce em viloes/<mundo>/, fundo em fundos/, card em cards/.
 
@@ -134,14 +134,14 @@ export function worldOfStage(stageId) {
 }
 
 export function enemyTextureKey(enemyId, world = 'dia') {
-  const resolvedWorld = world === 'noite' ? 'noite' : 'dia';
+  const resolvedWorld = typeof world === 'string' && world.length > 0 ? world : 'dia';
   return `${enemyId}_${resolvedWorld}`;
 }
 
 export function getEnemySkin(enemyId, world = 'dia') {
   const entry = ENEMY_CATALOG[enemyId];
   if (!entry) return null;
-  const resolvedWorld = world === 'noite' ? 'noite' : 'dia';
+  const resolvedWorld = entry.skins[world] ? world : (world === 'noite' ? 'noite' : 'dia');
   const skin = entry.skins[resolvedWorld] || entry.skins.dia;
   return {
     ...skin,
@@ -244,6 +244,8 @@ export const ENEMY_CATALOG = {
         name: 'Capivara Colossal',
         sprite: 'assets/sprites/viloes/dia/capivara.webp',
         card: 'assets/sprites/cards/card-capivara.webp',
+        splash: 'assets/sprites/cards/splash-capivara.webp',
+        splashColor: '#259656',
         quote: 'Pisada de capivara levanta areia até o outro lado da praia!',
         ability: { name: 'Mordida Múltipla', vfx: 'multi_bite' },
       },
@@ -251,6 +253,8 @@ export const ENEMY_CATALOG = {
         name: 'Javali Colossal',
         sprite: 'assets/sprites/viloes/noite/javali.webp',
         card: 'assets/sprites/cards/card-javali.webp',
+        splash: 'assets/sprites/cards/splash-javali.webp',
+        splashColor: '#7c4dff',
         quote: 'Quando dá uma pisada, voa areia até dentro do lanche!',
         ability: { name: 'Pisada', vfx: 'stomp' },
       },
@@ -273,6 +277,8 @@ export const ENEMY_CATALOG = {
         name: 'Onça Rainha',
         sprite: 'assets/sprites/viloes/dia/onca-rainha.webp',
         card: 'assets/sprites/cards/card-onca-rainha.webp',
+        splash: 'assets/sprites/cards/splash-onca-rainha.webp',
+        splashColor: '#e07a0b',
         quote: 'Rainha da floresta de coroa dourada — rugiu, todo mundo treme!',
         ability: { name: 'Garra Giratória', vfx: 'claw_spin' },
       },
@@ -280,8 +286,10 @@ export const ENEMY_CATALOG = {
         name: 'Javali Rei',
         sprite: 'assets/sprites/viloes/noite/javali-rei.webp',
         card: 'assets/sprites/cards/card-javali-rei.webp',
+        splash: 'assets/sprites/cards/splash-javali-rei.webp',
+        splashColor: '#c81e1e',
         quote: 'Chegou de jaqueta de espinhos achando que é dono da praia toda!',
-        ability: { name: 'Pisada', vfx: 'stomp' },
+        ability: { name: 'Pisada Real', vfx: 'stomp' },
       },
     },
     badge: { code: 'JR', label: 'Javali Rei', fill: '#1f2937', bossRing: true },
@@ -462,6 +470,17 @@ export const BOSS_CARD_SPRITES = Object.fromEntries(
       ENEMY_WORLDS.filter((w) => e.skins[w]?.card).map((w) => [
         enemyTextureKey(e.id, w),
         e.skins[w].card,
+      ])
+    )
+);
+
+export const BOSS_SPLASH_SPRITES = Object.fromEntries(
+  Object.values(ENEMY_CATALOG)
+    .filter((e) => e.isBoss)
+    .flatMap((e) =>
+      ENEMY_WORLDS.filter((w) => e.skins[w]?.splash).map((w) => [
+        enemyTextureKey(e.id, w),
+        e.skins[w].splash,
       ])
     )
 );

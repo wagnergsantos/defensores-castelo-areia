@@ -67,6 +67,7 @@ export class ArenaScene extends Phaser.Scene {
     this.damagePopCounter = 0
 
     this.storeUnsub = null
+    this.onSfxEvent = null
     this.sfxEnabled = true
     this.isPaused = false
     this.currentWorld = 'dia'
@@ -109,6 +110,12 @@ export class ArenaScene extends Phaser.Scene {
     this.startMusic()
     this.syncPauseState(this.store.getState().paused)
 
+    this.onSfxEvent = (e) => {
+      const key = e?.detail?.key
+      if (key) this.playSfx(key)
+    }
+    window.addEventListener('dca:sfx', this.onSfxEvent)
+
     // Threshold de drag para separar toque curto de arraste
     this.input.dragDistanceThreshold = DRAG_THRESHOLD
 
@@ -120,6 +127,10 @@ export class ArenaScene extends Phaser.Scene {
       if (this.storeUnsub) {
         this.storeUnsub()
         this.storeUnsub = null
+      }
+      if (this.onSfxEvent) {
+        window.removeEventListener('dca:sfx', this.onSfxEvent)
+        this.onSfxEvent = null
       }
       this.tweens.killAll()
       if (this.cameras && this.cameras.main) this.cameras.main.resetFX()
@@ -1467,8 +1478,10 @@ export class ArenaScene extends Phaser.Scene {
 
   playSfx(key) {
     if (!this.sfxEnabled || this.sound.locked) return
+    const state = this.store.getState()
+    if (state.muted || !(state.sfxVolume > 0)) return
     if (this.cache.audio.exists(key)) {
-      this.sound.play(key, { volume: this.store.getState().sfxVolume })
+      this.sound.play(key, { volume: state.sfxVolume })
     }
   }
 
