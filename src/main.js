@@ -13,7 +13,18 @@ import { mountAlbum } from './ui/album.js'
 import { mountDebugBar } from './ui/debugBar.js'
 import { mountSharedArmyModal } from './ui/sharedArmyModal.js'
 import { mountBossIntroModal } from './ui/bossIntroModal.js'
+import { createLoadingOverlay } from './ui/loadingOverlay.js'
 import { createArena } from './arena/createArena.js'
+
+const loadingOverlay = createLoadingOverlay()
+let userInteracted = false
+const markUserInteracted = () => {
+  userInteracted = true
+  window.removeEventListener('pointerdown', markUserInteracted, true)
+  window.removeEventListener('keydown', markUserInteracted, true)
+}
+window.addEventListener('pointerdown', markUserInteracted, { capture: true, passive: true })
+window.addEventListener('keydown', markUserInteracted, { capture: true, passive: true })
 
 const storage = createStorage()
 
@@ -103,8 +114,32 @@ function handleExitSharedView() {
 mountDebugBar(store, { matchLog })
 
 mountHUD(store, { onOpenAlbum: openAlbum, onCloseAlbum: closeAlbum })
-createArena(store)
-mountBossIntroModal(store, { skipInitial: vitrine })
+const bossIntro = mountBossIntroModal(store, { skipInitial: true })
+
+function registerServiceWorker() {
+  if (!import.meta.env.PROD || !('serviceWorker' in navigator)) return
+  const base = import.meta.env.BASE_URL || '/'
+  navigator.serviceWorker
+    .register(`${base}sw.js`, { scope: base, updateViaCache: 'none' })
+    .catch(() => {})
+}
+
+function handleArenaReady() {
+  if (!vitrine) bossIntro.sync()
+  registerServiceWorker()
+}
+
+try {
+  createArena(store, {
+    loadingOverlay,
+    onArenaReady: handleArenaReady,
+    hasUserInteracted: () => userInteracted,
+  })
+} catch (err) {
+  console.error('[main] falha ao inicializar a arena:', err)
+  loadingOverlay.hide()
+  throw err
+}
 
 // Se VIEW_SHARED, exibir modal somente com a formação compartilhada
 if (initialMode === 'VIEW_SHARED' && sharedBoard) {

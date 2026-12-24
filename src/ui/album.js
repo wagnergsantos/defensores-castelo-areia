@@ -160,7 +160,7 @@ export function mountAlbum(store, onClose) {
         const bg = entry.color ? colorToCss(entry.color) : (entry.thumbBg || '#e3d4c0')
         card.innerHTML = `
           <div class="album-thumb" style="background:${bg}" title="${escapeHtml(entry.name)}">
-            ${entry.sprite && entry.unlocked ? `<img class="album-sprite" src="${import.meta.env.BASE_URL}${entry.sprite}" alt="${escapeHtml(entry.name)}" loading="lazy" onerror="this.remove()" />` : ''}
+            ${entry.sprite && entry.unlocked ? `<img class="album-sprite" src="${import.meta.env.BASE_URL}${entry.sprite}" alt="${escapeHtml(entry.name)}" loading="lazy" decoding="async" onerror="this.remove()" />` : ''}
             ${entry.stars > 0 ? `<div class="album-stars">★${'★'.repeat(entry.stars - 1)}</div>` : ''}
           </div>
           <div class="album-info">
