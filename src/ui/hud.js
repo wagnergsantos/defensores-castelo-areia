@@ -33,6 +33,13 @@ const BOSS_FINAL_SVG = `
   </svg>
 `.trim()
 
+const ALBUM_BOOK_SVG = `
+  <svg class="dock-album-icon" viewBox="0 0 24 24" fill="rgba(255, 255, 255, 0.2)" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+    <path d="M2 6a2.5 2.5 0 0 1 2.5-2.5H10a2 2 0 0 1 2 2v14.5a1.5 1.5 0 0 0-1.5-1.5h-6A2.5 2.5 0 0 0 2 21V6Z" />
+    <path d="M22 6a2.5 2.5 0 0 0-2.5-2.5H14a2 2 0 0 0-2 2v14.5a1.5 1.5 0 0 1 1.5-1.5h6A2.5 2.5 0 0 1 22 21V6Z" />
+  </svg>
+`.trim()
+
 const CROSSED_SWORDS_SVG = `
   <svg class="fight-swords-icon" width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
     <path d="M14.5 17.5 3 6V3h3l11.5 11.5" />
@@ -203,7 +210,7 @@ function buildDOM() {
   hudBottom.className = 'hud-bottom-dock'
   hudBottom.innerHTML = `
     <div class="dock-left">
-      <button id="btn-album-top" class="btn dock-square-btn dock-album-btn" type="button" aria-label="Abrir Álbum da Praia" title="Álbum">📖</button>
+      <button id="btn-album-top" class="btn dock-square-btn dock-album-btn" type="button" aria-label="Abrir Álbum da Praia" title="Álbum">${ALBUM_BOOK_SVG}</button>
       <div id="battle-controls" class="dock-battle-controls" hidden>
         <button id="btn-battle-pause" class="btn dock-square-btn dock-battle-btn" type="button" aria-label="Pausar batalha" title="Pausar">⏸️</button>
         <button id="btn-battle-speed" class="btn dock-square-btn dock-battle-btn btn-speed" type="button" aria-label="Velocidade da batalha: 1×" title="Velocidade">1×</button>
