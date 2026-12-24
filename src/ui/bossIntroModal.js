@@ -1,129 +1,215 @@
-// Defensores do Castelo de Areia — Modal de apresentação de chefão (V2).
-// Exibe arte do card (540x960), nome, frase e stats reais ao entrar no PREP de uma onda com bossId.
+// Defensores do Castelo de Areia — Splash automático de apresentação de chefão.
+// Exibe a arte pronta (splash-*.webp) + HP/dano reais multiplicados por bossMult ao entrar
+// no PREP de uma onda de chefão. Dura ~4s e some sozinho; tocar encerra antes.
 // Mostra apenas uma vez por entrada na onda (não repete ao voltar do resultado sem trocar de fase).
 
 import { STAGE_META } from '../data/stages.js'
-import { DAY_MAX_STAGE, getEnemySkin, getEnemyStats, worldOfStage } from '../data/units.js'
+import { ENEMY_CATALOG, getEnemySkin, getEnemyStats, worldOfStage } from '../data/units.js'
 
-export function mountBossIntroModal(store, { skipInitial = false } = {}) {
+export const SPLASH_HOLD_MS = 3700
+export const SPLASH_EXIT_MS = 300
+export const BOSS_SPLASH_SFX = 'sfx_merge'
+
+export function buildBossSplashData(stageId, deps = {}) {
+  const stageMeta = deps.stageMeta || STAGE_META
+  const enemyCatalog = deps.enemyCatalog || ENEMY_CATALOG
+  const resolveWorld = deps.worldOfStage || worldOfStage
+  const resolveSkin = deps.getEnemySkin || getEnemySkin
+  const resolveStats = deps.getEnemyStats || getEnemyStats
+
+  const meta = stageMeta[String(stageId)]
+  if (!meta?.bossId) return null
+
+  const world = resolveWorld(stageId)
+  const skin = resolveSkin(meta.bossId, world)
+  const entry = enemyCatalog[meta.bossId]
+  const stats = resolveStats(meta.bossId) || entry?.stats
+  if (!skin || !stats) return null
+
+  const bossMult = meta.bossMult ?? 1.0
+  const hp = Math.round(stats.hp * bossMult)
+  const damage = Math.round(stats.damage * bossMult)
+
+  return {
+    stageId,
+    bossId: meta.bossId,
+    world,
+    name: skin.name,
+    abilityName: skin.ability?.name || '',
+    splash: skin.splash || skin.card || skin.sprite,
+    splashColor: skin.splashColor || entry?.badge?.fill || '#f4c542',
+    hp,
+    damage,
+    bossMult,
+  }
+}
+
+export function mountBossIntroModal(
+  store,
+  { skipInitial = false, holdMs = SPLASH_HOLD_MS, exitMs = SPLASH_EXIT_MS } = {}
+) {
   let lastShownBossStage = null
+  let holdTimer = null
+  let exitTimer = null
 
+  const host = document.getElementById('game-area') || document.body
   const modal = document.createElement('div')
   modal.id = 'boss-intro-modal'
-  modal.className = 'modal boss-intro-modal'
+  modal.className = 'boss-splash-overlay'
   modal.setAttribute('role', 'dialog')
   modal.setAttribute('aria-modal', 'true')
-  modal.setAttribute('aria-labelledby', 'boss-intro-name')
+  modal.hidden = true
   modal.innerHTML = `
-    <div class="boss-intro-card" id="boss-intro-card">
-      <img id="boss-intro-art" class="boss-intro-art" alt="" />
-      <div class="boss-intro-top">
-        <span id="boss-intro-badge" class="boss-intro-badge">⚠️ CHEFÃO</span>
-        <span id="boss-intro-stars" class="boss-intro-stars" aria-hidden="true"></span>
+    <div class="boss-splash-stage">
+      <div class="boss-splash-banner" id="boss-splash-banner">
+        <img id="boss-intro-art" class="boss-splash-art" alt="" decoding="async" />
       </div>
-      <div class="boss-intro-overlay">
-        <h2 id="boss-intro-name" class="boss-intro-name"></h2>
-        <p id="boss-intro-quote" class="boss-intro-quote"></p>
-        <div class="boss-intro-stats" id="boss-intro-stats"></div>
-        <button id="btn-boss-intro-close" class="btn btn-fight boss-intro-btn" type="button">⚔️ Lutar!</button>
+      <div class="boss-splash-stats" id="boss-intro-stats">
+        <span class="boss-splash-stat">❤️ HP <strong id="boss-splash-hp"></strong></span>
+        <span class="boss-splash-stat-sep" aria-hidden="true">·</span>
+        <span class="boss-splash-stat">⚔️ Dano <strong id="boss-splash-damage"></strong></span>
       </div>
     </div>
   `
-  document.body.appendChild(modal)
+  host.appendChild(modal)
 
-  const elCard = document.getElementById('boss-intro-card')
-  const elArt = document.getElementById('boss-intro-art')
-  const elBadge = document.getElementById('boss-intro-badge')
-  const elStars = document.getElementById('boss-intro-stars')
-  const elName = document.getElementById('boss-intro-name')
-  const elQuote = document.getElementById('boss-intro-quote')
-  const elStats = document.getElementById('boss-intro-stats')
-  const elClose = document.getElementById('btn-boss-intro-close')
+  const elArt = modal.querySelector('#boss-intro-art')
+  const elHp = modal.querySelector('#boss-splash-hp')
+  const elDamage = modal.querySelector('#boss-splash-damage')
 
-  function close() {
-    modal.classList.remove('visible')
+  function clearTimers() {
+    if (holdTimer !== null) {
+      clearTimeout(holdTimer)
+      holdTimer = null
+    }
+    if (exitTimer !== null) {
+      clearTimeout(exitTimer)
+      exitTimer = null
+    }
+  }
+
+  function close({ immediate = false } = {}) {
+    if (holdTimer !== null) {
+      clearTimeout(holdTimer)
+      holdTimer = null
+    }
+
+    if (!modal.classList.contains('visible')) {
+      if (exitTimer !== null) {
+        clearTimeout(exitTimer)
+        exitTimer = null
+      }
+      modal.classList.remove('is-exiting')
+      modal.hidden = true
+      return
+    }
+
+    if (immediate) {
+      if (exitTimer !== null) {
+        clearTimeout(exitTimer)
+        exitTimer = null
+      }
+      modal.classList.remove('visible', 'is-exiting')
+      modal.hidden = true
+      return
+    }
+
+    if (modal.classList.contains('is-exiting')) return
+
+    modal.classList.add('is-exiting')
+    const reduceMotion = Boolean(
+      typeof window !== 'undefined' &&
+        window.matchMedia &&
+        window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    )
+    const effectiveExitMs = reduceMotion ? Math.min(exitMs, 160) : exitMs
+
+    exitTimer = setTimeout(() => {
+      exitTimer = null
+      modal.classList.remove('visible', 'is-exiting')
+      modal.hidden = true
+    }, effectiveExitMs)
+  }
+
+  function open(data) {
+    clearTimers()
+    const base = import.meta.env?.BASE_URL || '/'
+
+    modal.style.setProperty('--boss-accent', data.splashColor)
+    elArt.src = `${base}${data.splash}`
+    elArt.alt = data.abilityName ? `${data.name} — ${data.abilityName}` : data.name
+    elHp.textContent = String(data.hp)
+    elDamage.textContent = String(data.damage)
+    modal.setAttribute(
+      'aria-label',
+      `Chefão ${data.name}${data.abilityName ? `, ${data.abilityName}` : ''}. HP ${data.hp}, Dano ${data.damage}. Toque para pular.`
+    )
+
+    modal.classList.remove('visible', 'is-exiting')
+    modal.hidden = false
+    // Força reflow para reiniciar animações de entrada quando trocar de chefão
+    void modal.offsetWidth
+    modal.classList.add('visible')
+
+    try {
+      window.dispatchEvent(new CustomEvent('dca:sfx', { detail: { key: BOSS_SPLASH_SFX } }))
+    } catch (e) {
+      // ambiente sem CustomEvent — ignora
+    }
+
+    holdTimer = setTimeout(() => {
+      holdTimer = null
+      close()
+    }, holdMs)
+  }
+
+  function onPointerDown(e) {
+    e.stopPropagation()
+  }
+
+  function onClick(e) {
+    e.preventDefault()
+    e.stopPropagation()
+    close()
   }
 
   function onKeyDown(e) {
-    if (e.key === 'Escape' && modal.classList.contains('visible')) {
+    if (!modal.classList.contains('visible') || modal.classList.contains('is-exiting')) return
+    if (e.key === 'Escape' || e.key === 'Enter' || e.key === ' ') {
+      e.preventDefault()
       close()
     }
   }
 
-  elClose.addEventListener('click', (e) => {
-    e.stopPropagation()
-    close()
-  })
-  elCard.addEventListener('click', () => close())
-  modal.addEventListener('click', (e) => {
-    if (e.target === modal) close()
-  })
+  modal.addEventListener('pointerdown', onPointerDown)
+  modal.addEventListener('click', onClick)
   document.addEventListener('keydown', onKeyDown)
-
-  function renderBoss(stageId, bossId) {
-    const world = worldOfStage(stageId)
-    const skin = getEnemySkin(bossId, world)
-    const stats = getEnemyStats(bossId)
-    if (!skin || !stats) return false
-
-    const meta = STAGE_META[String(stageId)] || {}
-    const bossMult = meta.bossMult ?? 1.0
-    const hp = Math.round(stats.hp * bossMult)
-    const damage = Math.round(stats.damage * bossMult)
-    const wave = stageId > DAY_MAX_STAGE ? stageId - DAY_MAX_STAGE : stageId
-    const worldIcon = world === 'noite' ? '🌙' : '☀️'
-
-    const base = import.meta.env.BASE_URL || '/'
-    elArt.src = skin.card ? `${base}${skin.card}` : `${base}${skin.sprite}`
-    elArt.alt = skin.name
-    elBadge.textContent = `⚠️ CHEFÃO · ${worldIcon} ONDA ${wave}/${DAY_MAX_STAGE}`
-    elStars.textContent = '★'.repeat(meta.bossStars || stats.bossStars || 2)
-    elName.textContent = skin.name
-    elQuote.textContent = `“${skin.quote}”`
-
-    const abilityName = skin.ability?.name || ''
-    const abilityDesc = stats.stomp
-      ? `A cada ${stats.stomp.everyAttacks} ataques, causa ${Math.round(stats.stomp.splashDamage * bossMult)} de dano em área ao redor do alvo.`
-      : ''
-    elStats.innerHTML = `
-      <div class="boss-intro-stat-row">
-        <span class="boss-intro-stat">❤️ HP <strong>${hp}</strong></span>
-        <span class="boss-intro-stat">⚔️ Dano <strong>${damage}</strong></span>
-      </div>
-      ${abilityName ? `<div class="boss-intro-ability" title="${escapeAttr(abilityDesc)}">
-        💥 <strong>${escapeHtml(abilityName)}</strong>${abilityDesc ? ` — ${escapeHtml(abilityDesc)}` : ''}
-      </div>` : ''}
-    `
-    return true
-  }
 
   function sync(state) {
     if (!state || state.mode !== 'PREP') return
-    const stageId = state.unlockedStage
-    const meta = STAGE_META[String(stageId)]
-    if (!meta?.bossId) {
+    const data = buildBossSplashData(state.unlockedStage)
+    if (!data) {
       lastShownBossStage = null
-      close()
+      close({ immediate: true })
       return
     }
-    if (lastShownBossStage === stageId) return
+    if (lastShownBossStage === state.unlockedStage) return
 
-    if (renderBoss(stageId, meta.bossId)) {
-      lastShownBossStage = stageId
-      modal.classList.add('visible')
-      elClose.focus()
-    }
+    lastShownBossStage = state.unlockedStage
+    open(data)
   }
 
   const unsub = store.subscribe((state, event) => {
     if (event === 'RESET') {
       lastShownBossStage = null
-    }
-    if (event === 'BATTLE_START') {
-      close()
+      sync(state)
       return
     }
-    if (event === 'PREP' || event === 'DEBUG' || event === 'RESET') {
+    if (event === 'BATTLE_START') {
+      close({ immediate: true })
+      return
+    }
+    if (event === 'PREP' || event === 'DEBUG') {
       sync(state)
     }
   })
@@ -136,19 +222,12 @@ export function mountBossIntroModal(store, { skipInitial = false } = {}) {
     sync: () => sync(store.getState()),
     close,
     destroy() {
+      clearTimers()
       unsub()
+      modal.removeEventListener('pointerdown', onPointerDown)
+      modal.removeEventListener('click', onClick)
       document.removeEventListener('keydown', onKeyDown)
       modal.remove()
     },
   }
-}
-
-function escapeHtml(text) {
-  const div = document.createElement('div')
-  div.textContent = String(text || '')
-  return div.innerHTML
-}
-
-function escapeAttr(text) {
-  return String(text || '').replace(/"/g, '&quot;')
 }

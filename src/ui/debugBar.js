@@ -181,12 +181,12 @@ export function mountDebugBar(store, { matchLog } = {}) {
 
     if (state.mode === 'PREP') {
       const bossModal = document.getElementById('boss-intro-modal')
-      if (bossModal && bossModal.classList.contains('visible')) {
+      if (bossModal && bossModal.classList.contains('visible') && !bossModal.classList.contains('is-exiting')) {
         const cardDelay = Math.max(300, Math.round(1200 / speed))
         autoTimer = setTimeout(() => {
           autoTimer = null
           if (!autoEnabled) return
-          document.getElementById('btn-boss-intro-close')?.click()
+          bossModal.click()
           scheduleAutoStep(Math.max(80, Math.round(240 / speed)))
         }, cardDelay)
         return
