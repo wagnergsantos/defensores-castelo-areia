@@ -9,7 +9,10 @@ import { ArenaScene } from './ArenaScene.js'
 const LOGICAL_WIDTH = 720
 const LOGICAL_HEIGHT = 1280
 
-export function createArena(store) {
+export function createArena(
+  store,
+  { loadingOverlay = null, onArenaReady = null, hasUserInteracted = null } = {}
+) {
   const game = new Phaser.Game({
     type: Phaser.AUTO,
     parent: 'arena-host',
@@ -22,6 +25,9 @@ export function createArena(store) {
     },
     backgroundColor: '#f3dfb9',
     physics: undefined, // sem motor de física
+    loader: {
+      maxRetries: 2,
+    },
     input: {
       activePointers: 1,
       keyboard: false,
@@ -32,6 +38,9 @@ export function createArena(store) {
     callbacks: {
       preBoot: (gameInstance) => {
         gameInstance.registry.set('store', store)
+        gameInstance.registry.set('loadingOverlay', loadingOverlay)
+        gameInstance.registry.set('onArenaReady', onArenaReady)
+        gameInstance.registry.set('hasUserInteracted', hasUserInteracted)
       },
     },
   })

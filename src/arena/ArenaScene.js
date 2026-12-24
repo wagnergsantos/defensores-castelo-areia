@@ -16,10 +16,18 @@ import {
   getEnemySkin,
   worldOfStage,
   CASTLE_TEXTURE_KEYS,
-  BEACH_BG_TEXTURE_KEY,
-  NIGHT_BG_TEXTURE_KEY,
+  getWorldBackground,
   getEnemyStats,
 } from '../data/units.js'
+import {
+  getAllWorldTextureKeys,
+  getMusicAsset,
+  getNextWorld,
+  getWorldBossCardAssets,
+  getWorldLabel,
+  getWorldPhaserAssets,
+} from '../data/assetManifest.js'
+import { ensureFallbackTextures, generateFallbackTexture } from './fallbackTextures.js'
 import { STAGE_META } from '../data/stages.js'
 import {
   spawnRangedAttack,
@@ -72,10 +80,34 @@ export class ArenaScene extends Phaser.Scene {
     this.isPaused = false
     this.currentWorld = 'dia'
     this.currentBattleWorld = 'dia'
+
+    this.loadingOverlay = null
+    this.loadedWorlds = new Set()
+    this.worldLoads = new Map()
+    this.loadQueue = Promise.resolve()
+
+    this.music = null
+    this.musicLoading = false
+    this.musicFailed = false
+    this.userInteracted = false
+    this.onFirstGesture = null
+    this.onSoundUnlocked = null
+    this.onMusicDecoded = null
+    this.pendingMusicPlay = null
+
+    this.prefetchedUrls = new Set()
+    this.prefetchTimer = null
+    this.prefetchIdleId = null
+    this.musicBootstrapTimer = null
+    this.isShuttingDown = false
   }
 
   create() {
+    this.isShuttingDown = false
     this.store = this.game.registry.get('store')
+    this.loadingOverlay = this.game.registry.get('loadingOverlay') || null
+    const onArenaReady = this.game.registry.get('onArenaReady')
+    const hasUserInteracted = this.game.registry.get('hasUserInteracted')
     this.sfxEnabled = this.sys.game.config.inputActivePointers !== 0
 
     this.storeUnsub = this.store.subscribe((state, event) => this.onStoreEvent(state, event))
@@ -83,11 +115,18 @@ export class ArenaScene extends Phaser.Scene {
     const initialState = this.store.getState()
     this.speedMultiplier = initialState.speedMultiplier
     this.currentWorld = initialState.mode === 'VIEW_SHARED' ? 'dia' : worldOfStage(initialState.unlockedStage)
+
+    const registryWorlds = this.game.registry.get('loadedWorlds')
+    this.loadedWorlds = registryWorlds instanceof Set ? registryWorlds : new Set()
+    this.loadedWorlds.add(this.currentWorld)
+    this.game.registry.set('loadedWorlds', this.loadedWorlds)
+
     this.layout = this.computeLayout(this.scale.width, this.scale.height)
     this.syncOverlayVars()
 
     // Fundo em tela cheia
-    const bgKey = this.currentWorld === 'noite' ? NIGHT_BG_TEXTURE_KEY : BEACH_BG_TEXTURE_KEY
+    const bgKey = getWorldBackground(this.currentWorld).key
+    ensureFallbackTextures(this, [bgKey])
     this.bg = this.add.image(this.layout.gameW / 2, this.layout.gameH / 2, bgKey)
     this.layoutBackground()
     this.bg.setDepth(0)
@@ -107,7 +146,7 @@ export class ArenaScene extends Phaser.Scene {
     this.castleSprite.setDepth(3)
 
     this.sound.setMute(this.store.getState().muted)
-    this.startMusic()
+    this.setupDeferredMusic(hasUserInteracted)
     this.syncPauseState(this.store.getState().paused)
 
     this.onSfxEvent = (e) => {
@@ -122,7 +161,10 @@ export class ArenaScene extends Phaser.Scene {
     this.scale.on(Phaser.Scale.Events.RESIZE, this.onResize, this)
 
     // Limpeza ao encerrar
-    this.events.on(Phaser.Scenes.Events.SHUTDOWN, () => {
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
+      this.isShuttingDown = true
+      this.clearBackgroundTimers()
+      this.detachMusicListeners()
       this.scale.off(Phaser.Scale.Events.RESIZE, this.onResize, this)
       if (this.storeUnsub) {
         this.storeUnsub()
@@ -157,6 +199,11 @@ export class ArenaScene extends Phaser.Scene {
     } catch (e) {
       // sem DOM global (ex.: Node) — ignora
     }
+
+    if (this.loadingOverlay) this.loadingOverlay.hide()
+    if (typeof onArenaReady === 'function') onArenaReady()
+
+    this.scheduleBackgroundPrefetch(this.currentWorld)
   }
 
   computeLayout(gameW = 720, gameH = 1280) {
@@ -271,11 +318,12 @@ export class ArenaScene extends Phaser.Scene {
   }
 
   syncWorldVisual(world = 'dia') {
-    const resolved = world === 'noite' ? 'noite' : 'dia'
+    const resolved = world || 'dia'
     if (this.currentWorld === resolved) return
     this.currentWorld = resolved
     if (this.bg) {
-      const bgKey = resolved === 'noite' ? NIGHT_BG_TEXTURE_KEY : BEACH_BG_TEXTURE_KEY
+      const bgKey = getWorldBackground(resolved).key
+      ensureFallbackTextures(this, [bgKey])
       this.bg.setTexture(bgKey)
       this.layoutBackground()
     }
@@ -366,6 +414,10 @@ export class ArenaScene extends Phaser.Scene {
     const board = state.board || []
     const mode = state.mode
     const world = worldOfStage(state.unlockedStage)
+    if (!this.loadedWorlds.has(world)) {
+      this.transitionToWorld(world)
+      return
+    }
     this.syncWorldVisual(world)
 
     // Defensores
@@ -803,9 +855,11 @@ export class ArenaScene extends Phaser.Scene {
         break
       case 'MUTE':
         this.sound.setMute(state.muted)
+        if (!state.muted) this.ensureMusicLoadedAndPlaying()
         break
       case 'VOLUME':
         if (this.music) this.music.setVolume(state.musicVolume)
+        if (state.musicVolume > 0) this.ensureMusicLoadedAndPlaying()
         break
       case 'PAUSE':
         this.syncPauseState(state.paused)
@@ -835,6 +889,10 @@ export class ArenaScene extends Phaser.Scene {
     const composition = state.stageCompositions && state.stageCompositions[String(state.unlockedStage)]
     const sim = createBattleState(state.board, state.unlockedStage, composition)
     const world = worldOfStage(state.unlockedStage)
+    if (!this.loadedWorlds.has(world)) {
+      ensureFallbackTextures(this, getAllWorldTextureKeys(world))
+      this.loadWorldAssets(world, { showOverlay: false })
+    }
     this.syncWorldVisual(world)
     this.currentBattleWorld = world
     this.simState = sim
@@ -1485,22 +1543,370 @@ export class ArenaScene extends Phaser.Scene {
     }
   }
 
-  // Música de fundo em loop. Navegadores só liberam áudio após o primeiro
-  // toque/clique: se estiver travado, espera o desbloqueio do Phaser.
-  startMusic() {
-    if (this.music || !this.cache.audio.exists('musica')) return
+  clearBackgroundTimers() {
+    if (this.musicBootstrapTimer !== null) {
+      clearTimeout(this.musicBootstrapTimer)
+      this.musicBootstrapTimer = null
+    }
+    if (this.prefetchTimer !== null) {
+      clearTimeout(this.prefetchTimer)
+      this.prefetchTimer = null
+    }
+    if (this.prefetchIdleId !== null) {
+      if (typeof cancelIdleCallback === 'function') {
+        cancelIdleCallback(this.prefetchIdleId)
+      } else {
+        clearTimeout(this.prefetchIdleId)
+      }
+      this.prefetchIdleId = null
+    }
+  }
+
+  detachMusicListeners() {
+    if (this.onFirstGesture) {
+      try {
+        window.removeEventListener('pointerdown', this.onFirstGesture, true)
+        window.removeEventListener('keydown', this.onFirstGesture, true)
+      } catch (e) { /* ignore */ }
+      this.onFirstGesture = null
+    }
+    if (this.onSoundUnlocked) {
+      this.sound.off(Phaser.Sound.Events.UNLOCKED, this.onSoundUnlocked)
+      this.onSoundUnlocked = null
+    }
+    if (this.onMusicDecoded) {
+      this.sound.off(Phaser.Sound.Events.DECODED, this.onMusicDecoded)
+      this.onMusicDecoded = null
+    }
+    if (this.pendingMusicPlay) {
+      this.sound.off(Phaser.Sound.Events.UNLOCKED, this.pendingMusicPlay)
+      this.pendingMusicPlay = null
+    }
+  }
+
+  enqueueLoadBatch(runBatch) {
+    const next = this.loadQueue.then(async () => {
+      if (this.isShuttingDown) return
+      if (this.load && this.load.isLoading()) {
+        await new Promise((resolve) => {
+          this.load.once(Phaser.Loader.Events.COMPLETE, () => resolve())
+        })
+      }
+      if (this.isShuttingDown) return
+      await runBatch()
+    })
+    this.loadQueue = next.catch((err) => {
+      console.warn('[ArenaScene] erro em lote de carregamento:', err)
+    })
+    return next
+  }
+
+  loadWorldAssets(world = 'dia', { showOverlay = false } = {}) {
+    if (!world || this.loadedWorlds.has(world)) {
+      return Promise.resolve()
+    }
+
+    const existing = this.worldLoads.get(world)
+    if (existing) {
+      if (showOverlay && !existing.showOverlay) {
+        existing.showOverlay = true
+        if (this.loadingOverlay) {
+          this.loadingOverlay.show({
+            label: `Carregando ${getWorldLabel(world)}...`,
+            world,
+          })
+          this.loadingOverlay.setProgress(existing.lastProgress)
+        }
+      }
+      return existing.promise
+    }
+
+    const assets = getWorldPhaserAssets(world)
+    const items = [assets.bg, ...assets.enemies]
+    const missing = items.filter((item) => !this.textures.exists(item.key))
+    if (missing.length === 0) {
+      this.loadedWorlds.add(world)
+      return Promise.resolve()
+    }
+
+    const entry = {
+      showOverlay: Boolean(showOverlay),
+      lastProgress: 0,
+      promise: null,
+    }
+    if (entry.showOverlay && this.loadingOverlay) {
+      this.loadingOverlay.show({
+        label: `Carregando ${getWorldLabel(world)}...`,
+        world,
+      })
+    }
+
+    const base = import.meta.env.BASE_URL || '/'
+    entry.promise = this.enqueueLoadBatch(
+      () =>
+        new Promise((resolve) => {
+          if (this.isShuttingDown) {
+            resolve()
+            return
+          }
+
+          const onProgress = (value) => {
+            entry.lastProgress = value
+            if (entry.showOverlay && this.loadingOverlay) {
+              this.loadingOverlay.setProgress(value)
+            }
+          }
+          const onError = (file) => {
+            console.warn(`[ArenaScene] asset do mundo ${world} não carregou, usando fallback: ${file.key}`)
+            generateFallbackTexture(this, file.key)
+          }
+          const onComplete = () => {
+            this.load.off(Phaser.Loader.Events.PROGRESS, onProgress)
+            this.load.off(Phaser.Loader.Events.FILE_LOAD_ERROR, onError)
+            ensureFallbackTextures(this, items.map((item) => item.key))
+            this.loadedWorlds.add(world)
+            this.worldLoads.delete(world)
+            resolve()
+          }
+
+          this.load.on(Phaser.Loader.Events.PROGRESS, onProgress)
+          this.load.on(Phaser.Loader.Events.FILE_LOAD_ERROR, onError)
+          this.load.once(Phaser.Loader.Events.COMPLETE, onComplete)
+
+          for (const item of missing) {
+            this.load.image(item.key, `${base}${item.path}`)
+          }
+          this.load.start()
+        })
+    )
+
+    this.worldLoads.set(world, entry)
+    return entry.promise
+  }
+
+  async transitionToWorld(targetWorld) {
+    await this.loadWorldAssets(targetWorld, { showOverlay: true })
+    if (this.isShuttingDown) return
+    if (this.loadingOverlay) {
+      this.loadingOverlay.hide()
+    }
+    const latestState = this.store.getState()
+    if (latestState.mode !== 'BATTLE') {
+      this.renderBoard(latestState)
+    }
+    this.scheduleBackgroundPrefetch(targetWorld)
+  }
+
+  prefetchUrls(paths = []) {
+    if (typeof fetch !== 'function' || this.isShuttingDown) return
+    const base = import.meta.env.BASE_URL || '/'
+    for (const relPath of paths) {
+      const url = `${base}${relPath}`
+      if (this.prefetchedUrls.has(url)) continue
+      this.prefetchedUrls.add(url)
+      fetch(url, { priority: 'low', credentials: 'same-origin' }).catch(() => {})
+    }
+  }
+
+  scheduleBackgroundPrefetch(world = this.currentWorld) {
+    if (this.prefetchTimer !== null) {
+      clearTimeout(this.prefetchTimer)
+      this.prefetchTimer = null
+    }
+    if (this.prefetchIdleId !== null) {
+      if (typeof cancelIdleCallback === 'function') {
+        cancelIdleCallback(this.prefetchIdleId)
+      } else {
+        clearTimeout(this.prefetchIdleId)
+      }
+      this.prefetchIdleId = null
+    }
+
+    try {
+      if (typeof navigator !== 'undefined' && navigator.connection?.saveData) {
+        return
+      }
+    } catch (e) { /* ignore */ }
+
+    const runPrefetch = async () => {
+      this.prefetchIdleId = null
+      if (this.isShuttingDown) return
+
+      this.prefetchUrls(getWorldBossCardAssets(world))
+
+      const nextWorld = getNextWorld(world)
+      if (!nextWorld) return
+      if (!this.loadedWorlds.has(nextWorld)) {
+        await this.loadWorldAssets(nextWorld, { showOverlay: false })
+      }
+      if (this.isShuttingDown) return
+      this.prefetchUrls(getWorldBossCardAssets(nextWorld))
+    }
+
+    this.prefetchTimer = setTimeout(() => {
+      this.prefetchTimer = null
+      if (this.isShuttingDown) return
+      if (typeof requestIdleCallback === 'function') {
+        this.prefetchIdleId = requestIdleCallback(() => {
+          runPrefetch()
+        }, { timeout: 2000 })
+      } else {
+        this.prefetchIdleId = setTimeout(() => {
+          runPrefetch()
+        }, 200)
+      }
+    }, 2500)
+  }
+
+  // Música carregada apenas após primeira interação do usuário (fora do caminho crítico).
+  setupDeferredMusic(hasUserInteracted = null) {
+    const alreadyInteracted = typeof hasUserInteracted === 'function' ? Boolean(hasUserInteracted()) : false
+    if (alreadyInteracted) {
+      this.userInteracted = true
+      this.musicBootstrapTimer = setTimeout(() => {
+        this.musicBootstrapTimer = null
+        this.ensureMusicLoadedAndPlaying()
+      }, 0)
+      return
+    }
+
+    const trigger = () => {
+      if (this.userInteracted || this.isShuttingDown) return
+      this.userInteracted = true
+      if (this.onFirstGesture) {
+        try {
+          window.removeEventListener('pointerdown', this.onFirstGesture, true)
+          window.removeEventListener('keydown', this.onFirstGesture, true)
+        } catch (e) { /* ignore */ }
+        this.onFirstGesture = null
+      }
+      if (this.onSoundUnlocked) {
+        this.sound.off(Phaser.Sound.Events.UNLOCKED, this.onSoundUnlocked)
+        this.onSoundUnlocked = null
+      }
+      this.ensureMusicLoadedAndPlaying()
+    }
+
+    this.onFirstGesture = trigger
+    this.onSoundUnlocked = trigger
+    try {
+      window.addEventListener('pointerdown', trigger, { capture: true, passive: true })
+      window.addEventListener('keydown', trigger, { capture: true, passive: true })
+    } catch (e) { /* ignore */ }
+    this.sound.once(Phaser.Sound.Events.UNLOCKED, trigger)
+  }
+
+  ensureMusicLoadedAndPlaying() {
+    if (!this.userInteracted || this.isShuttingDown || this.music || this.musicLoading || this.musicFailed) {
+      return
+    }
+    const state = this.store.getState()
+    if (state.muted || !(state.musicVolume > 0)) return
+
+    if (this.cache.audio.exists('musica')) {
+      this.playLoadedMusic()
+      return
+    }
+
+    const musicAsset = getMusicAsset()
+    const base = import.meta.env.BASE_URL || '/'
+    const primaryUrl = `${base}${musicAsset.urls[0]}`
+    this.musicLoading = true
+
+    if (typeof this.sound.decodeAudio === 'function' && typeof fetch === 'function') {
+      const onDecoded = (key) => {
+        if (key !== musicAsset.key) return
+        this.sound.off(Phaser.Sound.Events.DECODED, onDecoded)
+        if (this.onMusicDecoded === onDecoded) this.onMusicDecoded = null
+        this.musicLoading = false
+        if (!this.isShuttingDown) {
+          this.playLoadedMusic()
+        }
+      }
+      this.onMusicDecoded = onDecoded
+      this.sound.on(Phaser.Sound.Events.DECODED, onDecoded)
+
+      fetch(primaryUrl, { priority: 'low', credentials: 'same-origin' })
+        .then((res) => {
+          if (!res.ok) throw new Error(`HTTP ${res.status}`)
+          return res.arrayBuffer()
+        })
+        .then((buf) => {
+          if (this.isShuttingDown) {
+            this.sound.off(Phaser.Sound.Events.DECODED, onDecoded)
+            if (this.onMusicDecoded === onDecoded) this.onMusicDecoded = null
+            this.musicLoading = false
+            return
+          }
+          this.sound.decodeAudio(musicAsset.key, buf)
+        })
+        .catch((err) => {
+          console.warn('[ArenaScene] música não carregou:', err)
+          this.sound.off(Phaser.Sound.Events.DECODED, onDecoded)
+          if (this.onMusicDecoded === onDecoded) this.onMusicDecoded = null
+          this.musicLoading = false
+          this.musicFailed = true
+        })
+      return
+    }
+
+    // Fallback (HTML5 Audio ou ambiente sem WebAudio decodeAudio)
+    this.enqueueLoadBatch(
+      () =>
+        new Promise((resolve) => {
+          if (this.isShuttingDown) {
+            this.musicLoading = false
+            resolve()
+            return
+          }
+          const onError = (file) => {
+            if (file.key === musicAsset.key) {
+              console.warn(`[ArenaScene] música não carregou: ${file.key}`)
+              this.musicFailed = true
+            }
+          }
+          const onComplete = () => {
+            this.load.off(Phaser.Loader.Events.FILE_LOAD_ERROR, onError)
+            this.musicLoading = false
+            if (!this.isShuttingDown && !this.musicFailed) {
+              this.playLoadedMusic()
+            }
+            resolve()
+          }
+          this.load.on(Phaser.Loader.Events.FILE_LOAD_ERROR, onError)
+          this.load.once(Phaser.Loader.Events.COMPLETE, onComplete)
+          this.load.audio(
+            musicAsset.key,
+            musicAsset.urls.map((u) => `${base}${u}`)
+          )
+          this.load.start()
+        })
+    )
+  }
+
+  playLoadedMusic() {
+    if (this.isShuttingDown || this.music || !this.cache.audio.exists('musica')) return
     const play = () => {
-      if (this.music) return
+      this.pendingMusicPlay = null
+      if (this.isShuttingDown || this.music) return
+      const state = this.store.getState()
       this.music = this.sound.add('musica', {
         loop: true,
-        volume: this.store.getState().musicVolume,
+        volume: state.musicVolume,
       })
       this.music.play()
     }
     if (this.sound.locked) {
-      this.sound.once(Phaser.Sound.Events.UNLOCKED, play)
+      if (!this.pendingMusicPlay) {
+        this.pendingMusicPlay = play
+        this.sound.once(Phaser.Sound.Events.UNLOCKED, play)
+      }
     } else {
       play()
     }
+  }
+
+  startMusic() {
+    this.ensureMusicLoadedAndPlaying()
   }
 }

@@ -18,10 +18,199 @@
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:image" content="https://wagnergsantos.github.io/defensores-castelo-areia/og-cover-v3.jpg" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <style>
+      html, body {
+        margin: 0;
+        padding: 0;
+        width: 100%;
+        height: 100%;
+        background: #e8d3b0;
+      }
+      #loading-overlay {
+        position: fixed;
+        inset: 0;
+        z-index: 9999;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 20px;
+        background:
+          radial-gradient(circle at 50% 0%, #f0c27b 0%, transparent 55%),
+          linear-gradient(180deg, #bde0fe 0%, #f3dfb9 55%, #e8d3b0 100%);
+        color: #4a3a2e;
+        font-family: system-ui, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+        opacity: 1;
+        transition: opacity 260ms ease-out;
+      }
+      #loading-overlay.is-night {
+        background:
+          radial-gradient(circle at 50% 0%, #243456 0%, transparent 55%),
+          linear-gradient(180deg, #101c2b 0%, #1d2b44 100%);
+        color: #eef3ff;
+      }
+      #loading-overlay.is-hidden {
+        opacity: 0;
+        pointer-events: none;
+      }
+      #loading-overlay[hidden] {
+        display: none;
+      }
+      .loading-card {
+        width: 100%;
+        max-width: 340px;
+        padding: 24px 22px 20px;
+        border-radius: 20px;
+        background: #fdf6ea;
+        border: 3px solid #dfbf95;
+        box-shadow: 0 12px 28px -6px rgba(45, 34, 26, 0.24);
+        text-align: center;
+        box-sizing: border-box;
+      }
+      #loading-overlay.is-night .loading-card {
+        background: #1a243b;
+        border-color: #4b5c8a;
+        box-shadow: 0 14px 32px -6px rgba(4, 8, 18, 0.65);
+      }
+      .loading-emblem {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 10px;
+        margin-bottom: 10px;
+      }
+      .loading-castle {
+        width: 56px;
+        height: 56px;
+        display: block;
+        animation: loading-bob 1.6s ease-in-out infinite;
+      }
+      .loading-crab {
+        font-size: 34px;
+        line-height: 1;
+        display: inline-block;
+        animation: loading-bob 1.6s ease-in-out 0.3s infinite;
+      }
+      .loading-title {
+        margin: 0 0 14px;
+        font-size: 20px;
+        font-weight: 900;
+        line-height: 1.2;
+        color: #2d221a;
+      }
+      #loading-overlay.is-night .loading-title {
+        color: #fff6df;
+      }
+      .loading-progress {
+        appearance: none;
+        border: 0 solid;
+        overflow: clip;
+        display: block;
+        width: 100%;
+        height: 14px;
+        margin: 0;
+        --progress-bar-radius: 999px;
+        --progress-bar-track: #ead7bc;
+        --progress-bar-fill: linear-gradient(90deg, #d96b1f 0%, #f4c542 100%);
+        --progress-bar-indeterminate-size: 32%;
+        --progress-bar-indeterminate-animation-duration: 1.4s;
+        border-radius: var(--progress-bar-radius);
+        background: var(--progress-bar-track);
+        box-shadow: inset 0 1px 3px rgba(45, 34, 26, 0.22);
+        container-type: inline-size;
+      }
+      #loading-overlay.is-night .loading-progress {
+        --progress-bar-track: #101828;
+        --progress-bar-fill: linear-gradient(90deg, #7ab3ff 0%, #7c4dff 100%);
+      }
+      .loading-progress:indeterminate {
+        --progress-bar-animation:
+          loading-indeterminate var(--progress-bar-indeterminate-animation-duration) infinite linear;
+      }
+      .loading-progress::-webkit-progress-bar {
+        background: transparent;
+      }
+      .loading-progress::-webkit-progress-value {
+        background: var(--progress-bar-fill);
+        border-radius: var(--progress-bar-radius);
+        transition: inline-size 180ms ease-out;
+        animation: var(--progress-bar-animation, revert-rule);
+      }
+      .loading-progress::-moz-progress-bar {
+        background: var(--progress-bar-fill);
+        border-radius: var(--progress-bar-radius);
+        transition: inline-size 180ms ease-out;
+        animation: var(--progress-bar-animation, revert-rule);
+      }
+      .loading-meta {
+        margin-top: 10px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        font-size: 13px;
+        font-weight: 700;
+        color: #6b5b4e;
+        font-variant-numeric: tabular-nums;
+      }
+      #loading-overlay.is-night .loading-meta {
+        color: #c7d5f3;
+      }
+      .loading-pct {
+        min-width: 36px;
+        text-align: right;
+      }
+      @keyframes loading-bob {
+        0%, 100% { transform: translateY(0); }
+        50% { transform: translateY(-4px); }
+      }
+      @keyframes loading-indeterminate {
+        from, to {
+          inline-size: var(--progress-bar-indeterminate-size);
+          margin-right: auto;
+        }
+        from { translate: -100%; }
+        to { translate: 100cqi; }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        #loading-overlay {
+          transition-duration: 120ms;
+        }
+        .loading-castle,
+        .loading-crab {
+          animation: none;
+        }
+        .loading-progress {
+          --progress-bar-indeterminate-animation-duration: 10s;
+        }
+      }
+    </style>
     <link rel="stylesheet" href="/src/style.css" />
     <script type="module" src="/src/main.js"></script>
   </head>
   <body>
+    <div id="loading-overlay" class="loading-overlay">
+      <div class="loading-card">
+        <div class="loading-emblem" aria-hidden="true">
+          <svg class="loading-castle" viewBox="0 0 64 64" fill="none">
+            <rect width="64" height="64" rx="14" fill="#bde0fe" />
+            <circle cx="50" cy="14" r="7" fill="#f4c542" />
+            <rect x="0" y="46" width="64" height="18" fill="#e8d3b0" />
+            <rect x="16" y="28" width="32" height="24" rx="2" fill="#d9b38c" stroke="#8a5a00" stroke-width="2" />
+            <rect x="14" y="22" width="8" height="8" fill="#d9b38c" stroke="#8a5a00" stroke-width="2" />
+            <rect x="28" y="20" width="8" height="10" fill="#d9b38c" stroke="#8a5a00" stroke-width="2" />
+            <rect x="42" y="22" width="8" height="8" fill="#d9b38c" stroke="#8a5a00" stroke-width="2" />
+            <path d="M27 52V40a5 5 0 0 1 10 0v12z" fill="#6b4226" />
+          </svg>
+          <span class="loading-crab">🦀</span>
+        </div>
+        <h1 class="loading-title">Defensores do Castelo de Areia</h1>
+        <progress id="loading-progress" class="loading-progress" max="1" aria-label="Progresso do carregamento"></progress>
+        <div class="loading-meta">
+          <span id="loading-status" role="status" aria-live="polite">Preparando a praia...</span>
+          <span id="loading-pct" class="loading-pct" aria-hidden="true"></span>
+        </div>
+      </div>
+    </div>
     <div id="app">
       <div id="game-area">
         <header id="hud-top"></header>

@@ -519,3 +519,12 @@ export const BEACH_BG_TEXTURE_KEY = 'beach_bg';
 export const BEACH_BG_SPRITE = 'assets/sprites/fundos/praia-bg.webp';
 export const NIGHT_BG_TEXTURE_KEY = 'beach_night_bg';
 export const NIGHT_BG_SPRITE = 'assets/sprites/fundos/praia-noite-bg.webp';
+
+export const WORLD_BACKGROUNDS = {
+  dia: { key: BEACH_BG_TEXTURE_KEY, sprite: BEACH_BG_SPRITE },
+  noite: { key: NIGHT_BG_TEXTURE_KEY, sprite: NIGHT_BG_SPRITE },
+};
+
+export function getWorldBackground(world = 'dia') {
+  return WORLD_BACKGROUNDS[world] || WORLD_BACKGROUNDS.dia;
+}
